@@ -7,6 +7,8 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 
 ## Now
 
+- [Organization hopper: players find the LO's organization and get on its list (before the January leagues)](docs/plans/2026-12-01-001-feat-organization-hopper-plan.md)
+
 
 ## Next
 
