@@ -40,8 +40,10 @@ the LO's link. "Near me, I don't know anyone" is a later phase.
   you're looking for: need a team / bringing a team / sub only.
 - **Labels** (text, never color alone; Ed is colorblind). One per person, first
   match wins:
-  1. **On a team: Team X (Sunday)**: on a team in an upcoming or active season.
-     They stay in the hopper; only the label changes.
+  1. **On a team: Team X (Sunday)**: on a team in an upcoming or active season
+     of THIS organization. On two teams, the label lists both ("Sharks (Sunday),
+     Rack Pack (Tuesday)"). They stay in the hopper; only the label changes. A
+     player can be in several organizations' hoppers. Each LO sees only his own.
   2. **Past player**: the LO hid them.
   3. **Returning**: played before and asked to join again.
   4. **Invited**: joined through the LO's link.
@@ -62,12 +64,18 @@ Migration (real UTC timestamp):
 
 - `organizations.findable boolean not null default false`
 - `organizations.hopper_token uuid not null default gen_random_uuid() unique`: the LO's link
-- `organization_hopper` table, one row per (organization, member):
+- `player_hopper` table, one row per (owner, member). **Shared design (Ed,
+  2026-12-01):** the owner is an organization (`owner_organization_id`) OR a
+  single person (`owner_member_id`, for a tournament director), exactly one
+  (CHECK). Only organizations use it in Part 1. The tournament directors'
+  "past players" (`bracket_roster`) move onto it in a separate PR after
+  January. The per-tournament sign-up sheet (`bracket_hopper`) stays separate:
+  it's a different thing (walk-ups, paid, seeds, thrown away with the event).
+  - unique (owner_organization_id, member_id) and (owner_member_id, member_id)
   - `source`: `prospect` | `invited` | `previous`
   - `nights`: text[] of weekday names
   - `looking_for`: `need_team` | `have_team` | `sub_only` (null for a hidden previous player)
   - `hidden`, `hidden_at`, `requested_at`, timestamps
-  - unique (organization_id, member_id)
 - RPCs (SECURITY DEFINER, the boundary because RLS is off in dev):
   - `search_organizations(q)`: anon-safe. Only findable orgs. Matches org name,
     owner/staff names, active venue name / city / zip, org city / zip. Returns org
@@ -142,3 +150,19 @@ hidden" filter. Hide / un-hide on each row.
 - captains see the hopper
 - a player "Find a team" view of teams with open spots (the team join flow
   already exists: `/join/:token`)
+
+## Ed's ideas, parked (so they aren't lost)
+
+Ideas Ed raised while brainstorming 2026-12-01. Not in Part 1.
+
+- **Friend list / social connections** (wish list: `docs/list/2026-12-01-friend-list.md`):
+  players, LOs, tournament directors, organizations and venues each have
+  connections and can see where their friends play. The hopper table is built
+  so it can grow into this. Needs privacy answers first.
+- **Search by venue and zip, then "near me"** for players who don't know anyone.
+  Part 1 search already matches venue / city / zip; "near me" is later.
+- **Search filters** ("find by X") once there are enough organizations to need them.
+- **One hopper shared by LO and tournament director:** the table is built for it
+  now; moving `bracket_roster` onto it is a PR after January.
+- **A "My organizations" page for players:** every organization they're in the
+  hopper of, and their teams there. Small; add once Part 1 works if there's time.

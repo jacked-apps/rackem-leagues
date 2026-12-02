@@ -56,6 +56,7 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Schedule a tournament ahead of time so players can find it nearby and join its hopper early](docs/list/2026-11-16-scheduled-tournaments-finder.md)
 - [Let a venue owner see and manage what's booked at their venue](docs/list/2026-11-16-venue-owner-view.md)
 - [A printable blank scoresheet, for nights the internet is down](docs/list/2026-11-17-printable-scoresheet.md)
+- [Friend list - players, LOs, directors, organizations and venues connect and see where friends play](docs/list/2026-12-01-friend-list.md)
 
 ## Gated
 
