@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { ShareAppCard } from '@/components/ShareAppCard';
 import { toast } from 'sonner';
+import { isProduction } from '@/config/environment';
 
 /**
  * Feature card for the public home page
@@ -166,11 +167,23 @@ export const Home: React.FC = () => {
               Scoreboards were dropped: a signed-out visitor has no league for
               us to show, and members reach both from the menu (Ed, 2026-11-16). */}
           <div className="grid grid-cols-1 gap-4">
-            <FeatureCard
-              icon={<MapPin className="h-6 w-6" />}
-              title="Find a League"
-              description="Coming soon: search for leagues near you to join."
-            />
+            {/* Player Pool search: GATED until Ed checks staging
+                (docs/list/2026-12-01-gated-player-pool.md). Production keeps
+                the Coming Soon card. */}
+            {isProduction ? (
+              <FeatureCard
+                icon={<MapPin className="h-6 w-6" />}
+                title="Find a League"
+                description="Coming soon: search for leagues near you to join."
+              />
+            ) : (
+              <LinkCard
+                to="/find"
+                icon={<MapPin className="h-6 w-6" />}
+                title="Find a League"
+                description="Search by organization, operator, venue, city or zip, and join its Player Pool."
+              />
+            )}
 
             <FeatureCard
               icon={<Trophy className="h-6 w-6" />}

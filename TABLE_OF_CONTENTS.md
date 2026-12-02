@@ -866,6 +866,7 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `types.ts` - Shapes for pools, search results, the public org page and the staff member rows (snake_case mirrors the RPC jsonb)
 - `PlayerPoolSettingsCard.tsx` - **U2** LO card on Organization Settings (GATED `!isProduction`): Open / Closed spelled out in words + switch, share link + invite message + QR via `ShareLinkSection`
 - `PlayerPoolSettingsCard.test.tsx` - Open/Closed words, switch saves the opposite, link carries the token, non-staff sees nothing
+- `FindOrganizationPage.tsx` - **U3** `/find` (public, GATED): one box searches open pools (org / operator / venue / city / zip) after a 300 ms pause; each result shows city + "Matched ..." and links to `/pool/:poolId`; hint under 2 letters, no-match and error messages- `FindOrganizationPage.test.tsx` - Hint until 2 letters; searches the trimmed text; result links to its pool page and says what matched; empty search says so
 
 
 #### Onboarding Cascade (`/onboarding/`)

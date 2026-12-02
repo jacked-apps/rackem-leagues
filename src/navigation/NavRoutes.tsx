@@ -29,6 +29,7 @@ import { Login } from '../login/Login';
 import { Register } from '../login/Register';
 import { ClaimPlayer } from '../login/ClaimPlayer';
 import { TeamJoinPage } from '../onboarding/TeamJoinPage';
+import { FindOrganizationPage } from '../playerPool/FindOrganizationPage';
 import { ForgotPassword } from '../login/ForgotPassword';
 import { ResetPassword } from '../login/ResetPassword';
 import { EmailConfirmation } from '../login/EmailConfirmation';
@@ -195,6 +196,9 @@ export const router = createBrowserRouter([
       { path: 'register', element: <Register /> },
       { path: 'claim-player', element: <ClaimPlayer /> },
       { path: 'join/:token', element: <TeamJoinPage /> },
+      // Player Pool (GATED until Ed checks staging; docs/list/2026-12-01-gated-player-pool.md).
+      // Public: anyone can search; joining asks for sign-in on the pool page.
+      ...(!isProduction ? [{ path: 'find', element: <FindOrganizationPage /> }] : []),
       // Public, read-only bracket share (names only via the get_bracket_share
       // RPC) — the anon boundary is the RPC itself, not the route.
       { path: 'brackets/share/:shareToken', element: <PublicBracketPage /> },
