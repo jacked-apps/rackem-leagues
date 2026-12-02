@@ -12,7 +12,7 @@ and leagues their friends belong to.
 
 We chose the hopper for the January leagues because the LO needs a working list
 (nights, need a team / bringing one / sub only, hide) and friends need consent.
-The hopper's `player_hopper` table (an owner plus a member) is shaped to grow
+The Player Pool tables (`player_pools` with a `personal` type, plus members) are built to grow
 into this.
 
 Open questions before building:
@@ -20,5 +20,5 @@ Open questions before building:
 - What does a friend see: phone, stats, schedule?
 - How do you block someone?
 
-Plan: `docs/plans/2026-12-01-001-feat-organization-hopper-plan.md`
+Plan: `docs/plans/2026-12-01-001-feat-player-pool-plan.md`
 ("Ed's ideas, parked").
