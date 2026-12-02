@@ -23,7 +23,9 @@ ship ungated; nothing reaches them without a door.
   `src/playerPool/FindOrganizationPage.tsx`
 - `/pool/:poolId` (from search) and `/pool/join/:token` (the LO's link / QR):
   `src/navigation/NavRoutes.tsx` renders `src/playerPool/PoolPage.tsx`
-- Later: the Player Pool screen link (U5) gets the same gate and a line here.
+- `/player-pool/:orgId` LO screen: `src/navigation/NavRoutes.tsx` renders
+  `src/playerPool/PlayerPoolPage.tsx`; its only door is the "Open the Player
+  Pool" button on the (already gated) Player Pool card
 
 ## Verify on staging
 
@@ -44,3 +46,11 @@ ship ungated; nothing reaches them without a door.
   looking for, add a note, and tap "Add me to the pool". You see "You're in the
   Player Pool" with your answers. "Change my answers" and "Remove me from this
   list" both work.
+- Organization Settings → Player Pool card → "Open the Player Pool". Everyone
+  who has played for you is listed as "Previous player"; the test join from your
+  phone shows as "Invited" (or "Returning" if that account has played before),
+  with its nights, what it's looking for and its note. Players on a current team
+  say "On a team: Team (Night)".
+- Tap Hide on someone: they leave the list. Turn on "Show hidden": they're back
+  as "Past player" with a Bring back button. Type a private note and Save note.
+- Sort by "Last name A–Z" and search by a name or nickname.

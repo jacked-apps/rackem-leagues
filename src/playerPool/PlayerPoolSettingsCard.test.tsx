@@ -6,8 +6,12 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render as rtlRender, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { PlayerPoolSettingsCard } from './PlayerPoolSettingsCard';
+
+/** The card links to the Player Pool screen, so it needs a router. */
+const render = (ui: React.ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
 const mutate = vi.fn();
 let pool: { poolId: string; isOpen: boolean; joinToken: string } | null = null;
@@ -41,6 +45,11 @@ describe('PlayerPoolSettingsCard', () => {
   it('shares a link that carries the pool token', () => {
     render(<PlayerPoolSettingsCard organizationId="org-1" organizationName="Valley League" />);
     expect(screen.getByDisplayValue(`${window.location.origin}/pool/join/tok-123`)).toBeTruthy();
+  });
+
+  it('links to the Player Pool screen for this organization', () => {
+    render(<PlayerPoolSettingsCard organizationId="org-1" organizationName="Valley League" />);
+    expect(screen.getByText('Open the Player Pool').closest('a')?.getAttribute('href')).toBe('/player-pool/org-1');
   });
 
   it('renders nothing for someone who is not staff', () => {

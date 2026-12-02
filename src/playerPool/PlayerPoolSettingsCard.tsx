@@ -12,6 +12,8 @@
  */
 
 import { Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -74,6 +76,9 @@ export function PlayerPoolSettingsCard({ organizationId, organizationName }: Pla
             aria-label="Let players find my organization in search"
           />
         </div>
+        <Button asChild variant="outline">
+          <Link to={`/player-pool/${organizationId}`}>Open the Player Pool</Link>
+        </Button>
         <ShareLinkSection registrationLink={link} shareMessage={message} isStaging={isStaging} />
       </CardContent>
     </Card>

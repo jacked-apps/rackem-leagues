@@ -90,6 +90,7 @@ const OperatorDashboard = lazy(() => import('../operator/OperatorDashboard'));
 const NewSeasonFromPreviousPage = lazy(() => import('../operator/NewSeasonFromPreviousPage'));
 const CaptainReupPage = lazy(() => import('../pages/CaptainReupPage'));
 const OrganizationSettings = lazy(() => import('../operator/OrganizationSettings'));
+const PlayerPoolPage = lazy(() => import('../playerPool/PlayerPoolPage'));
 const ReportsManagement = lazy(() => import('../operator/ReportsManagement'));
 const PlayerManagement = lazy(() => import('../operator/PlayerManagement'));
 const LeagueWizardV2Page = lazy(() => import('../wizards/league-v2/LeagueWizardV2Page'));
@@ -357,6 +358,7 @@ export const router = createBrowserRouter([
           { path: 'create-league/:orgId', element: withOperator(LeagueWizardV2Page) },
           { path: 'operator-settings/:orgId', element: withOperator(OrganizationSettings) },
           { path: 'operator-settings/:orgId/playoffs', element: withOperator(OrganizationPlayoffSettings) },
+          ...(!isProduction ? [{ path: 'player-pool/:orgId', element: withOperator(PlayerPoolPage) }] : []),
           { path: 'league-rules/:orgId', element: withOperator(LeagueRules) },
           { path: 'league/:leagueId', element: withOperator(LeagueDetail) },
           { path: 'league/:leagueId/finances', element: withOperator(LeagueFinancesPage) },

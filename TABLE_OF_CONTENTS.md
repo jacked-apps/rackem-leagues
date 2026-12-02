@@ -873,6 +873,13 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `PoolInfoCard.tsx` - Organization name, city, "Run by", leagues (night · game) or "New leagues coming soon", venues. No contact info
 - `PoolJoinForm.tsx` - Nights (toggle buttons with a check mark, aria-pressed), what you're looking for (radio), optional note, privacy line (LO sees name, phone, email); needs a night and a choice
 - `poolText.ts` - Shared words: weekdays (calendar order), nights list, looking-for labels, game names
+- `poolLabel.ts` - **U5** The one label rule (first match wins): On a team: Team (Night), … → Past player (hidden / asked not to be contacted) → Returning → Invited → Prospect → Previous player. Text only
+- `poolLabel.test.ts` - Every label rule from Ed's decisions, incl. on a team beats hidden and every current team listed
+- `poolView.ts` - **U5** Filter + sort for the LO screen: past players only with Show hidden, name/nickname search, most recent first (asking counts) or last name A–Z
+- `poolView.test.ts` - Show hidden, recency order, last-name order, nickname search, hidden count
+- `PlayerPoolPage.tsx` - **U5** `/player-pool/:orgId` (operator, GATED): search, sort, Show hidden (count), list of `PoolMemberRow`s. Door: "Open the Player Pool" on the card
+- `PlayerPoolPage.test.tsx` - Label + answers + contact links; Show hidden; Hide / Bring back save for the right pool + person; opted-out shows no phone and no Bring back; trimmed note saves; name search
+- `PoolMemberRow.tsx` - One person: name (nickname), label in words, nights + looking for, their note, last played, tel/mailto links, private note + Save note, Hide / Bring back
 - `FindOrganizationPage.tsx` - **U3** `/find` (public, GATED): one box searches open pools (org / operator / venue / city / zip) after a 300 ms pause; each result shows city + "Matched ..." and links to `/pool/:poolId`; hint under 2 letters, no-match and error messages- `FindOrganizationPage.test.tsx` - Hint until 2 letters; searches the trimmed text; result links to its pool page and says what matched; empty search says so
 
 
