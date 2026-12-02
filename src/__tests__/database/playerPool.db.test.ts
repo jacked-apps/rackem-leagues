@@ -1,0 +1,200 @@
+/**
+ * @fileoverview DB tests for the Player Pool (U1):
+ *   supabase/migrations/20261202011505_player_pools.sql
+ *   supabase/migrations/20261202011544_player_pool_public_rpcs.sql
+ *   supabase/migrations/20261202011645_player_pool_staff_rpcs.sql
+ *
+ * Every case builds its own two organizations inside a transaction and rolls
+ * back, so nothing is left in the shared DB. Expected values come from the
+ * plan's rules (docs/plans/2026-12-01-001-feat-player-pool-plan.md):
+ * pools are created automatically, search only finds OPEN pools, the link
+ * makes you "invited", joining clears a hide, only staff see the list, and a
+ * pool shows only its own organization's players.
+ */
+
+import { describe, it, expect } from 'vitest';
+import { getPostgresPool } from '@/test/dbTestUtils';
+import type { PoolClient } from 'pg';
+
+interface World {
+  poolA: string;
+  tokenA: string;
+  poolB: string;
+  staffUser: string;
+  joinerUser: string;
+  joinerMember: string;
+  previousMember: string;
+  otherOrgPlayer: string;
+}
+
+/** Run `fn` in a rolled-back transaction with a fresh two-org world. */
+async function withWorld(fn: (c: PoolClient, w: World) => Promise<void>): Promise<void> {
+  const c = await getPostgresPool().connect();
+  try {
+    await c.query('BEGIN');
+    const w = await buildWorld(c);
+    await fn(c, w);
+  } finally {
+    await c.query('ROLLBACK');
+    c.release();
+  }
+}
+
+/** Act as `userId` (null = signed out) for the rest of the transaction. */
+async function as(c: PoolClient, userId: string | null): Promise<void> {
+  await c.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
+    userId ? JSON.stringify({ sub: userId, role: 'authenticated' }) : '',
+  ]);
+}
+
+async function one<T = Record<string, unknown>>(c: PoolClient, sql: string, args: unknown[] = []): Promise<T> {
+  return (await c.query(sql, args)).rows[0] as T;
+}
+
+/** A user with an auth row + member row. Never signs in, so no identities row is needed. */
+async function person(c: PoolClient, first: string, withAccount: boolean) {
+  const userId = withAccount
+    ? (await one<{ id: string }>(c, `INSERT INTO auth.users (id, email) VALUES (gen_random_uuid(), $1) RETURNING id`,
+        [`${first.toLowerCase()}-${Date.now()}@pooltest.local`])).id
+    : null;
+  const { id } = await one<{ id: string }>(c,
+    `INSERT INTO members (first_name, last_name, city, state, user_id) VALUES ($1, 'Pooltest', 'Mesa', 'AZ', $2) RETURNING id`,
+    [first, userId]);
+  return { userId, memberId: id };
+}
+
+async function org(c: PoolClient, name: string, createdBy: string): Promise<string> {
+  return (await one<{ id: string }>(c,
+    `INSERT INTO organizations (organization_name, organization_address, organization_city, organization_state,
+       organization_zip_code, organization_email, organization_phone, stripe_customer_id, payment_method_id,
+       card_last4, card_brand, expiry_month, expiry_year, billing_zip, created_by)
+     VALUES ($1, '1 Main', 'Mesa', 'AZ', '85201', 'o@x.local', '5550000', 'c', 'p', '4242', 'visa', 1, 2030, '85201', $2)
+     RETURNING id`, [name, createdBy])).id;
+}
+
+/** Put `memberId` on a team in a finished season of `orgId` (a previous player). */
+async function playedFor(c: PoolClient, orgId: string, memberId: string): Promise<void> {
+  const { id: leagueId } = await one<{ id: string }>(c,
+    `INSERT INTO leagues (organization_id, game_type, day_of_week, league_start_date)
+     VALUES ($1, 'nine_ball', 'sunday', '2025-01-05') RETURNING id`, [orgId]);
+  const { id: seasonId } = await one<{ id: string }>(c,
+    `INSERT INTO seasons (league_id, season_name, start_date, end_date, season_length, status)
+     VALUES ($1, 'Pooltest Spring', '2025-01-05', '2025-04-20', 16, 'completed') RETURNING id`, [leagueId]);
+  const { id: teamId } = await one<{ id: string }>(c,
+    `INSERT INTO teams (season_id, league_id, team_name, roster_size) VALUES ($1, $2, 'Sharks', 5) RETURNING id`,
+    [seasonId, leagueId]);
+  await c.query(`INSERT INTO team_players (team_id, member_id, season_id) VALUES ($1, $2, $3)`,
+    [teamId, memberId, seasonId]);
+}
+
+async function buildWorld(c: PoolClient): Promise<World> {
+  const staff = await person(c, 'Staffy', true);
+  const joiner = await person(c, 'Joiner', true);
+  const previous = await person(c, 'Oldtimer', false);
+  const otherPlayer = await person(c, 'Elsewhere', false);
+  const orgA = await org(c, 'Pooltest Valley League', staff.memberId);
+  // Creating an organization makes its creator the owner (existing trigger),
+  // so org B gets a different owner and the staff user is staff of A only.
+  const otherOwner = await person(c, 'Otherowner', true);
+  const orgB = await org(c, 'Pooltest Other League', otherOwner.memberId);
+  await playedFor(c, orgA, previous.memberId);
+  await playedFor(c, orgB, otherPlayer.memberId);
+  const poolA = await one<{ id: string; join_token: string }>(c,
+    `SELECT id, join_token FROM player_pools WHERE owner_organization_id = $1`, [orgA]);
+  const poolB = await one<{ id: string }>(c, `SELECT id FROM player_pools WHERE owner_organization_id = $1`, [orgB]);
+  return {
+    poolA: poolA.id, tokenA: poolA.join_token, poolB: poolB.id,
+    staffUser: staff.userId!, joinerUser: joiner.userId!, joinerMember: joiner.memberId,
+    previousMember: previous.memberId, otherOrgPlayer: otherPlayer.memberId,
+  };
+}
+
+const search = async (c: PoolClient, q: string) =>
+  (await c.query(`SELECT owner_name, matched_on FROM search_player_pools($1)`, [q])).rows;
+const poolList = async (c: PoolClient, poolId: string) =>
+  (await one<{ r: { found: boolean; members?: Record<string, unknown>[] } }>(c,
+    `SELECT get_player_pool($1) AS r`, [poolId])).r;
+
+describe('Player Pool database', () => {
+  it('gives every new organization an open organization pool', async () => {
+    await withWorld(async (c, w) => {
+      const pool = await one(c, `SELECT pool_type, is_open FROM player_pools WHERE id = $1`, [w.poolA]);
+      expect(pool).toEqual({ pool_type: 'organization', is_open: true });
+    });
+  });
+
+  it('refuses a pool whose owner does not match its type', async () => {
+    await withWorld(async (c, w) => {
+      await expect(c.query(
+        `INSERT INTO player_pools (pool_type, owner_member_id) VALUES ('organization', $1)`, [w.joinerMember],
+      )).rejects.toThrow(/player_pools_owner_matches_type/);
+    });
+  });
+
+  it('search finds an open pool by a misspelled name, and skips it once closed', async () => {
+    await withWorld(async (c, w) => {
+      await as(c, null);
+      expect(await search(c, 'pooltest valy')).toContainEqual(
+        { owner_name: 'Pooltest Valley League', matched_on: 'Organization: Pooltest Valley League' });
+      await c.query(`UPDATE player_pools SET is_open = false WHERE id = $1`, [w.poolA]);
+      const names = (await search(c, 'pooltest valy')).map((r) => r.owner_name);
+      expect(names).not.toContain('Pooltest Valley League');
+    });
+  });
+
+  it('joining through the link is "invited", and through search is "prospect"', async () => {
+    await withWorld(async (c, w) => {
+      await as(c, w.joinerUser);
+      await c.query(`SELECT join_player_pool($1, $2, '{sunday}', 'need_team', 'hi')`, [w.poolA, w.tokenA]);
+      await c.query(`SELECT join_player_pool($1, NULL, '{tuesday}', 'sub_only')`, [w.poolB]);
+      const rows = (await c.query(
+        `SELECT pool_id, source, nights FROM player_pool_members WHERE member_id = $1`, [w.joinerMember])).rows;
+      expect(rows).toContainEqual({ pool_id: w.poolA, source: 'invited', nights: ['sunday'] });
+      expect(rows).toContainEqual({ pool_id: w.poolB, source: 'prospect', nights: ['tuesday'] });
+    });
+  });
+
+  it('a signed-out caller cannot join, and nobody can join a closed pool without the link', async () => {
+    await withWorld(async (c, w) => {
+      await as(c, null);
+      expect((await one<{ r: unknown }>(c, `SELECT join_player_pool($1, NULL, '{}', 'need_team') AS r`, [w.poolA])).r)
+        .toEqual({ ok: false, reason: 'not_signed_in' });
+      await c.query(`UPDATE player_pools SET is_open = false WHERE id = $1`, [w.poolA]);
+      await as(c, w.joinerUser);
+      expect((await one<{ r: unknown }>(c, `SELECT join_player_pool($1, NULL, '{}', 'need_team') AS r`, [w.poolA])).r)
+        .toEqual({ ok: false, reason: 'closed' });
+    });
+  });
+
+  it('staff see previous players and joiners, but not another organization\'s players', async () => {
+    await withWorld(async (c, w) => {
+      await as(c, w.joinerUser);
+      await c.query(`SELECT join_player_pool($1, $2, '{sunday}', 'need_team')`, [w.poolA, w.tokenA]);
+      await as(c, w.staffUser);
+      const ids = (await poolList(c, w.poolA)).members!.map((m) => m.member_id);
+      expect(ids).toEqual(expect.arrayContaining([w.previousMember, w.joinerMember]));
+      expect(ids).not.toContain(w.otherOrgPlayer);
+      expect(ids).toHaveLength(2);
+    });
+  });
+
+  it('a player who is not staff gets nothing back', async () => {
+    await withWorld(async (c, w) => {
+      await as(c, w.joinerUser);
+      expect(await poolList(c, w.poolA)).toEqual({ found: false });
+    });
+  });
+
+  it('hiding a previous player saves a row; joining again un-hides them', async () => {
+    await withWorld(async (c, w) => {
+      await as(c, w.staffUser);
+      await c.query(`SELECT set_pool_member($1, $2, true, 'moved away')`, [w.poolA, w.joinerMember]);
+      expect(await one(c, `SELECT hidden, owner_note, source FROM player_pool_members WHERE pool_id = $1 AND member_id = $2`,
+        [w.poolA, w.joinerMember])).toEqual({ hidden: true, owner_note: 'moved away', source: 'previous' });
+      await as(c, w.joinerUser);
+      await c.query(`SELECT join_player_pool($1, NULL, '{sunday}', 'need_team')`, [w.poolA]);
+      expect(await one(c, `SELECT hidden, source FROM player_pool_members WHERE pool_id = $1 AND member_id = $2`,
+        [w.poolA, w.joinerMember])).toEqual({ hidden: false, source: 'prospect' });
+    });
+  });
+});
