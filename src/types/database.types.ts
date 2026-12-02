@@ -4829,6 +4829,55 @@ export type Database = {
         Args: { p_room_id: string }
         Returns: Json
       }
+      get_organization_player_pool: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
+      get_player_pool: {
+        Args: { p_pool_id: string }
+        Returns: Json
+      }
+      get_player_pool_public: {
+        Args: { p_pool_id?: string; p_token?: string }
+        Returns: Json
+      }
+      join_player_pool: {
+        Args: {
+          p_looking_for: string
+          p_nights: string[]
+          p_note?: string
+          p_pool_id: string
+          p_token: string | null
+        }
+        Returns: Json
+      }
+      leave_player_pool: {
+        Args: { p_pool_id: string }
+        Returns: Json
+      }
+      search_player_pools: {
+        Args: { p_query: string }
+        Returns: {
+          city: string
+          matched_on: string
+          owner_name: string
+          pool_id: string
+          state: string
+        }[]
+      }
+      set_player_pool_open: {
+        Args: { p_is_open: boolean; p_pool_id: string }
+        Returns: Json
+      }
+      set_pool_member: {
+        Args: {
+          p_hidden?: boolean
+          p_member_id: string
+          p_owner_note?: string
+          p_pool_id: string
+        }
+        Returns: Json
+      }
       request_team_join: {
         Args: { p_claimed_member_id?: string; p_token: string }
         Returns: Json

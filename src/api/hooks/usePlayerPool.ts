@@ -1,0 +1,80 @@
+/**
+ * @fileoverview TanStack Query hooks for the Player Pool. Every write
+ * invalidates all Player Pool queries (`queryKeys.playerPool.all`), so the
+ * staff list, the public page and search never show stale data after a change
+ * (see the stale-cache note in src/api/client.ts: 5-minute staleTime).
+ */
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../queryKeys';
+import {
+  fetchOrganizationPlayerPool,
+  fetchPlayerPoolMembers,
+  fetchPublicPlayerPool,
+  searchPlayerPools,
+} from '../queries/playerPool';
+import {
+  joinPlayerPool,
+  leavePlayerPool,
+  setPlayerPoolOpen,
+  setPoolMember,
+} from '../mutations/playerPool';
+
+/** The organization's own pool (staff only). Null when not staff. */
+export function useOrganizationPlayerPool(organizationId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.playerPool.forOrganization(organizationId ?? ''),
+    queryFn: () => fetchOrganizationPlayerPool(organizationId!),
+    enabled: !!organizationId,
+  });
+}
+
+/** Everyone in a pool (staff only). Null when not staff. */
+export function usePlayerPoolMembers(poolId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.playerPool.members(poolId ?? ''),
+    queryFn: () => fetchPlayerPoolMembers(poolId!),
+    enabled: !!poolId,
+  });
+}
+
+/** Search open pools. Runs once the query has 2+ characters. */
+export function usePlayerPoolSearch(query: string) {
+  const q = query.trim();
+  return useQuery({
+    queryKey: queryKeys.playerPool.search(q),
+    queryFn: () => searchPlayerPools(q),
+    enabled: q.length >= 2,
+  });
+}
+
+/** The public organization page, by pool id or link token. */
+export function usePublicPlayerPool(key: { poolId?: string; token?: string }) {
+  return useQuery({
+    queryKey: queryKeys.playerPool.publicView(key.token ?? key.poolId ?? ''),
+    queryFn: () => fetchPublicPlayerPool(key),
+    enabled: !!(key.poolId || key.token),
+  });
+}
+
+/** Wrap a Player Pool write so success refreshes every Player Pool query. */
+function usePoolWrite<TInput>(write: (input: TInput) => Promise<{ ok: boolean; reason: string }>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: write,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.playerPool.all }),
+  });
+}
+
+/** Open or close a pool. */
+export const useSetPlayerPoolOpen = () =>
+  usePoolWrite((v: { poolId: string; isOpen: boolean }) => setPlayerPoolOpen(v.poolId, v.isOpen));
+
+/** Join a pool or change your answers. */
+export const useJoinPlayerPool = () => usePoolWrite(joinPlayerPool);
+
+/** Leave a pool ("don't contact me"). */
+export const useLeavePlayerPool = () => usePoolWrite(leavePlayerPool);
+
+/** Hide / un-hide or set the owner note. */
+export const useSetPoolMember = () => usePoolWrite(setPoolMember);

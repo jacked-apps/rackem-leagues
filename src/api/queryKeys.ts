@@ -81,6 +81,22 @@ export const queryKeys = {
   },
 
   /**
+   * Player Pool query keys (docs/plans/2026-12-01-001-feat-player-pool-plan.md).
+   */
+  playerPool: {
+    /** Base key for all Player Pool queries */
+    all: ['playerPool'] as const,
+    /** An organization's own pool (id, open?, link token), staff only */
+    forOrganization: (orgId: string) => [...queryKeys.playerPool.all, 'org', orgId] as const,
+    /** The staff list of everyone in a pool */
+    members: (poolId: string) => [...queryKeys.playerPool.all, 'members', poolId] as const,
+    /** Public search results */
+    search: (query: string) => [...queryKeys.playerPool.all, 'search', query] as const,
+    /** The public organization page, by pool id or link token */
+    publicView: (key: string) => [...queryKeys.playerPool.all, 'public', key] as const,
+  },
+
+  /**
    * Onboarding cascade query keys (join-by-link → request → approve).
    */
   teamJoin: {

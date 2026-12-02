@@ -681,6 +681,7 @@ how to add a new test, demo recording, cleanup model).
 - `roomRaces.db.test.ts` - **Room Race / Unit 4** — open once (host home, earliest guest away, goals = base), idempotent re-open, `need_opponent` / `missing_setting` / `not_in_room`, Run it back request → accept / deny / simultaneous-request = accept, `close_room` leaves no races, `owns_race=false` survives, direct client insert/delete denied
 - `roomCoinFlips.db.test.ts` - **Game Room / Unit 6** — the flip's trust boundary on the real DB: table passes the plug-in contract (`create_room` accepts it; published; replica full); call → throw sets heads|tails ONCE (second throw `already_thrown`); throw before call `no_call`; caller throwing `not_flipper`; flipper calling `not_caller`; `bad_call`; call changeable until the throw, frozen after; start refuses `same_phone` / `phone_not_in_room` / `not_in_flip`; room delete cascades flips; anon revoked
 - `rooms.queries.db.test.ts` - **Game Room / Unit 3** — the client query functions against the real DB: `getMyRooms` joined select (once per room, newest first, host flag), `getRoom`/`getRoomByToken` → state, then `null` after close
+- `playerPool.queries.db.test.ts` - **Player Pool / U2** — the query + mutation modules through the app client: staff get their own pool and `null` for another org; search finds the org, closing removes it, the link still opens it; a player joins by link (non-staff can't open/close or list), staff see + hide them (source invited), the player leaves (opted out). Creates and deletes its own two orgs
 - `roomsFixtures.ts` - Shared fixtures for the room tests: `room_test_widgets` (meets the whole plug-in contract) + four tables that each break one rule; `rpc()` / `createRoomAs()` helpers; `grantRoomHost()` / `revokeRoomHost()` give and take back the Host (or developer) designation with tagged rows, since no seed user holds one; not a test file
 - `race.engine.db.test.ts` - **Race engine + Room Race Unit 3** — `create_race` / `start_race` / record / confirm / vacate under simulated JWTs, each case in a rolled-back transaction. Starting is propose / confirm: a proposal leaves status `created` with no game 1 and `first_breaker_side` NULL; the proposer may change it; the other player confirming the same side starts the race; a different side is refused `not_your_proposal` with the proposal kept; non-player `not_in_race`; late taps `already_started`; winner-breaks still decides game 2. `startRace()` helper does both taps for every other test. Also linear play (reverse 5, 4, 3), finish/un-finish, and grants (anon/PUBLIC revoked, `race_advance` client-unreachable)
 - `brackets.schema.db.test.ts` - **Tournament bracket tool / Unit 1** — schema verification for `brackets`/`bracket_participants`/`bracket_matches`: default columns (status=setup, seeding=seeded, uuid share_token), CASCADE delete of children, format/status/side CHECK rejections, unique share_token + unique (bracket_id, seed), realtime publication membership + `REPLICA IDENTITY FULL`, and the `get_bracket_share` RPC (names-only, `{found:false}` on unknown token, no created_by/member_id leak). 10 tests.
@@ -861,6 +862,11 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `EmailConfirmation.tsx` - Email confirmation
 - `LoginCard.tsx` - Login card component
 - `LogoutButton.tsx` - Logout button
+#### Player Pool (`/playerPool/`)
+- `types.ts` - Shapes for pools, search results, the public org page and the staff member rows (snake_case mirrors the RPC jsonb)
+- `PlayerPoolSettingsCard.tsx` - **U2** LO card on Organization Settings (GATED `!isProduction`): Open / Closed spelled out in words + switch, share link + invite message + QR via `ShareLinkSection`
+- `PlayerPoolSettingsCard.test.tsx` - Open/Closed words, switch saves the opposite, link carries the token, non-staff sees nothing
+
 
 #### Onboarding Cascade (`/onboarding/`)
 *Player/captain cold-start join-by-link flow. See `docs/plans/2026-05-29-001-feat-onboarding-cascade-plan.md`.*
@@ -1661,6 +1667,7 @@ High-level business logic services
 - `seasons.ts` - Season list/detail reads.
 - `standings.ts` - Standings aggregation query.
 - `teamJoin.ts` - **Onboarding cascade (Unit 2)** — wraps the `get_team_join_view` RPC: resolves a team `join_token` to `{found, team_id, team_name, league_name, roster_size, spots[], viewer_request_status}`. Names only; the authz boundary while RLS is off.
+- `playerPool.ts` - **Player Pool** — `fetchOrganizationPlayerPool` (staff; null otherwise), `fetchPlayerPoolMembers` (staff list), `searchPlayerPools`, `fetchPublicPlayerPool({poolId} | {token})`; proven in `playerPool.queries.db.test.ts`
 - `teams.ts` - Team list/detail reads.
 - `tiebreakers.ts` - **Tiebreak record read** — `getMatchTiebreaker` (tiebreaker + both lineups embedded, null when none) and `tiebreakLineupFor(record, teamId)`.
 - `teamStats.ts` - Per-team stats aggregations.
@@ -1702,6 +1709,7 @@ High-level business logic services
 - `schedules.ts` - Schedule CRUD (seasons-weeks + matches).
 - `seasons.ts` - Season CRUD.
 - `teamJoin.ts` - **Onboarding cascade (Unit 3)** — `submitJoinRequest(token, claimedMemberId?)` wrapping the `request_team_join` RPC; the only join-request write path.
+- `playerPool.ts` - **Player Pool** — `setPlayerPoolOpen`, `joinPlayerPool` (link token = invited), `leavePlayerPool`, `setPoolMember` (hide / owner note); each returns the RPC's `{ ok, reason }`
 - `teams.ts` - Team CRUD.
 - `resolveTiebreaker.ts` - **Record a tiebreaker's winner** — `resolveTiebreakerRecord`: stamps `winning_team_id` + `resolved_at`, only on an unresolved record (idempotent). Replaces the three-game overwrite.
 - `tiebreakerLineups.ts` - **Tiebreak lineup writes** — `setTiebreakSlot`, `lockTiebreakLineup` (copies the order onto the tiebreak `match_games` rows, THEN locks), `unlockTiebreakLineup`. Never touches `match_lineups`.
@@ -1719,6 +1727,7 @@ High-level business logic services
 - `useInviteStatuses.ts` - **✅ Invite statuses hook** (batch fetch invite statuses for PP cards in TeamEditorModal)
 - `useTeamJoinView.ts` - **Onboarding cascade (Unit 2)** — TanStack hook backing `/join/:token`; loads the public join view (team + spots + caller's request state) via `getTeamJoinView`. Disabled until a token is present; 30s staleTime.
 - `useSubmitJoinRequest.ts` - **Onboarding cascade (Unit 3)** — mutation hook filing a join request via `submitJoinRequest`; invalidates the team's join view on success so the page flips to "waiting".
+- `usePlayerPool.ts` - **Player Pool** — query hooks (`useOrganizationPlayerPool`, `usePlayerPoolMembers`, `usePlayerPoolSearch` (2+ chars), `usePublicPlayerPool`) + write hooks (`useSetPlayerPoolOpen`, `useJoinPlayerPool`, `useLeavePlayerPool`, `useSetPoolMember`); every write invalidates `queryKeys.playerPool.all` so no page shows a stale pool
 - `useApproveJoinRequest.ts` - **Onboarding cascade (Unit 4)** — mutation hook for the approver's Add/Replace/Decline via `approveJoinRequest`; invalidates the join-cascade queries + team rosters on success.
 - `useTeamJoinRequests.ts` - **Onboarding cascade (Unit 5)** — query hook for the approver's pending-request feed via `getJoinRequestsForApprover` (captain = his team, LO = all org teams).
 - `useTeamPlaceholders.ts` - **Onboarding cascade (Unit 5)** — lazily loads a team's claimable placeholders (+ record flag) for the Replace picker via `getTeamPlaceholdersForClaim`.

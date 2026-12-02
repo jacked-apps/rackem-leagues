@@ -1,0 +1,113 @@
+// @vitest-environment jsdom
+/**
+ * @fileoverview Real-database tests for the Player Pool query and mutation
+ * modules (src/api/queries/playerPool.ts, src/api/mutations/playerPool.ts),
+ * through the app's own supabase client, signed in as seeded test users.
+ *
+ * The operator test user is staff of a seeded organization. A second
+ * organization (owned by the captain test user) is created for the run and
+ * deleted after: its pool is the one the operator must NOT get back.
+ * Expected values come from the plan's rules
+ * (docs/plans/2026-12-01-001-feat-player-pool-plan.md).
+ */
+
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { supabase } from '@/supabaseClient';
+import { TEST_USERS, executeSql, requireSeed, closePostgresPool } from '@/test/dbTestUtils';
+import {
+  fetchOrganizationPlayerPool,
+  fetchPlayerPoolMembers,
+  fetchPublicPlayerPool,
+  searchPlayerPools,
+} from '@/api/queries/playerPool';
+import { joinPlayerPool, leavePlayerPool, setPlayerPoolOpen, setPoolMember } from '@/api/mutations/playerPool';
+
+const ORG_NAME = 'Pooltest Queries Org';
+const OTHER_ORG_NAME = 'Pooltest Queries Other Org';
+
+/** A throwaway organization; its creator becomes its owner. */
+async function createOrg(name: string, createdBy: string): Promise<string> {
+  const [row] = await executeSql(
+    `INSERT INTO organizations (organization_name, organization_address, organization_city, organization_state,
+       organization_zip_code, organization_email, organization_phone, stripe_customer_id, payment_method_id,
+       card_last4, card_brand, expiry_month, expiry_year, billing_zip, created_by)
+     VALUES ($1, '1 Main', 'Mesa', 'AZ', '85201', 'o@x.local', '5550000', 'c', 'p', '4242', 'visa', 1, 2030, '85201', $2)
+     RETURNING id`, [name, createdBy]);
+  return row.id;
+}
+
+async function signInAs(user: { email: string; password: string }) {
+  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signInWithPassword({ email: user.email, password: user.password });
+  if (error) throw new Error(`sign-in failed: ${error.message}`);
+}
+
+describe('Player Pool queries + mutations (real DB)', () => {
+  let orgId: string;
+  let orgName: string;
+  let otherOrgId: string;
+  let playerMemberId: string;
+
+  beforeAll(async () => {
+    const [operator] = await executeSql(
+      `SELECT m.id FROM members m JOIN auth.users u ON u.id = m.user_id WHERE u.email = $1`, [TEST_USERS.operator.email]);
+    requireSeed(operator, 'the operator test user');
+    // Creating an organization makes its creator the owner (existing trigger).
+    orgName = ORG_NAME;
+    orgId = await createOrg(ORG_NAME, operator.id);
+    const [player] = await executeSql(
+      `SELECT m.id FROM members m JOIN auth.users u ON u.id = m.user_id WHERE u.email = $1`, [TEST_USERS.player.email]);
+    requireSeed(player, 'the player test user');
+    playerMemberId = player.id;
+    const [captain] = await executeSql(
+      `SELECT m.id FROM members m JOIN auth.users u ON u.id = m.user_id WHERE u.email = $1`, [TEST_USERS.captain.email]);
+    requireSeed(captain, 'the captain test user');
+    otherOrgId = await createOrg(OTHER_ORG_NAME, captain.id);
+  });
+
+  afterAll(async () => {
+    await executeSql(`DELETE FROM organizations WHERE id = ANY($1)`, [[orgId, otherOrgId]]);
+    await supabase.auth.signOut();
+    await closePostgresPool();
+  });
+
+  it('staff get their own pool, and nothing for an organization they are not staff of', async () => {
+    await signInAs(TEST_USERS.operator);
+    const mine = await fetchOrganizationPlayerPool(orgId);
+    expect(mine).toMatchObject({ isOpen: true });
+    expect(mine?.poolId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await fetchOrganizationPlayerPool(otherOrgId)).toBeNull();
+  });
+
+  it('search finds the open organization by name; closing it removes it from search', async () => {
+    await signInAs(TEST_USERS.operator);
+    const pool = (await fetchOrganizationPlayerPool(orgId))!;
+    expect((await searchPlayerPools(orgName)).map((r) => r.poolId)).toContain(pool.poolId);
+    expect(await setPlayerPoolOpen(pool.poolId, false)).toEqual({ ok: true, reason: 'saved' });
+    expect((await searchPlayerPools(orgName)).map((r) => r.poolId)).not.toContain(pool.poolId);
+    // The link still opens a closed pool.
+    expect((await fetchPublicPlayerPool({ token: pool.joinToken }))?.owner_name).toBe(orgName);
+    await setPlayerPoolOpen(pool.poolId, true);
+  });
+
+  it('a player joins by link, staff see and hide them, and the player can leave', async () => {
+    await signInAs(TEST_USERS.operator);
+    const pool = (await fetchOrganizationPlayerPool(orgId))!;
+
+    await signInAs(TEST_USERS.player);
+    expect(await setPlayerPoolOpen(pool.poolId, false)).toEqual({ ok: false, reason: 'not_allowed' });
+    expect(await joinPlayerPool({ poolId: pool.poolId, token: pool.joinToken, nights: ['sunday'], lookingFor: 'need_team' }))
+      .toEqual({ ok: true, reason: 'joined' });
+    expect((await fetchPublicPlayerPool({ poolId: pool.poolId }))?.me).toMatchObject({ nights: ['sunday'], in_pool: true });
+    expect(await fetchPlayerPoolMembers(pool.poolId)).toBeNull();
+
+    await signInAs(TEST_USERS.operator);
+    expect(await setPoolMember({ poolId: pool.poolId, memberId: playerMemberId, hidden: true })).toEqual({ ok: true, reason: 'saved' });
+    const me = (await fetchPlayerPoolMembers(pool.poolId))!.find((m) => m.member_id === playerMemberId);
+    expect(me).toMatchObject({ source: 'invited', hidden: true, looking_for: 'need_team' });
+
+    await signInAs(TEST_USERS.player);
+    expect(await leavePlayerPool(pool.poolId)).toEqual({ ok: true, reason: 'left' });
+    expect((await fetchPublicPlayerPool({ poolId: pool.poolId }))?.me).toMatchObject({ opted_out: true, in_pool: false });
+  });
+});
