@@ -21,8 +21,9 @@ ship ungated; nothing reaches them without a door.
   card): `src/pages/Home.tsx`
 - `/find` search page: `src/navigation/NavRoutes.tsx` renders
   `src/playerPool/FindOrganizationPage.tsx`
-- Later units add: `/pool/:poolId`, `/pool/join/:token`, and the Player Pool
-  screen link. Each gets the same gate and a line here.
+- `/pool/:poolId` (from search) and `/pool/join/:token` (the LO's link / QR):
+  `src/navigation/NavRoutes.tsx` renders `src/playerPool/PoolPage.tsx`
+- Later: the Player Pool screen link (U5) gets the same gate and a line here.
 
 ## Verify on staging
 
@@ -34,3 +35,12 @@ ship ungated; nothing reaches them without a door.
   name, the LO's name, a venue, a city or a zip: your organization shows up with
   "Matched ..." saying why. A misspelling (e.g. "biliards") still finds it.
 - Close the pool on Organization Settings: it disappears from search. Open it again.
+- Tap a search result: the organization page shows its name, city, "Run by ...",
+  its leagues (or "New leagues coming soon") and venues.
+- Open the LO link (or scan the QR) on your phone while signed out: sign in with
+  an email code right on the page (a new email creates an account and asks for a
+  short profile, then comes back).
+- Pick nights (a check mark shows on each picked night), choose what you're
+  looking for, add a note, and tap "Add me to the pool". You see "You're in the
+  Player Pool" with your answers. "Change my answers" and "Remove me from this
+  list" both work.

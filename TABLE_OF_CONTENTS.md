@@ -861,11 +861,18 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `ResetPassword.tsx` - Password reset
 - `EmailConfirmation.tsx` - Email confirmation
 - `LoginCard.tsx` - Login card component
+- `InlineEmailSignIn.tsx` - Sign in without leaving the page: email → emailed code in one card; "More sign-in options" returns to `returnPath`. Shared by the team join link (`JoinSignInStep`) and the Player Pool page
 - `LogoutButton.tsx` - Logout button
 #### Player Pool (`/playerPool/`)
 - `types.ts` - Shapes for pools, search results, the public org page and the staff member rows (snake_case mirrors the RPC jsonb)
 - `PlayerPoolSettingsCard.tsx` - **U2** LO card on Organization Settings (GATED `!isProduction`): Open / Closed spelled out in words + switch, share link + invite message + QR via `ShareLinkSection`
 - `PlayerPoolSettingsCard.test.tsx` - Open/Closed words, switch saves the opposite, link carries the token, non-staff sees nothing
+- `FindOrganizationPage.test.tsx` - Hint until 2 letters; searches the trimmed text; result links to its pool page and says what matched; empty search says so
+- `PoolPage.tsx` - **U4** `/pool/:poolId` + `/pool/join/:token` (public, GATED): organization summary, then sign in on the page (`InlineEmailSignIn`) → short profile if new → "Add me to the pool"; in the pool → answers + change + "Remove me from this list". Link joins send the token (= invited)
+- `PoolPage.test.tsx` - Unknown pool; summary + sign-in when signed out; coming-soon leagues; link join sends token + nights + looking for + trimmed note; needs a night; in-pool view + leave; no profile → profile form
+- `PoolInfoCard.tsx` - Organization name, city, "Run by", leagues (night · game) or "New leagues coming soon", venues. No contact info
+- `PoolJoinForm.tsx` - Nights (toggle buttons with a check mark, aria-pressed), what you're looking for (radio), optional note, privacy line (LO sees name, phone, email); needs a night and a choice
+- `poolText.ts` - Shared words: weekdays (calendar order), nights list, looking-for labels, game names
 - `FindOrganizationPage.tsx` - **U3** `/find` (public, GATED): one box searches open pools (org / operator / venue / city / zip) after a 300 ms pause; each result shows city + "Matched ..." and links to `/pool/:poolId`; hint under 2 letters, no-match and error messages- `FindOrganizationPage.test.tsx` - Hint until 2 letters; searches the trimmed text; result links to its pool page and says what matched; empty search says so
 
 
