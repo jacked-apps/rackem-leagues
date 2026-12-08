@@ -85,8 +85,8 @@ export const InlineEmailSignIn: React.FC<InlineEmailSignInProps> = ({ title, sub
                   <li>We email you a code. No password needed.</li>
                   <li>Type the code in here.</li>
                   <li>Fill in a few details: your name, city and state.</li>
+                  <li>We sign you in and bring you right back here.</li>
                 </ol>
-                <p className="mt-2">That's it, you're registered. You stay on this page to finish what you came to do.</p>
                 <p className="mt-2">Already registered? The same box signs you in.</p>
               </InfoButton>
             </div>

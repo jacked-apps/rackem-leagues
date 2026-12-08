@@ -1,7 +1,7 @@
 /**
  * @fileoverview Tests for the in-page sign-in card (Player Pool page and team
  * join link): it tells a new person this is a quick registration, and its info
- * button explains the steps (code, a few details, stay on this page).
+ * button explains the steps (code, a few details, signed in and brought back).
  */
 
 import { describe, it, expect, vi } from 'vitest';
@@ -27,7 +27,7 @@ describe('InlineEmailSignIn', () => {
     fireEvent.click(screen.getByRole('button', { name: /quick registration/i }));
     expect(screen.getByText('We email you a code. No password needed.')).toBeTruthy();
     expect(screen.getByText('Fill in a few details: your name, city and state.')).toBeTruthy();
-    expect(screen.getByText(/You stay on this page to finish/)).toBeTruthy();
+    expect(screen.getByText('We sign you in and bring you right back here.')).toBeTruthy();
     expect(screen.getByText('Already registered? The same box signs you in.')).toBeTruthy();
   });
 });
