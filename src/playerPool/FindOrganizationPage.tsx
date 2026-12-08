@@ -15,12 +15,14 @@
  */
 
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/PageHeader';
 import { usePlayerPoolSearch } from '@/api/hooks/usePlayerPool';
-import { PoolResultCard } from './PoolResultCard';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PoolResultRow } from './PoolResultRow';
 import { TopOrganizations } from './TopOrganizations';
 
 /** Wait this long after the last keystroke before searching. */
@@ -28,17 +30,25 @@ const DEBOUNCE_MS = 300;
 
 /** The search page. */
 export function FindOrganizationPage() {
-  const [text, setText] = useState('');
-  const [query, setQuery] = useState('');
+  // The search lives in the address (?q=) so Back from an organization
+  // returns here with the text still in the box.
+  const [params, setParams] = useSearchParams();
+  const [text, setText] = useState(params.get('q') ?? '');
+  const [query, setQuery] = useState(text.trim());
 
   // Search after typing pauses, not on every keystroke.
   useEffect(() => {
-    const t = setTimeout(() => setQuery(text.trim()), DEBOUNCE_MS);
+    const t = setTimeout(() => {
+      const q = text.trim();
+      setQuery(q);
+      setParams(q ? { q } : {}, { replace: true });
+    }, DEBOUNCE_MS);
     return () => clearTimeout(t);
-  }, [text]);
+  }, [text, setParams]);
 
   const { data: results = [], isFetching, isError } = usePlayerPoolSearch(query);
   const tooShort = query.length < 2;
+  const here = query ? `/find?q=${encodeURIComponent(query)}` : '/find';
 
   return (
     <div className="min-h-screen bg-muted">
@@ -75,14 +85,21 @@ export function FindOrganizationPage() {
         )}
 
         {tooShort ? (
-          <TopOrganizations />
-        ) : (
-          <div className="space-y-2">
-            {results.map((r) => (
-              <PoolResultCard key={r.poolId} poolId={r.poolId} ownerName={r.ownerName}
-                detail={`${r.city}, ${r.state} · Matched ${r.matchedOn}`} />
-            ))}
-          </div>
+          <TopOrganizations backTo={here} />
+        ) : results.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Results</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="divide-y">
+                {results.map((r) => (
+                  <PoolResultRow key={r.poolId} poolId={r.poolId} ownerName={r.ownerName} backTo={here}
+                    detail={`${r.city}, ${r.state} · Matched ${r.matchedOn}`} />
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
         )}
       </div>
     </div>

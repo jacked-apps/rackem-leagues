@@ -7,7 +7,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { FindOrganizationPage } from './FindOrganizationPage';
 
 const searchHook = vi.fn();
@@ -41,20 +41,43 @@ describe('FindOrganizationPage', () => {
   it('searches what was typed and links each result to its organization page', async () => {
     renderPage();
     fireEvent.change(screen.getByLabelText('Search for a league organization'), { target: { value: ' sams ' } });
-    const name = await screen.findByText('Valley League');
+    await screen.findByText('Valley League');
     expect(searchHook).toHaveBeenLastCalledWith('sams');
-    expect(name.closest('a')?.getAttribute('href')).toBe('/pool/pool-9');
+    expect(screen.getByRole('link', { name: 'Open Valley League' }).getAttribute('href')).toBe('/pool/pool-9');
     expect(screen.getByText("Mesa, AZ · Matched Venue: Sam's Billiards")).toBeTruthy();
   });
 
   it('lists the most active organizations before anything is typed, and hides them once searching', async () => {
     renderPage();
     expect(screen.getByText('Most active organizations')).toBeTruthy();
-    expect(screen.getByText('Busy League').closest('a')?.getAttribute('href')).toBe('/pool/pool-1');
+    expect(screen.getByRole('link', { name: 'Open Busy League' }).getAttribute('href')).toBe('/pool/pool-1');
     expect(screen.getByText('Tempe, AZ · 3 leagues running')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Search for a league organization'), { target: { value: 'sams' } });
     await screen.findByText('Valley League');
     expect(screen.queryByText('Busy League')).toBeNull();
+  });
+
+  it("keeps the search in the address, so Back from an organization brings it back", async () => {
+    // Stands in for the organization page: shows where its Back arrow would go.
+    const BackTarget = () => <p>back to {(useLocation().state as { back: string }).back}</p>;
+    render(
+      <MemoryRouter initialEntries={["/find?q=sams"]}>
+        <Routes>
+          <Route path="/find" element={<FindOrganizationPage />} />
+          <Route path="/pool/:poolId" element={<BackTarget />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect((screen.getByLabelText("Search for a league organization") as HTMLInputElement).value).toBe("sams");
+    fireEvent.click(await screen.findByRole('link', { name: 'Open Valley League' }));
+    expect(screen.getByText("back to /find?q=sams")).toBeTruthy();
+  });
+
+  it('writes the search into the address, so the browser Back button and refresh keep it', async () => {
+    const Address = () => <p>address {useLocation().search}</p>;
+    render(<MemoryRouter initialEntries={['/find']}><FindOrganizationPage /><Address /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText('Search for a league organization'), { target: { value: ' sams ' } });
+    await waitFor(() => expect(screen.getByText('address ?q=sams')).toBeTruthy());
   });
 
   it('says nothing matched when the search comes back empty', async () => {

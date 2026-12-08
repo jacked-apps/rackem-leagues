@@ -1,7 +1,8 @@
 /**
  * @fileoverview The top of an organization's Player Pool page: who they are,
  * where they play, and which leagues they run. Names and cities only; no
- * contact info is ever sent to this public page.
+ * contact info is ever sent to this public page. The organization's name is
+ * the page header's title, so the card doesn't repeat it.
  */
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,7 +14,7 @@ export function PoolInfoCard({ pool }: { pool: PublicPlayerPool }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{pool.owner_name}</CardTitle>
+        <CardTitle className="text-base">About</CardTitle>
         <p className="text-sm text-muted-foreground">
           {pool.city}, {pool.state}
           {pool.operators.length > 0 && ` · Run by ${pool.operators.join(', ')}`}

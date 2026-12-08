@@ -2,7 +2,8 @@
  * @fileoverview Tests for an organization's Player Pool page: unknown pool,
  * signed-out sign-in, joining through the link (the token goes along so the
  * player counts as "invited"), the at-least-one-night rule, the in-pool view
- * with change / leave, and the organization summary.
+ * with change / leave, the organization summary, and the header's Back link
+ * (to the search the player came from, else Find a League, else Home).
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -17,6 +18,11 @@ let pool: PublicPlayerPool | null;
 let loggedIn = true;
 let member: object | null = { id: 'm1' };
 
+// The header is the page's way back: render its title and back link.
+vi.mock('@/components/PageHeader', () => ({
+  PageHeader: ({ title, backTo, backLabel }: { title: string; backTo: string; backLabel: string }) =>
+    <header><h1>{title}</h1><a href={backTo}>{backLabel}</a></header>,
+}));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
 vi.mock('@/context/useUser', () => ({ useUser: () => ({ isLoggedIn: loggedIn }) }));
 vi.mock('@/api/hooks/useUserProfile', () => ({ useUserProfile: () => ({ member, loading: false }) }));
@@ -34,9 +40,9 @@ const BASE: PublicPlayerPool = {
   leagues: [{ day_of_week: 'sunday', game_type: 'nine_ball' }], me: null,
 };
 
-function renderAt(path: string) {
+function renderAt(path: string, back?: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={[{ pathname: path, state: back ? { back } : null }]}>
       <Routes>
         <Route path="/pool/:poolId" element={<PoolPage />} />
         <Route path="/pool/join/:token" element={<PoolPage />} />
@@ -52,6 +58,20 @@ describe('PoolPage', () => {
     pool = { ...BASE };
     loggedIn = true;
     member = { id: 'm1' };
+  });
+
+  it("has a header titled with the organization, and Back returns to the search the player came from", () => {
+    renderAt("/pool/pool-1", "/find?q=mesa");
+    expect(screen.getByRole("heading", { name: "Valley League" })).toBeTruthy();
+    expect(screen.getByText("Find a League").getAttribute("href")).toBe("/find?q=mesa");
+  });
+
+  it("Back goes to Find a League when opened directly, and Home when opened from the LO's link", () => {
+    const { unmount } = renderAt("/pool/pool-1");
+    expect(screen.getByText("Find a League").getAttribute("href")).toBe("/find");
+    unmount();
+    renderAt("/pool/join/tok-9");
+    expect(screen.getByText("Home").getAttribute("href")).toBe("/");
   });
 
   it('says the page is not available for an unknown or closed pool', () => {

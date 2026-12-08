@@ -22,20 +22,30 @@ import { useUser } from '@/context/useUser';
 import { useUserProfile } from '@/api/hooks/useUserProfile';
 import { usePublicPlayerPool, useJoinPlayerPool, useLeavePlayerPool } from '@/api/hooks/usePlayerPool';
 import { queryKeys } from '@/api/queryKeys';
+import { PageHeader } from '@/components/PageHeader';
 import { InlineEmailSignIn } from '@/login/InlineEmailSignIn';
 import { CompleteProfileForm } from '@/profile/complete/CompleteProfileForm';
 import { PoolInfoCard } from './PoolInfoCard';
 import { PoolJoinForm, type PoolAnswers } from './PoolJoinForm';
 import { lookingForLabel, nightsLabel } from './poolText';
 
-const Shell = ({ children }: { children: React.ReactNode }) => (
-  <div className="min-h-screen bg-muted p-4"><div className="mx-auto max-w-md space-y-4 pt-6">{children}</div></div>
+interface ShellProps { title: string; backTo: string; children: React.ReactNode }
+
+/** The app header (our main navigation) above the page body. */
+const Shell = ({ title, backTo, children }: ShellProps) => (
+  <div className="min-h-screen bg-muted">
+    <PageHeader title={title} backTo={backTo} backLabel={backTo.startsWith('/find') ? 'Find a League' : 'Home'} />
+    <div className="mx-auto max-w-md space-y-4 p-4">{children}</div>
+  </div>
 );
 
 /** The organization's pool page. */
 export function PoolPage() {
   const { poolId, token } = useParams<{ poolId?: string; token?: string }>();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  // Back returns to the search the player came from (with their text still in
+  // it); from the LO's link there is no search, so back goes Home.
+  const backTo = (state as { back?: string } | null)?.back ?? (token ? '/' : '/find');
   const queryClient = useQueryClient();
   const { isLoggedIn } = useUser();
   const { member, loading: memberLoading } = useUserProfile();
@@ -44,10 +54,10 @@ export function PoolPage() {
   const leave = useLeavePlayerPool();
   const [editing, setEditing] = useState(false);
 
-  if (isLoading) return <Shell><p className="text-muted-foreground">Loading...</p></Shell>;
+  if (isLoading) return <Shell title="Player Pool" backTo={backTo}><p className="text-muted-foreground">Loading...</p></Shell>;
   if (!pool) {
     return (
-      <Shell>
+      <Shell title="Player Pool" backTo={backTo}>
         <Card><CardHeader><CardTitle>This page isn't available</CardTitle></CardHeader>
           <CardContent className="text-sm text-muted-foreground">
             The link may be old, or the organization isn't taking players through search right now.
@@ -111,5 +121,5 @@ export function PoolPage() {
     );
   }
 
-  return <Shell><PoolInfoCard pool={pool} />{action}</Shell>;
+  return <Shell title={pool.owner_name} backTo={backTo}><PoolInfoCard pool={pool} />{action}</Shell>;
 }
