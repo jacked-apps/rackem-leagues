@@ -7,9 +7,12 @@
  * place the search appears. A spelling-tolerant match (search found
  * "Billiards" for "biliards") has no exact letters to mark, so it shows plain.
  *
- * The mark is bold as well as highlighted, so it reads without color (Ed is
- * colorblind). The highlight is a fixed light color, so its text is fixed dark
- * too; otherwise dark mode would put white text on yellow.
+ * The mark is bold, full-strength text with NO background (Ed, 2026-12-08): a
+ * bright, rounded, padded highlight hid the letters right before and after it.
+ * Bold reads without color (Ed is colorblind), and full-strength text stands
+ * out inside a grey detail line. No fixed background, so text-foreground is
+ * safe in both light and dark mode. The bare <mark> tag is kept so screen
+ * readers still announce it.
  *
  * @example
  * <HighlightMatch text="Zip: 89101" query="91" />  // Zip: 8<mark>91</mark>01
@@ -38,7 +41,7 @@ export function HighlightMatch({ text, query }: HighlightMatchProps) {
     <>
       {parts.map((part, i) =>
         i % 2 === 1 ? (
-          <mark key={i} className="rounded-sm bg-yellow-200 px-0.5 font-semibold text-black">{part}</mark>
+          <mark key={i} className="bg-transparent font-bold text-foreground">{part}</mark>
         ) : (
           part
         ),
