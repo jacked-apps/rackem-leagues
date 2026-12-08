@@ -21,8 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/PageHeader';
 import { usePlayerPoolSearch } from '@/api/hooks/usePlayerPool';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PoolResultRow } from './PoolResultRow';
+import { PoolResultCard } from './PoolResultCard';
 import { TopOrganizations } from './TopOrganizations';
 
 /** Wait this long after the last keystroke before searching. */
@@ -86,20 +85,13 @@ export function FindOrganizationPage() {
 
         {tooShort ? (
           <TopOrganizations backTo={here} />
-        ) : results.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Results</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="divide-y">
-                {results.map((r) => (
-                  <PoolResultRow key={r.poolId} poolId={r.poolId} ownerName={r.ownerName} backTo={here} query={query}
-                    detail={`${r.city}, ${r.state} · Matched ${r.matchedOn}`} />
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
+        ) : (
+          <div className="space-y-2">
+            {results.map((r) => (
+              <PoolResultCard key={r.poolId} poolId={r.poolId} ownerName={r.ownerName} backTo={here} query={query}
+                detail={`${r.city}, ${r.state} · Matched ${r.matchedOn}`} />
+            ))}
+          </div>
         )}
       </div>
     </div>

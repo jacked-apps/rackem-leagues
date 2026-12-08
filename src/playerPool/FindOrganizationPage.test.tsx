@@ -43,14 +43,14 @@ describe('FindOrganizationPage', () => {
     fireEvent.change(screen.getByLabelText('Search for a league organization'), { target: { value: ' sams ' } });
     await screen.findByText('Valley League');
     expect(searchHook).toHaveBeenLastCalledWith('sams');
-    expect(screen.getByRole('link', { name: 'Open Valley League' }).getAttribute('href')).toBe('/pool/pool-9');
+    expect(screen.getByRole('link', { name: /Valley League/ }).getAttribute('href')).toBe('/pool/pool-9');
     expect(screen.getByText("Mesa, AZ · Matched Venue: Sam's Billiards")).toBeTruthy();
   });
 
   it('lists the most active organizations before anything is typed, and hides them once searching', async () => {
     renderPage();
     expect(screen.getByText('Most active organizations')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Open Busy League' }).getAttribute('href')).toBe('/pool/pool-1');
+    expect(screen.getByRole('link', { name: /Busy League/ }).getAttribute('href')).toBe('/pool/pool-1');
     expect(screen.getByText('Tempe, AZ · 3 leagues running')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Search for a league organization'), { target: { value: 'sams' } });
     await screen.findByText('Valley League');
@@ -69,7 +69,7 @@ describe('FindOrganizationPage', () => {
       </MemoryRouter>,
     );
     expect((screen.getByLabelText("Search for a league organization") as HTMLInputElement).value).toBe("sams");
-    fireEvent.click(await screen.findByRole('link', { name: 'Open Valley League' }));
+    fireEvent.click(await screen.findByRole('link', { name: /Valley League/ }));
     expect(screen.getByText("back to /find?q=sams")).toBeTruthy();
   });
 
@@ -83,7 +83,7 @@ describe('FindOrganizationPage', () => {
   it('marks where each result matched', async () => {
     const { container } = renderPage();
     fireEvent.change(screen.getByLabelText('Search for a league organization'), { target: { value: 'mesa' } });
-    await screen.findByRole('link', { name: 'Open Valley League' });
+    await screen.findByRole('link', { name: /Valley League/ });
     expect([...container.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['Mesa']);
   });
 

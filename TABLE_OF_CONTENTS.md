@@ -868,7 +868,7 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `PlayerPoolSettingsCard.tsx` - **U2** LO card on Organization Settings (GATED `!isProduction`): Open / Closed spelled out in words + switch, share link + invite message + QR via `ShareLinkSection`
 - `PlayerPoolSettingsCard.test.tsx` - Open/Closed words, switch saves the opposite, link carries the token, non-staff sees nothing
 - `FindOrganizationPage.test.tsx` - Most active list before typing (gone once searching); hint until 2 letters; searches the trimmed text; result links to its pool page and says what matched; empty search says so
-- `PoolResultRow.tsx` - One organization row on Find a League (name, small detail line, Open → `/pool/:poolId`, carries the way back); same look as the Rooms list; shared by search results and the starting list
+- `PoolResultCard.tsx` - One organization card on Find a League (name, detail line with the match marked); the whole card links to `/pool/:poolId` and carries the way back; shared by search results and the starting list
 - `TopOrganizations.tsx` - Find a League's starting list before anything is typed: up to 10 open organizations, most leagues running first ("3 leagues running" / "No leagues running yet")
 - `poolText.test.ts` - The leagues-running words: none, one, many
 - `PoolPage.tsx` - **U4** `/pool/:poolId` + `/pool/join/:token` (public, GATED): organization summary, then sign in on the page (`InlineEmailSignIn`) → short profile if new → "Add me to the pool"; in the pool → answers + change + "Remove me from this list". Link joins send the token (= invited)
