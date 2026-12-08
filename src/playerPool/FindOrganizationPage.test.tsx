@@ -1,7 +1,8 @@
 /**
  * @fileoverview Tests for Find a League (`/find`): typing searches after a
  * pause, each result links to its organization page and says what matched,
- * too-short text shows the hint, and no matches says so.
+ * too-short text shows the hint, no matches says so, and before anything is
+ * typed the most active organizations are listed (leagues running, in words).
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -14,9 +15,11 @@ const searchHook = vi.fn();
 vi.mock('@/components/PageHeader', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 vi.mock('@/api/hooks/usePlayerPool', () => ({
   usePlayerPoolSearch: (q: string) => searchHook(q),
+  useTopPlayerPools: () => ({ data: [TOP] }),
 }));
 
 const SAMS = { poolId: 'pool-9', ownerName: 'Valley League', city: 'Mesa', state: 'AZ', matchedOn: "Venue: Sam's Billiards" };
+const TOP = { poolId: 'pool-1', ownerName: 'Busy League', city: 'Tempe', state: 'AZ', leagueCount: 3 };
 
 function renderPage() {
   return render(<MemoryRouter><FindOrganizationPage /></MemoryRouter>);
@@ -42,6 +45,16 @@ describe('FindOrganizationPage', () => {
     expect(searchHook).toHaveBeenLastCalledWith('sams');
     expect(name.closest('a')?.getAttribute('href')).toBe('/pool/pool-9');
     expect(screen.getByText("Mesa, AZ · Matched Venue: Sam's Billiards")).toBeTruthy();
+  });
+
+  it('lists the most active organizations before anything is typed, and hides them once searching', async () => {
+    renderPage();
+    expect(screen.getByText('Most active organizations')).toBeTruthy();
+    expect(screen.getByText('Busy League').closest('a')?.getAttribute('href')).toBe('/pool/pool-1');
+    expect(screen.getByText('Tempe, AZ · 3 leagues running')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Search for a league organization'), { target: { value: 'sams' } });
+    await screen.findByText('Valley League');
+    expect(screen.queryByText('Busy League')).toBeNull();
   });
 
   it('says nothing matched when the search comes back empty', async () => {

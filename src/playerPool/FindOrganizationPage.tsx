@@ -7,18 +7,21 @@
  * Tapping a result opens the organization's page (`/pool/:poolId`, U4), where
  * the player joins its Player Pool. Only OPEN pools are searchable.
  *
+ * Before anything is typed, the busiest open organizations are listed
+ * (TopOrganizations) so there is somewhere to start.
+ *
  * GATED: the route and the Home card exist only outside production
  * (docs/list/2026-12-01-gated-player-pool.md).
  */
 
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Loader2, MapPin } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { PageHeader } from '@/components/PageHeader';
 import { usePlayerPoolSearch } from '@/api/hooks/usePlayerPool';
+import { PoolResultCard } from './PoolResultCard';
+import { TopOrganizations } from './TopOrganizations';
 
 /** Wait this long after the last keystroke before searching. */
 const DEBOUNCE_MS = 300;
@@ -54,7 +57,7 @@ export function FindOrganizationPage() {
 
         {tooShort && (
           <p className="text-sm text-muted-foreground">
-            Type at least 2 letters. Know your league operator? Ask them for their link.
+            Type at least 2 letters, or pick one below. Know your league operator? Ask them for their link.
           </p>
         )}
         {!tooShort && isFetching && (
@@ -71,23 +74,16 @@ export function FindOrganizationPage() {
           </p>
         )}
 
-        <div className="space-y-2">
-          {results.map((r) => (
-            <Link key={r.poolId} to={`/pool/${r.poolId}`} className="block">
-              <Card className="hover:border-primary/50 transition-all">
-                <CardHeader className="flex flex-row items-center gap-3 py-3">
-                  <MapPin className="h-5 w-5 shrink-0 text-primary" />
-                  <div>
-                    <CardTitle className="text-base">{r.ownerName}</CardTitle>
-                    <CardDescription>
-                      {r.city}, {r.state} · Matched {r.matchedOn}
-                    </CardDescription>
-                  </div>
-                </CardHeader>
-              </Card>
-            </Link>
-          ))}
-        </div>
+        {tooShort ? (
+          <TopOrganizations />
+        ) : (
+          <div className="space-y-2">
+            {results.map((r) => (
+              <PoolResultCard key={r.poolId} poolId={r.poolId} ownerName={r.ownerName}
+                detail={`${r.city}, ${r.state} · Matched ${r.matchedOn}`} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

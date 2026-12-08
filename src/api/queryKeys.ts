@@ -90,6 +90,8 @@ export const queryKeys = {
     forOrganization: (orgId: string) => [...queryKeys.playerPool.all, 'org', orgId] as const,
     /** The staff list of everyone in a pool */
     members: (poolId: string) => [...queryKeys.playerPool.all, 'members', poolId] as const,
+    /** Busiest open organizations, shown before anything is typed */
+    top: () => [...queryKeys.playerPool.all, 'top'] as const,
     /** Public search results */
     search: (query: string) => [...queryKeys.playerPool.all, 'search', query] as const,
     /** The public organization page, by pool id or link token */

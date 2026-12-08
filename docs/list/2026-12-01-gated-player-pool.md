@@ -33,6 +33,9 @@ ship ungated; nothing reaches them without a door.
   explaining it. Switch it to Closed and back; the words change.
 - The link and QR code are there, and "Copy invite message" copies a friendly
   message with the link.
+- Home → "Find a League" lists the most active organizations before you type
+  (most leagues running first, e.g. "4 leagues running"); tap one to open it.
+  Close your pool and it drops off this list too.
 - Home → "Find a League" opens the search page. Type part of your organization's
   name, the LO's name, a venue, a city or a zip: your organization shows up with
   "Matched ..." saying why. A misspelling (e.g. "biliards") still finds it.

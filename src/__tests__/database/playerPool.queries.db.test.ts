@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview Real-database tests for the Player Pool query and mutation
- * modules (src/api/queries/playerPool.ts, src/api/mutations/playerPool.ts),
+ * modules (src/api/queries/playerPool.ts, src/api/mutations/playerPool.ts;
+ * top list: supabase/migrations/20261208170216_top_player_pools.sql),
  * through the app's own supabase client, signed in as seeded test users.
  *
  * The operator test user is staff of a seeded organization. A second
@@ -19,6 +20,7 @@ import {
   fetchPlayerPoolMembers,
   fetchPublicPlayerPool,
   searchPlayerPools,
+  fetchTopPlayerPools,
 } from '@/api/queries/playerPool';
 import { joinPlayerPool, leavePlayerPool, setPlayerPoolOpen, setPoolMember } from '@/api/mutations/playerPool';
 
@@ -88,6 +90,30 @@ describe('Player Pool queries + mutations (real DB)', () => {
     // The link still opens a closed pool.
     expect((await fetchPublicPlayerPool({ token: pool.joinToken }))?.owner_name).toBe(orgName);
     await setPlayerPoolOpen(pool.poolId, true);
+  });
+
+  it('the starting list ranks open organizations by leagues running, and skips closed ones', async () => {
+    // 30 and 29 running leagues put both test orgs above anything seeded, so
+    // the order is the rule's, not the seed's. The finished league must NOT count.
+    const addLeagues = (org: string, n: number, status: string) => executeSql(
+      `INSERT INTO leagues (organization_id, game_type, day_of_week, league_start_date, status)
+       SELECT $1, 'nine_ball', 'sunday', '2026-12-06', $3 FROM generate_series(1, $2)`, [org, n, status]);
+    await addLeagues(orgId, 30, 'active');
+    await addLeagues(orgId, 1, 'completed');
+    await addLeagues(otherOrgId, 29, 'active');
+    await signInAs(TEST_USERS.operator);
+    const pool = (await fetchOrganizationPlayerPool(orgId))!;
+
+    const top = await fetchTopPlayerPools();
+    expect(top.slice(0, 2).map((p) => [p.ownerName, p.leagueCount]))
+      .toEqual([[ORG_NAME, 30], [OTHER_ORG_NAME, 29]]);
+    expect(top[0]).toMatchObject({ poolId: pool.poolId, city: 'Mesa', state: 'AZ' });
+    expect(top.length).toBeLessThanOrEqual(10);
+
+    await setPlayerPoolOpen(pool.poolId, false);
+    expect((await fetchTopPlayerPools()).map((p) => p.ownerName)).not.toContain(ORG_NAME);
+    await setPlayerPoolOpen(pool.poolId, true);
+    await executeSql(`DELETE FROM leagues WHERE organization_id = ANY($1)`, [[orgId, otherOrgId]]);
   });
 
   it('a player joins by link, staff see and hide them, and the player can leave', async () => {

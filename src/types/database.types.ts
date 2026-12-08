@@ -4855,6 +4855,16 @@ export type Database = {
         Args: { p_pool_id: string }
         Returns: Json
       }
+      top_player_pools: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          city: string
+          league_count: number
+          owner_name: string
+          pool_id: string
+          state: string
+        }[]
+      }
       search_player_pools: {
         Args: { p_query: string }
         Returns: {

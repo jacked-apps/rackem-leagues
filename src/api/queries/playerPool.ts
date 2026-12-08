@@ -6,7 +6,7 @@
  */
 
 import { supabase } from '@/supabaseClient';
-import type { OrganizationPlayerPool, PlayerPoolMember, PoolSearchResult, PublicPlayerPool } from '@/playerPool/types';
+import type { OrganizationPlayerPool, PlayerPoolMember, PoolSearchResult, PublicPlayerPool, TopPool } from '@/playerPool/types';
 
 /**
  * The organization's own pool (staff only).
@@ -48,6 +48,20 @@ export async function searchPlayerPools(query: string): Promise<PoolSearchResult
   if (error) throw new Error(`Search failed: ${error.message}`);
   return (data ?? []).map((r) => ({
     poolId: r.pool_id, ownerName: r.owner_name, city: r.city, state: r.state, matchedOn: r.matched_on,
+  }));
+}
+
+/**
+ * Up to 10 open organizations, most active leagues first, for Find a League
+ * before anything is typed. Closed pools are left out, like search.
+ *
+ * @returns Organizations with their active league count
+ */
+export async function fetchTopPlayerPools(): Promise<TopPool[]> {
+  const { data, error } = await supabase.rpc('top_player_pools');
+  if (error) throw new Error(`Failed to load organizations: ${error.message}`);
+  return (data ?? []).map((r) => ({
+    poolId: r.pool_id, ownerName: r.owner_name, city: r.city, state: r.state, leagueCount: r.league_count,
   }));
 }
 

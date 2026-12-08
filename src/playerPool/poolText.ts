@@ -42,3 +42,9 @@ export function lookingForLabel(value: LookingFor | null): string {
 export function gameLabel(gameType: string): string {
   return ({ eight_ball: '8-ball', nine_ball: '9-ball', ten_ball: '10-ball' } as Record<string, string>)[gameType] ?? gameType;
 }
+
+/** "1 league running", "3 leagues running", "No leagues running yet". */
+export function leagueCountText(n: number): string {
+  if (n === 0) return 'No leagues running yet';
+  return `${n} ${n === 1 ? 'league' : 'leagues'} running`;
+}

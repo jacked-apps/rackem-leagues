@@ -23,6 +23,16 @@ export interface OrganizationPlayerPool {
 }
 
 /** One search result. */
+/** An organization on Find a League's starting list. */
+export interface TopPool {
+  poolId: string;
+  ownerName: string;
+  city: string;
+  state: string;
+  /** Leagues currently running (status active). */
+  leagueCount: number;
+}
+
 export interface PoolSearchResult {
   poolId: string;
   ownerName: string;

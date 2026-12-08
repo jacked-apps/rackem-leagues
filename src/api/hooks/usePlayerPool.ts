@@ -11,6 +11,7 @@ import {
   fetchOrganizationPlayerPool,
   fetchPlayerPoolMembers,
   fetchPublicPlayerPool,
+  fetchTopPlayerPools,
   searchPlayerPools,
 } from '../queries/playerPool';
 import {
@@ -46,6 +47,11 @@ export function usePlayerPoolSearch(query: string) {
     queryFn: () => searchPlayerPools(q),
     enabled: q.length >= 2,
   });
+}
+
+/** The busiest open organizations, for Find a League's starting list. */
+export function useTopPlayerPools() {
+  return useQuery({ queryKey: queryKeys.playerPool.top(), queryFn: fetchTopPlayerPools });
 }
 
 /** The public organization page, by pool id or link token. */
