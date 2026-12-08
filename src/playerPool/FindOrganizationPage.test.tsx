@@ -29,7 +29,7 @@ describe('FindOrganizationPage', () => {
   beforeEach(() => {
     searchHook.mockReset();
     searchHook.mockImplementation((q: string) => ({
-      data: q === 'sams' ? [SAMS] : [], isFetching: false, isError: false,
+      data: q === 'sams' || q === 'mesa' ? [SAMS] : [], isFetching: false, isError: false,
     }));
   });
 
@@ -78,6 +78,13 @@ describe('FindOrganizationPage', () => {
     render(<MemoryRouter initialEntries={['/find']}><FindOrganizationPage /><Address /></MemoryRouter>);
     fireEvent.change(screen.getByLabelText('Search for a league organization'), { target: { value: ' sams ' } });
     await waitFor(() => expect(screen.getByText('address ?q=sams')).toBeTruthy());
+  });
+
+  it('marks where each result matched', async () => {
+    const { container } = renderPage();
+    fireEvent.change(screen.getByLabelText('Search for a league organization'), { target: { value: 'mesa' } });
+    await screen.findByRole('link', { name: 'Open Valley League' });
+    expect([...container.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['Mesa']);
   });
 
   it('says nothing matched when the search comes back empty', async () => {

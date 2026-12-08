@@ -94,7 +94,7 @@ export function FindOrganizationPage() {
             <CardContent>
               <ul className="divide-y">
                 {results.map((r) => (
-                  <PoolResultRow key={r.poolId} poolId={r.poolId} ownerName={r.ownerName} backTo={here}
+                  <PoolResultRow key={r.poolId} poolId={r.poolId} ownerName={r.ownerName} backTo={here} query={query}
                     detail={`${r.city}, ${r.state} · Matched ${r.matchedOn}`} />
                 ))}
               </ul>

@@ -1349,6 +1349,8 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
 - `AlertDialog.tsx` - Alert/info dialog with OK button (success/warning/error/info)
 - `ConfirmDialog.tsx` - Confirmation dialog with Cancel/Confirm buttons
 - `InfoButton.tsx` - Info button with tooltip
+- `HighlightMatch.tsx` - Shows text with the part matching a search highlighted AND bold (readable without color; fixed dark text on the light mark for dark mode). Any search results list can use it; on in Find a League
+- `HighlightMatch.test.tsx` - Marks the "91" in a zip; any case, every place; trims; typed symbols are plain; nothing for blank or spelling-only matches
 - `backTapLock.ts` - One double-tap lock shared by every page header back arrow, so a double click goes back one page, not two (the second click lands on the next page's arrow). Tested in `__tests__/PageHeader.backDoubleTap.test.tsx`
 - `SignInFirstLink.tsx` - Link to a signed-in-only page that, for a visitor, opens a "Sign in first" dialog explaining why (Sign in returns them via `?redirect`). Used by Become a League Operator's Start Application. Tested in `SignInFirstLink.test.tsx`
 - `NonProdGate.tsx` - Shared route gate for GATED features (dev + staging render children; production redirects to `/`). Wrap the ROUTE and gate every DOOR with the same `!isProduction`; flip together when un-gating. Users: Handicap Calculator (`tools/calc`), Game Room (`rooms/**`). Promoted from `handicapCalculator/` in Game Room Unit 7 so deleting the calculator cannot take the room's gate with it
