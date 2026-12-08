@@ -4843,12 +4843,18 @@ export type Database = {
       }
       join_player_pool: {
         Args: {
-          p_looking_for: string
-          p_nights: string[]
-          p_note?: string
+          p_games?: string[]
+          p_league_ids?: string[]
+          p_looking_for?: string | null
+          p_nights?: string[]
+          p_note?: string | null
           p_pool_id: string
           p_token: string | null
         }
+        Returns: Json
+      }
+      send_player_pool_hello: {
+        Args: { p_pool_id: string }
         Returns: Json
       }
       leave_player_pool: {

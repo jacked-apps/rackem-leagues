@@ -42,13 +42,21 @@ ship ungated; nothing reaches them without a door.
 - Close the pool on Organization Settings: it disappears from search. Open it again.
 - Tap a search result: the organization page shows its name, city, "Run by ...",
   its leagues (or "New leagues coming soon") and venues.
-- Open the LO link (or scan the QR) on your phone while signed out: sign in with
-  an email code right on the page (a new email creates an account and asks for a
-  short profile, then comes back).
-- Pick nights (a check mark shows on each picked night), choose what you're
-  looking for, add a note, and tap "Add me to the pool". You see "You're in the
-  Player Pool" with your answers. "Change my answers" and "Remove me from this
-  list" both work.
+- Open the LO link (or scan the QR) on your phone while signed out: the card says
+  "New here? Enter your email for our quick registration." and its (i) lists the
+  four steps. Sign in with the email code right on the page (a new email asks
+  for a short profile, then comes back).
+- Tap "Add me to the pool": you see "Great! You're in the ... Player Pool. We're
+  letting <LO> know you joined. Can we tell them what you're interested in?"
+  with the running leagues to tick, Days and Games (each with Any; Any checks
+  them all, un-checking one turns Any off), what you're looking for and a note.
+  The button says "Just tell them I'm here" until you pick or type something,
+  then "Send".
+- Press it: the league operator gets a message from that player in Messages
+  (and a phone alert if alerts are on) listing only what was answered; they can
+  reply right there. Reloading the page doesn't send it twice. Then you see
+  "You're in the Player Pool" with your answers. "Change my answers" saves
+  without a second message; "Remove me from this list" works.
 - Organization Settings → Player Pool card → "Open the Player Pool". Everyone
   who has played for you is listed as "Previous player"; the test join from your
   phone shows as "Invited" (or "Returning" if that account has played before),

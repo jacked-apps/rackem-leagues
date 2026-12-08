@@ -16,6 +16,7 @@ import {
 } from '../queries/playerPool';
 import {
   joinPlayerPool,
+  sendPlayerPoolHello,
   leavePlayerPool,
   setPlayerPoolOpen,
   setPoolMember,
@@ -78,6 +79,9 @@ export const useSetPlayerPoolOpen = () =>
 
 /** Join a pool or change your answers. */
 export const useJoinPlayerPool = () => usePoolWrite(joinPlayerPool);
+
+/** Send the "I joined" message to the league operators. */
+export const useSendPlayerPoolHello = () => usePoolWrite(sendPlayerPoolHello);
 
 /** Leave a pool ("don't contact me"). */
 export const useLeavePlayerPool = () => usePoolWrite(leavePlayerPool);

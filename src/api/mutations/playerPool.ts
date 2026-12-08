@@ -5,7 +5,7 @@
  */
 
 import { supabase } from '@/supabaseClient';
-import type { LookingFor, Weekday } from '@/playerPool/types';
+import type { GameType, LookingFor, Weekday } from '@/playerPool/types';
 
 /** The `{ ok, reason }` every Player Pool write returns. */
 export interface PoolWriteResult {
@@ -35,19 +35,38 @@ export function setPlayerPoolOpen(poolId: string, isOpen: boolean): Promise<Pool
  * Join a pool, or change your answers. Through the link (`token`) you're
  * "invited"; through search you're a "prospect" (open pools only).
  *
+ * Every answer is optional: "Add me to the pool" joins with none, and the
+ * "what are you interested in?" screen saves them right after.
+ *
  * @param input - The pool, the link token if you came by link, and your answers
  */
 export function joinPlayerPool(input: {
   poolId: string;
   token: string | null;
-  nights: Weekday[];
-  lookingFor: LookingFor;
+  nights?: Weekday[];
+  games?: GameType[];
+  /** Running leagues of this organization they ticked (others are dropped). */
+  leagueIds?: string[];
+  lookingFor?: LookingFor | null;
   note?: string;
 }): Promise<PoolWriteResult> {
   return call('join_player_pool', {
-    p_pool_id: input.poolId, p_token: input.token, p_nights: input.nights,
-    p_looking_for: input.lookingFor, p_note: input.note ?? null,
+    p_pool_id: input.poolId, p_token: input.token, p_nights: input.nights ?? [],
+    p_looking_for: input.lookingFor ?? null, p_note: input.note ?? null,
+    p_games: input.games ?? [], p_league_ids: input.leagueIds ?? [],
   });
+}
+
+/**
+ * "Just tell them I'm here" / "Send": a message FROM the player to the
+ * organization's league operators, built from their saved answers. Sent once
+ * per joining; a second press comes back `already_sent`.
+ *
+ * @param poolId - The pool they just joined
+ * @returns reason 'sent' | 'already_sent' | 'no_operator' (nobody to tell; counted as done) | 'not_in_pool' | 'not_signed_in'
+ */
+export function sendPlayerPoolHello(poolId: string): Promise<PoolWriteResult> {
+  return call('send_player_pool_hello', { p_pool_id: poolId });
 }
 
 /**

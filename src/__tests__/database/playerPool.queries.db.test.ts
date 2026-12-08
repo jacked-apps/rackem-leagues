@@ -22,7 +22,9 @@ import {
   searchPlayerPools,
   fetchTopPlayerPools,
 } from '@/api/queries/playerPool';
-import { joinPlayerPool, leavePlayerPool, setPlayerPoolOpen, setPoolMember } from '@/api/mutations/playerPool';
+import {
+  joinPlayerPool, leavePlayerPool, sendPlayerPoolHello, setPlayerPoolOpen, setPoolMember,
+} from '@/api/mutations/playerPool';
 
 const ORG_NAME = 'Pooltest Queries Org';
 const OTHER_ORG_NAME = 'Pooltest Queries Other Org';
@@ -135,5 +137,37 @@ describe('Player Pool queries + mutations (real DB)', () => {
     await signInAs(TEST_USERS.player);
     expect(await leavePlayerPool(pool.poolId)).toEqual({ ok: true, reason: 'left' });
     expect((await fetchPublicPlayerPool({ poolId: pool.poolId }))?.me).toMatchObject({ opted_out: true, in_pool: false });
+  });
+
+  it('a player picks a running league and games, then the "I joined" message reaches the operator', async () => {
+    const [lg] = await executeSql(
+      `INSERT INTO leagues (organization_id, game_type, day_of_week, league_start_date, status)
+       VALUES ($1, 'eight_ball', 'tuesday', '2026-12-08', 'active') RETURNING id`, [orgId]);
+    await signInAs(TEST_USERS.operator);
+    const pool = (await fetchOrganizationPlayerPool(orgId))!;
+
+    await signInAs(TEST_USERS.player);
+    expect(await joinPlayerPool({ poolId: pool.poolId, token: null })).toEqual({ ok: true, reason: 'joined' });
+    const page = (await fetchPublicPlayerPool({ poolId: pool.poolId }))!;
+    expect(page.leagues).toEqual([{ id: lg.id, day_of_week: 'tuesday', game_type: 'eight_ball', division: null }]);
+    expect(page.me).toMatchObject({ in_pool: true, hello_sent: false, games: [], league_ids: [] });
+
+    await joinPlayerPool({ poolId: pool.poolId, token: null, leagueIds: [lg.id], games: ['nine_ball'] });
+    expect(await sendPlayerPoolHello(pool.poolId)).toMatchObject({ ok: true, reason: 'sent' });
+    expect((await fetchPublicPlayerPool({ poolId: pool.poolId }))?.me)
+      .toMatchObject({ hello_sent: true, games: ['nine_ball'], league_ids: [lg.id] });
+
+    const msgs = await executeSql(
+      `SELECT m.content FROM messages m
+       JOIN conversation_participants cp ON cp.conversation_id = m.conversation_id
+       JOIN members op ON op.id = cp.user_id JOIN auth.users u ON u.id = op.user_id
+       WHERE m.sender_id = $1 AND u.email = $2 AND m.content LIKE '%' || $3 || '%'`,
+      [playerMemberId, TEST_USERS.operator.email, ORG_NAME]);
+    expect(msgs.map((m) => m.content)).toEqual(
+      [`Hi! I just joined the ${ORG_NAME} Player Pool.\nLeagues: Tuesday 8-ball\nGames: 9-ball`]);
+
+    await executeSql(`DELETE FROM messages WHERE sender_id = $1 AND content LIKE '%' || $2 || '%'`, [playerMemberId, ORG_NAME]);
+    await executeSql(`DELETE FROM player_pool_members WHERE pool_id = $1`, [pool.poolId]);
+    await executeSql(`DELETE FROM leagues WHERE id = $1`, [lg.id]);
   });
 });

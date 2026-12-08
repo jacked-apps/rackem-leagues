@@ -1,19 +1,21 @@
 /**
  * @fileoverview Tests for an organization's Player Pool page: unknown pool,
- * signed-out sign-in, joining through the link (the token goes along so the
- * player counts as "invited"), the at-least-one-night rule, the in-pool view
- * with change / leave, the organization summary, and the header's Back link
- * (to the search the player came from, else Find a League, else Home).
+ * signed-out sign-in, one-tap "Add me" (the link token goes along so the
+ * player counts as "invited"), the "Great! You're in" step whose button
+ * messages the league operators (with or without answers), the in-pool view
+ * with change (no second message) / leave, the organization summary, and the
+ * header's Back link (to the search, else Find a League, else Home).
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { PoolPage } from './PoolPage';
 import type { PublicPlayerPool } from './types';
 
 const joinMutate = vi.fn();
 const leaveMutate = vi.fn();
+const helloMutate = vi.fn();
 let pool: PublicPlayerPool | null;
 let loggedIn = true;
 let member: object | null = { id: 'm1' };
@@ -30,6 +32,7 @@ vi.mock('@/api/hooks/usePlayerPool', () => ({
   usePublicPlayerPool: () => ({ data: pool, isLoading: false }),
   useJoinPlayerPool: () => ({ mutate: joinMutate, isPending: false }),
   useLeavePlayerPool: () => ({ mutate: leaveMutate, isPending: false }),
+  useSendPlayerPoolHello: () => ({ mutate: helloMutate, isPending: false }),
 }));
 vi.mock('@/login/InlineEmailSignIn', () => ({ InlineEmailSignIn: ({ title }: { title: string }) => <p>{title}</p> }));
 vi.mock('@/profile/complete/CompleteProfileForm', () => ({ CompleteProfileForm: () => <p>profile form</p> }));
@@ -37,7 +40,13 @@ vi.mock('@/profile/complete/CompleteProfileForm', () => ({ CompleteProfileForm: 
 const BASE: PublicPlayerPool = {
   pool_id: 'pool-1', via_link: true, owner_name: 'Valley League', city: 'Mesa', state: 'AZ',
   operators: ['Mike Smith'], venues: [{ name: "Sam's Billiards", city: 'Mesa' }],
-  leagues: [{ day_of_week: 'sunday', game_type: 'nine_ball' }], me: null,
+  leagues: [{ id: 'lg-1', day_of_week: 'sunday', game_type: 'nine_ball', division: null }], me: null,
+};
+
+/** In the pool, message already sent, no leagues/nights/games picked. */
+const ME: NonNullable<PublicPlayerPool['me']> = {
+  nights: [], games: [], league_ids: [], looking_for: null, player_note: null,
+  opted_out: false, in_pool: true, hello_sent: true,
 };
 
 function renderAt(path: string, back?: string) {
@@ -55,6 +64,7 @@ describe('PoolPage', () => {
   beforeEach(() => {
     joinMutate.mockReset();
     leaveMutate.mockReset();
+    helloMutate.mockReset();
     pool = { ...BASE };
     loggedIn = true;
     member = { id: 'm1' };
@@ -95,35 +105,65 @@ describe('PoolPage', () => {
     expect(screen.getByText(/New leagues coming soon/)).toBeTruthy();
   });
 
-  it('joins through the link with the token, the nights and what they are looking for', () => {
+  it('adds a signed-in player to the pool with one tap, sending the link token', () => {
     renderAt('/pool/join/tok-9');
-    fireEvent.click(screen.getByRole('button', { name: 'Sunday' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Tuesday' }));
-    fireEvent.click(screen.getByLabelText('I need a team'));
-    fireEvent.change(screen.getByLabelText(/Anything the league operator should know/), { target: { value: ' with my wife ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add me to the pool' }));
-    expect(joinMutate).toHaveBeenCalledWith(
-      { poolId: 'pool-1', token: 'tok-9', nights: ['sunday', 'tuesday'], lookingFor: 'need_team', note: 'with my wife' },
-      expect.anything(),
-    );
+    expect(joinMutate).toHaveBeenCalledWith({ poolId: 'pool-1', token: 'tok-9' }, expect.anything());
   });
 
-  it('will not join without at least one night', () => {
+  it('once in, says so, names the league operator, and offers "Just tell them I\'m here" until something is picked', () => {
+    pool = { ...BASE, me: { ...ME, hello_sent: false } };
     renderAt('/pool/pool-1');
-    fireEvent.click(screen.getByLabelText('Sub only'));
-    fireEvent.click(screen.getByRole('button', { name: 'Add me to the pool' }));
-    expect(screen.getByText('Pick at least one night you can play.')).toBeTruthy();
-    expect(joinMutate).not.toHaveBeenCalled();
+    expect(screen.getByText("Great! You're in the Valley League Player Pool.")).toBeTruthy();
+    expect(screen.getByText("We're letting Mike Smith know you joined. Can we tell them what you're interested in?")).toBeTruthy();
+    expect(screen.getByRole('button', { name: "Just tell them I'm here" })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tuesday' }));
+    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
+  });
+
+  it('Send saves the leagues, days and games picked, then messages the league operators', () => {
+    pool = { ...BASE, me: { ...ME, hello_sent: false } };
+    renderAt('/pool/pool-1');
+    fireEvent.click(screen.getByLabelText('Sunday 9-ball'));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Games' })).getByRole('button', { name: 'Any' }));
+    fireEvent.change(screen.getByLabelText('Note to the league operator'), { target: { value: ' with my wife ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(joinMutate).toHaveBeenCalledWith({
+      poolId: 'pool-1', token: null, leagueIds: ['lg-1'], nights: [], games: ['eight_ball', 'nine_ball', 'ten_ball'],
+      lookingFor: null, note: 'with my wife',
+    }, expect.anything());
+    expect(helloMutate).not.toHaveBeenCalled();
+    joinMutate.mock.calls[0][1].onSuccess({ ok: true, reason: 'joined' });
+    expect(helloMutate).toHaveBeenCalledWith('pool-1', expect.anything());
+  });
+
+  it('"Just tell them I\'m here" with nothing picked still messages the league operators', () => {
+    pool = { ...BASE, me: { ...ME, hello_sent: false } };
+    renderAt('/pool/pool-1');
+    fireEvent.click(screen.getByRole('button', { name: "Just tell them I'm here" }));
+    joinMutate.mock.calls[0][1].onSuccess({ ok: true, reason: 'joined' });
+    expect(helloMutate).toHaveBeenCalledWith('pool-1', expect.anything());
   });
 
   it('shows a member already in the pool their answers, and lets them leave', () => {
-    pool = { ...BASE, me: { nights: ['tuesday', 'sunday'], looking_for: 'need_team', player_note: null, opted_out: false, in_pool: true } };
+    pool = { ...BASE, me: { ...ME, looking_for: 'need_team', league_ids: ['lg-1'], nights: ['tuesday', 'sunday'], games: ['eight_ball', 'nine_ball', 'ten_ball'] } };
     renderAt('/pool/pool-1');
     expect(screen.getByText("You're in the Player Pool")).toBeTruthy();
+    expect(screen.getByText('Leagues: Sunday 9-ball')).toBeTruthy();
     expect(screen.getByText('Nights: Sunday, Tuesday')).toBeTruthy();
+    expect(screen.getByText('Games: Any game')).toBeTruthy();
     expect(screen.getByText('Looking for: I need a team')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Remove me from this list' }));
     expect(leaveMutate).toHaveBeenCalledWith('pool-1', expect.anything());
+  });
+
+  it('changing answers later saves them without messaging the league operators again', () => {
+    pool = { ...BASE, me: { ...ME } };
+    renderAt('/pool/pool-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Change my answers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    joinMutate.mock.calls[0][1].onSuccess({ ok: true, reason: 'joined' });
+    expect(helloMutate).not.toHaveBeenCalled();
   });
 
   it('sends a signed-in person with no profile to the profile form', () => {

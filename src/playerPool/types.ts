@@ -7,6 +7,9 @@
 /** Weekday names, as stored in `nights` and `leagues.day_of_week`. */
 export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
+/** League game types a player can be interested in, as stored in `games` and `leagues.game_type`. */
+export type GameType = 'eight_ball' | 'nine_ball' | 'ten_ball';
+
 /** What a player is looking for when they join. */
 export type LookingFor = 'need_team' | 'have_team' | 'sub_only';
 
@@ -42,6 +45,14 @@ export interface PoolSearchResult {
   matchedOn: string;
 }
 
+/** One running league on the public organization page. */
+export interface PoolLeague {
+  id: string;
+  day_of_week: Weekday;
+  game_type: string;
+  division: string | null;
+}
+
 /** The public organization page. No contact info, ever. */
 export interface PublicPlayerPool {
   pool_id: string;
@@ -52,14 +63,19 @@ export interface PublicPlayerPool {
   state: string;
   operators: string[];
   venues: { name: string; city: string }[];
-  leagues: { day_of_week: Weekday; game_type: string }[];
+  /** Running leagues (status active). */
+  leagues: PoolLeague[];
   /** The signed-in caller's own answers, or null if they have none. */
   me: {
     nights: Weekday[];
+    games: GameType[];
+    league_ids: string[];
     looking_for: LookingFor | null;
     player_note: string | null;
     opted_out: boolean;
     in_pool: boolean;
+    /** The "I joined" message has gone to the league operators. */
+    hello_sent: boolean;
   } | null;
 }
 
