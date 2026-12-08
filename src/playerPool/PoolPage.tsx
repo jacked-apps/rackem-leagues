@@ -84,7 +84,7 @@ export function PoolPage() {
   let action: React.ReactNode;
   if (!isLoggedIn) {
     action = (
-      <InlineEmailSignIn title="Sign in to join the Player Pool" subtitle="New here? The code creates your account."
+      <InlineEmailSignIn title="Join the Player Pool"
         returnPath={pathname} onSignedIn={() => queryClient.invalidateQueries({ queryKey: queryKeys.playerPool.all })} />
     );
   } else if (memberLoading) {

@@ -861,7 +861,8 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `ResetPassword.tsx` - Password reset
 - `EmailConfirmation.tsx` - Email confirmation
 - `LoginCard.tsx` - Login card component
-- `InlineEmailSignIn.tsx` - Sign in without leaving the page: email → emailed code in one card; "More sign-in options" returns to `returnPath`. Shared by the team join link (`JoinSignInStep`) and the Player Pool page
+- `InlineEmailSignIn.tsx` - Sign in without leaving the page: email → emailed code in one card, worded as "quick registration" for new people (info button lists the steps); "More sign-in options" returns to `returnPath`. Shared by the team join link (`JoinSignInStep`) and the Player Pool page
+- `InlineEmailSignIn.test.tsx` - Tests: the quick-registration wording and its info button steps
 - `LogoutButton.tsx` - Logout button
 #### Player Pool (`/playerPool/`)
 - `types.ts` - Shapes for pools, search results, the public org page and the staff member rows (snake_case mirrors the RPC jsonb)

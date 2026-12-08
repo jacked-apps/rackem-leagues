@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { requestEmailCode } from '@/login/passwordlessAuth';
 import { EmailCodeStep } from '@/login/EmailCodeStep';
+import { InfoButton } from '@/components/InfoButton';
 import { useUser } from '@/context/useUser';
 import type { Session, User } from '@supabase/supabase-js';
 
@@ -75,9 +76,20 @@ export const InlineEmailSignIn: React.FC<InlineEmailSignInProps> = ({ title, sub
           <EmailCodeStep email={email} onBack={() => setStep('email')} onAuthenticated={onAuthenticated} />
         ) : (
           <>
-            <p className="mb-4 text-sm text-muted-foreground">
-              Enter your email and we'll send you a code — no password needed.
-            </p>
+            {/* Ed, 2026-12-08: say plainly that this IS registration, just quick,
+                so a new person isn't wondering "do I need an account first?" */}
+            <div className="mb-4 flex items-center gap-1 text-sm text-muted-foreground">
+              <p>New here? Enter your email for our quick registration.</p>
+              <InfoButton title="Quick registration" size="sm">
+                <ol className="list-decimal space-y-1 pl-4">
+                  <li>We email you a code. No password needed.</li>
+                  <li>Type the code in here.</li>
+                  <li>Fill in a few details: your name, city and state.</li>
+                </ol>
+                <p className="mt-2">That's it, you're registered. You stay on this page to finish what you came to do.</p>
+                <p className="mt-2">Already registered? The same box signs you in.</p>
+              </InfoButton>
+            </div>
             <form onSubmit={sendCode}>
               <div className="mb-4">
                 <Label htmlFor="inline-signin-email">Email</Label>

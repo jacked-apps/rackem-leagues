@@ -87,8 +87,7 @@ describe('PoolPage', () => {
     expect(screen.getByText('Mesa, AZ · Run by Mike Smith')).toBeTruthy();
     expect(screen.getByText('Sunday · 9-ball')).toBeTruthy();
     expect(screen.getByText("Sam's Billiards, Mesa")).toBeTruthy();
-    expect(screen.getByText('Sign in to join the Player Pool')).toBeTruthy();
-  });
+    expect(screen.getByText('Join the Player Pool')).toBeTruthy();  });
 
   it('says new leagues are coming when the organization has none yet', () => {
     pool = { ...BASE, leagues: [] };
