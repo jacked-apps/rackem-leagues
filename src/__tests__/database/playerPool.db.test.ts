@@ -11,12 +11,14 @@
  * makes you "invited", joining clears a hide, only staff see the list, and a
  * pool shows only its own organization's players.
  *
- * Interests + "I joined" message
+ * "I joined" message
  * (supabase/migrations/20261208223912_player_pool_interests_and_hello.sql,
- * Ed 2026-12-08): only this organization's running leagues are kept; the
- * message comes FROM the player to the league operators and lists only what
- * they answered; it goes once per joining (not again on a changed answer, but
- * again after leaving and coming back); several operators share one group chat.
+ * supabase/migrations/20261209162610_player_pool_hello_carries_answers.sql,
+ * Ed 2026-12-08 / 12-09): what the player picks goes only into the message,
+ * never a column; the message comes FROM the player to the league operators
+ * and lists only what they picked (this organization's running leagues, real
+ * days and games); it goes once per joining (again after leaving and coming
+ * back); several operators share one group chat.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -170,23 +172,23 @@ describe('Player Pool database', () => {
   it('joining through the link is "invited", and through search is "prospect"', async () => {
     await withWorld(async (c, w) => {
       await as(c, w.joinerUser);
-      await c.query(`SELECT join_player_pool($1, $2, '{sunday}', 'need_team', 'hi')`, [w.poolA, w.tokenA]);
-      await c.query(`SELECT join_player_pool($1, NULL, '{tuesday}', 'sub_only')`, [w.poolB]);
+      await c.query(`SELECT join_player_pool($1, $2)`, [w.poolA, w.tokenA]);
+      await c.query(`SELECT join_player_pool($1, NULL)`, [w.poolB]);
       const rows = (await c.query(
-        `SELECT pool_id, source, nights FROM player_pool_members WHERE member_id = $1`, [w.joinerMember])).rows;
-      expect(rows).toContainEqual({ pool_id: w.poolA, source: 'invited', nights: ['sunday'] });
-      expect(rows).toContainEqual({ pool_id: w.poolB, source: 'prospect', nights: ['tuesday'] });
+        `SELECT pool_id, source FROM player_pool_members WHERE member_id = $1`, [w.joinerMember])).rows;
+      expect(rows).toContainEqual({ pool_id: w.poolA, source: 'invited' });
+      expect(rows).toContainEqual({ pool_id: w.poolB, source: 'prospect' });
     });
   });
 
   it('a signed-out caller cannot join, and nobody can join a closed pool without the link', async () => {
     await withWorld(async (c, w) => {
       await as(c, null);
-      expect((await one<{ r: unknown }>(c, `SELECT join_player_pool($1, NULL, '{}', 'need_team') AS r`, [w.poolA])).r)
+      expect((await one<{ r: unknown }>(c, `SELECT join_player_pool($1, NULL) AS r`, [w.poolA])).r)
         .toEqual({ ok: false, reason: 'not_signed_in' });
       await c.query(`UPDATE player_pools SET is_open = false WHERE id = $1`, [w.poolA]);
       await as(c, w.joinerUser);
-      expect((await one<{ r: unknown }>(c, `SELECT join_player_pool($1, NULL, '{}', 'need_team') AS r`, [w.poolA])).r)
+      expect((await one<{ r: unknown }>(c, `SELECT join_player_pool($1, NULL) AS r`, [w.poolA])).r)
         .toEqual({ ok: false, reason: 'closed' });
     });
   });
@@ -194,7 +196,7 @@ describe('Player Pool database', () => {
   it('staff see previous players and joiners, but not another organization\'s players', async () => {
     await withWorld(async (c, w) => {
       await as(c, w.joinerUser);
-      await c.query(`SELECT join_player_pool($1, $2, '{sunday}', 'need_team')`, [w.poolA, w.tokenA]);
+      await c.query(`SELECT join_player_pool($1, $2)`, [w.poolA, w.tokenA]);
       await as(c, w.staffUser);
       const ids = (await poolList(c, w.poolA)).members!.map((m) => m.member_id);
       expect(ids).toEqual(expect.arrayContaining([w.previousMember, w.joinerMember]));
@@ -217,33 +219,31 @@ describe('Player Pool database', () => {
       expect(await one(c, `SELECT hidden, owner_note, source FROM player_pool_members WHERE pool_id = $1 AND member_id = $2`,
         [w.poolA, w.joinerMember])).toEqual({ hidden: true, owner_note: 'moved away', source: 'previous' });
       await as(c, w.joinerUser);
-      await c.query(`SELECT join_player_pool($1, NULL, '{sunday}', 'need_team')`, [w.poolA]);
+      await c.query(`SELECT join_player_pool($1, NULL)`, [w.poolA]);
       expect(await one(c, `SELECT hidden, source FROM player_pool_members WHERE pool_id = $1 AND member_id = $2`,
         [w.poolA, w.joinerMember])).toEqual({ hidden: false, source: 'prospect' });
     });
   });
 
-  it('keeps only this organization\'s running leagues, and saves the games picked', async () => {
-    await withWorld(async (c, w) => {
-      const running = await league(c, w.orgA, 'active');
-      const finished = await league(c, w.orgA, 'completed');
-      const elsewhere = await league(c, w.orgB, 'active');
-      await as(c, w.joinerUser);
-      await c.query(`SELECT join_player_pool($1, NULL, '{}', NULL, NULL, '{eight_ball,ten_ball}', $2)`,
-        [w.poolA, [running, finished, elsewhere]]);
-      expect(await one(c, `SELECT league_ids, games FROM player_pool_members WHERE pool_id = $1 AND member_id = $2`,
-        [w.poolA, w.joinerMember])).toEqual({ league_ids: [running], games: ['eight_ball', 'ten_ball'] });
+  it('stores nothing a player picks: the pool row has no columns for it', async () => {
+    await withWorld(async (c) => {
+      const cols = (await c.query(
+        `SELECT column_name FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'player_pool_members'
+           AND column_name IN ('nights', 'games', 'league_ids', 'looking_for', 'player_note')`)).rows;
+      expect(cols).toEqual([]);
     });
   });
 
-  it('the "I joined" message comes from the player, to the league operator, listing what they answered, once', async () => {
+  it('the "I joined" message comes from the player, to the league operator, listing what they picked, once', async () => {
     await withWorld(async (c, w) => {
       const sunday9 = await league(c, w.orgA, 'active');
       await as(c, w.joinerUser);
-      await c.query(
-        `SELECT join_player_pool($1, NULL, '{sunday,monday,tuesday,wednesday,thursday,friday,saturday}', 'need_team', ' hi ', '{eight_ball}', $2)`,
-        [w.poolA, [sunday9]]);
-      expect((await one<{ r: { reason: string } }>(c, `SELECT send_player_pool_hello($1) AS r`, [w.poolA])).r.reason).toBe('sent');
+      await c.query(`SELECT join_player_pool($1, NULL)`, [w.poolA]);
+      const sent = (await one<{ r: { reason: string; conversation_id: string } }>(c,
+        `SELECT send_player_pool_hello($1, $2, '{sunday,monday,tuesday,wednesday,thursday,friday,saturday}',
+                '{eight_ball}', 'need_team', ' hi ') AS r`, [w.poolA, [sunday9]])).r;
+      expect(sent.reason).toBe('sent');
       const msgs = await hellos(c, w.joinerMember);
       expect(msgs).toEqual([{
         sender_id: w.joinerMember,
@@ -251,9 +251,29 @@ describe('Player Pool database', () => {
           + '\nGames: 8-ball\nLooking for: I need a team\nNote: hi',
         people: [w.joinerMember, w.staffMember].sort(),
       }]);
+      // The page's "Message ..." button opens that same chat.
+      const me = (await one<{ r: { me: Record<string, unknown> } }>(c,
+        `SELECT get_player_pool_public($1) AS r`, [w.poolA])).r.me;
+      expect(me).toEqual({ opted_out: false, in_pool: true, hello_sent: true, hello_conversation_id: sent.conversation_id });
       // A second press (double tap, second tab) sends nothing more.
       expect((await one<{ r: { reason: string } }>(c, `SELECT send_player_pool_hello($1) AS r`, [w.poolA])).r.reason).toBe('already_sent');
       expect(await hellos(c, w.joinerMember)).toHaveLength(1);
+    });
+  });
+
+  it('the message names only this organization\'s running leagues, and drops made-up days, games and choices', async () => {
+    await withWorld(async (c, w) => {
+      const running = await league(c, w.orgA, 'active');
+      const finished = await league(c, w.orgA, 'completed');
+      const elsewhere = await league(c, w.orgB, 'active');
+      await as(c, w.joinerUser);
+      await c.query(`SELECT join_player_pool($1, NULL)`, [w.poolA]);
+      await c.query(`SELECT send_player_pool_hello($1, $2, '{friday,funday,tuesday}', '{ten_ball,snooker,eight_ball}', 'boss')`,
+        [w.poolA, [running, finished, elsewhere]]);
+      expect((await hellos(c, w.joinerMember)).map((m) => m.content)).toEqual([
+        'Hi! I just joined the Pooltest Valley League Player Pool.\nLeagues: Sunday 9-ball'
+          + '\nNights: Tuesday, Friday\nGames: 8-ball, 10-ball',
+      ]);
     });
   });
 
@@ -267,12 +287,12 @@ describe('Player Pool database', () => {
     });
   });
 
-  it('changing answers does not send again; leaving and coming back does', async () => {
+  it('pressing Add me again while in does not send again; leaving and coming back does', async () => {
     await withWorld(async (c, w) => {
       await as(c, w.joinerUser);
       await c.query(`SELECT join_player_pool($1, NULL)`, [w.poolA]);
       await c.query(`SELECT send_player_pool_hello($1)`, [w.poolA]);
-      await c.query(`SELECT join_player_pool($1, NULL, '{sunday}')`, [w.poolA]);
+      await c.query(`SELECT join_player_pool($1, NULL)`, [w.poolA]);
       expect((await one<{ r: { reason: string } }>(c, `SELECT send_player_pool_hello($1) AS r`, [w.poolA])).r.reason).toBe('already_sent');
       await c.query(`SELECT leave_player_pool($1)`, [w.poolA]);
       await c.query(`SELECT join_player_pool($1, NULL)`, [w.poolA]);

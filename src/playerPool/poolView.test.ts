@@ -13,7 +13,7 @@ function m(id: string, over: Partial<PlayerPoolMember>): PlayerPoolMember {
   return {
     member_id: id, first_name: id, last_name: id, nickname: null, phone: '', email: '',
     has_account: true, played_before: false, last_played: null, current_teams: [], source: null,
-    nights: [], looking_for: null, player_note: null, owner_note: null, hidden: false,
+    owner_note: null, hidden: false,
     opted_out: false, requested_at: null, ...over,
   };
 }

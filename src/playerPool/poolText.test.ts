@@ -1,31 +1,18 @@
 /**
  * @fileoverview Player Pool words (poolText.ts): the "leagues running" line on
- * Find a League, nights and games in order with every one picked reading as
- * "Any", and a running league's name with its division.
+ * Find a League, a running league's name with its division, and the league
+ * operators by name. (How picked nights and games read in the "I joined"
+ * message is built in SQL and tested in playerPool.db.test.ts.)
  */
 
 import { describe, it, expect } from 'vitest';
-import { gamesLabel, leagueCountText, leagueLabel, nightsLabel, operatorNames } from './poolText';
+import { leagueCountText, leagueLabel, operatorNames } from './poolText';
 
 describe('leagueCountText', () => {
   it('says none, one and many in plain words', () => {
     expect(leagueCountText(0)).toBe('No leagues running yet');
     expect(leagueCountText(1)).toBe('1 league running');
     expect(leagueCountText(4)).toBe('4 leagues running');
-  });
-});
-
-describe('nightsLabel and gamesLabel', () => {
-  it('lists picks in calendar / game order, whatever order they were picked in', () => {
-    expect(nightsLabel(['thursday', 'sunday'])).toBe('Sunday, Thursday');
-    expect(gamesLabel(['ten_ball', 'eight_ball'])).toBe('8-ball, 10-ball');
-  });
-
-  it('says "Any" only when every one is picked', () => {
-    expect(nightsLabel(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'])).toBe('Any night');
-    expect(nightsLabel(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'])).not.toBe('Any night');
-    expect(gamesLabel(['eight_ball', 'nine_ball', 'ten_ball'])).toBe('Any game');
-    expect(gamesLabel(['eight_ball', 'nine_ball'])).toBe('8-ball, 9-ball');
   });
 });
 

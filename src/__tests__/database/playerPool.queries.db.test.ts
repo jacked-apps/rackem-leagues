@@ -124,22 +124,22 @@ describe('Player Pool queries + mutations (real DB)', () => {
 
     await signInAs(TEST_USERS.player);
     expect(await setPlayerPoolOpen(pool.poolId, false)).toEqual({ ok: false, reason: 'not_allowed' });
-    expect(await joinPlayerPool({ poolId: pool.poolId, token: pool.joinToken, nights: ['sunday'], lookingFor: 'need_team' }))
+    expect(await joinPlayerPool({ poolId: pool.poolId, token: pool.joinToken }))
       .toEqual({ ok: true, reason: 'joined' });
-    expect((await fetchPublicPlayerPool({ poolId: pool.poolId }))?.me).toMatchObject({ nights: ['sunday'], in_pool: true });
+    expect((await fetchPublicPlayerPool({ poolId: pool.poolId }))?.me).toMatchObject({ in_pool: true, hello_sent: false });
     expect(await fetchPlayerPoolMembers(pool.poolId)).toBeNull();
 
     await signInAs(TEST_USERS.operator);
     expect(await setPoolMember({ poolId: pool.poolId, memberId: playerMemberId, hidden: true })).toEqual({ ok: true, reason: 'saved' });
     const me = (await fetchPlayerPoolMembers(pool.poolId))!.find((m) => m.member_id === playerMemberId);
-    expect(me).toMatchObject({ source: 'invited', hidden: true, looking_for: 'need_team' });
+    expect(me).toMatchObject({ source: 'invited', hidden: true });
 
     await signInAs(TEST_USERS.player);
     expect(await leavePlayerPool(pool.poolId)).toEqual({ ok: true, reason: 'left' });
     expect((await fetchPublicPlayerPool({ poolId: pool.poolId }))?.me).toMatchObject({ opted_out: true, in_pool: false });
   });
 
-  it('a player picks a running league and games, then the "I joined" message reaches the operator', async () => {
+  it('a player joins, then the "I joined" message with their picks reaches the operator', async () => {
     const [lg] = await executeSql(
       `INSERT INTO leagues (organization_id, game_type, day_of_week, league_start_date, status)
        VALUES ($1, 'eight_ball', 'tuesday', '2026-12-08', 'active') RETURNING id`, [orgId]);
@@ -150,12 +150,12 @@ describe('Player Pool queries + mutations (real DB)', () => {
     expect(await joinPlayerPool({ poolId: pool.poolId, token: null })).toEqual({ ok: true, reason: 'joined' });
     const page = (await fetchPublicPlayerPool({ poolId: pool.poolId }))!;
     expect(page.leagues).toEqual([{ id: lg.id, day_of_week: 'tuesday', game_type: 'eight_ball', division: null }]);
-    expect(page.me).toMatchObject({ in_pool: true, hello_sent: false, games: [], league_ids: [] });
+    expect(page.me).toMatchObject({ in_pool: true, hello_sent: false, hello_conversation_id: null });
 
-    await joinPlayerPool({ poolId: pool.poolId, token: null, leagueIds: [lg.id], games: ['nine_ball'] });
-    expect(await sendPlayerPoolHello(pool.poolId)).toMatchObject({ ok: true, reason: 'sent' });
+    const answers = { leagueIds: [lg.id], nights: [], games: ['nine_ball' as const], lookingFor: null, note: '' };
+    expect(await sendPlayerPoolHello({ poolId: pool.poolId, answers })).toMatchObject({ ok: true, reason: 'sent' });
     expect((await fetchPublicPlayerPool({ poolId: pool.poolId }))?.me)
-      .toMatchObject({ hello_sent: true, games: ['nine_ball'], league_ids: [lg.id] });
+      .toMatchObject({ hello_sent: true, hello_conversation_id: expect.any(String) });
 
     const msgs = await executeSql(
       `SELECT m.content FROM messages m

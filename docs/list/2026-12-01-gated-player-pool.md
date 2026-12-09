@@ -55,12 +55,13 @@ ship ungated; nothing reaches them without a door.
 - Press it: the league operator gets a message from that player in Messages
   (and a phone alert if alerts are on) listing only what was answered; they can
   reply right there. Reloading the page doesn't send it twice. Then you see
-  "You're in the Player Pool" with your answers. "Change my answers" saves
-  without a second message; "Remove me from this list" works.
+  "You're in the ... Player Pool" with "Message <LO>" (opens that same chat)
+  and "Remove me from this list". The picks are only in the message; nothing
+  else keeps them (specifics belong to the planned want ads).
 - Organization Settings → Player Pool card → "Open the Player Pool". Everyone
   who has played for you is listed as "Previous player"; the test join from your
   phone shows as "Invited" (or "Returning" if that account has played before),
-  with its nights, what it's looking for and its note. Players on a current team
+  with their phone and email. Players on a current team
   say "On a team: Team (Night)".
 - Tap Hide on someone: they leave the list. Turn on "Show hidden": they're back
   as "Past player" with a Bring back button. Type a private note and Save note.

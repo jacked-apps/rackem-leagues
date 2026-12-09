@@ -32,41 +32,40 @@ export function setPlayerPoolOpen(poolId: string, isOpen: boolean): Promise<Pool
 }
 
 /**
- * Join a pool, or change your answers. Through the link (`token`) you're
- * "invited"; through search you're a "prospect" (open pools only).
+ * "Add me to the pool". Through the link (`token`) you're "invited"; through
+ * search you're a "prospect" (open pools only).
  *
- * Every answer is optional: "Add me to the pool" joins with none, and the
- * "what are you interested in?" screen saves them right after.
- *
- * @param input - The pool, the link token if you came by link, and your answers
+ * @param input - The pool, and the link token if you came by link
  */
-export function joinPlayerPool(input: {
-  poolId: string;
-  token: string | null;
-  nights?: Weekday[];
-  games?: GameType[];
+export function joinPlayerPool(input: { poolId: string; token: string | null }): Promise<PoolWriteResult> {
+  return call('join_player_pool', { p_pool_id: input.poolId, p_token: input.token });
+}
+
+/** What a player picked on "Can we tell them what you're interested in?" (all optional). */
+export interface PoolHelloAnswers {
   /** Running leagues of this organization they ticked (others are dropped). */
-  leagueIds?: string[];
-  lookingFor?: LookingFor | null;
-  note?: string;
-}): Promise<PoolWriteResult> {
-  return call('join_player_pool', {
-    p_pool_id: input.poolId, p_token: input.token, p_nights: input.nights ?? [],
-    p_looking_for: input.lookingFor ?? null, p_note: input.note ?? null,
-    p_games: input.games ?? [], p_league_ids: input.leagueIds ?? [],
-  });
+  leagueIds: string[];
+  nights: Weekday[];
+  games: GameType[];
+  lookingFor: LookingFor | null;
+  note: string;
 }
 
 /**
  * "Just tell them I'm here" / "Send": a message FROM the player to the
- * organization's league operators, built from their saved answers. Sent once
- * per joining; a second press comes back `already_sent`.
+ * organization's league operators, with their picks written into it. The
+ * picks are not stored anywhere else (Ed, 2026-12-09). Sent once per joining;
+ * a second press comes back `already_sent`.
  *
- * @param poolId - The pool they just joined
+ * @param input - The pool they just joined, and what they picked
  * @returns reason 'sent' | 'already_sent' | 'no_operator' (nobody to tell; counted as done) | 'not_in_pool' | 'not_signed_in'
  */
-export function sendPlayerPoolHello(poolId: string): Promise<PoolWriteResult> {
-  return call('send_player_pool_hello', { p_pool_id: poolId });
+export function sendPlayerPoolHello(input: { poolId: string; answers: PoolHelloAnswers }): Promise<PoolWriteResult> {
+  const a = input.answers;
+  return call('send_player_pool_hello', {
+    p_pool_id: input.poolId, p_league_ids: a.leagueIds, p_nights: a.nights, p_games: a.games,
+    p_looking_for: a.lookingFor, p_note: a.note || null,
+  });
 }
 
 /**

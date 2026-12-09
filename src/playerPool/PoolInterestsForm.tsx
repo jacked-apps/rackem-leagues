@@ -1,15 +1,16 @@
 /**
- * @fileoverview "What are you interested in?" (Ed, 2026-12-08). Shown right
- * after a player joins a Player Pool (they are already on the league
- * operator's list) and again for "Change my answers". Every answer is optional:
+ * @fileoverview "Can we tell them what you're interested in?" (Ed, 2026-12-08).
+ * Shown right after a player joins a Player Pool (they are already on the
+ * league operator's list). Every answer is optional:
  *
  *   - the organization's running leagues (tick any)
  *   - OR days and games, each with "Any" (MultiPickWithAny)
  *   - what they're looking for, and a note to the league operator
  *
- * The button says `emptyLabel` ("Just tell them I'm here") until something is
- * picked or typed, then `filledLabel` ("Send"), so a player who has nothing to
- * add knows pressing it is fine.
+ * The answers only go into the message to the league operators; nothing here
+ * is stored (Ed, 2026-12-09). The button says "Just tell them I'm here" until
+ * something is picked or typed, then "Send", so a player with nothing to add
+ * knows pressing it is fine.
  */
 
 import { useState } from 'react';
@@ -19,38 +20,25 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { MultiPickWithAny } from '@/components/MultiPickWithAny';
-import type { GameType, LookingFor, PoolLeague, PublicPlayerPool, Weekday } from './types';
+import type { PoolHelloAnswers } from '@/api/mutations/playerPool';
+import type { GameType, LookingFor, PoolLeague, Weekday } from './types';
 import { GAMES, LOOKING_FOR, WEEKDAYS, leagueLabel } from './poolText';
-
-export interface PoolAnswers {
-  leagueIds: string[];
-  nights: Weekday[];
-  games: GameType[];
-  lookingFor: LookingFor | null;
-  note: string;
-}
 
 interface PoolInterestsFormProps {
   /** Organization name, for the privacy line. */
   ownerName: string;
   leagues: PoolLeague[];
-  /** Saved answers, when changing them. */
-  initial?: PublicPlayerPool['me'];
-  /** Button text while nothing is picked or typed. */
-  emptyLabel: string;
-  /** Button text once anything is. */
-  filledLabel: string;
   submitting: boolean;
-  onSubmit: (answers: PoolAnswers) => void;
+  onSubmit: (answers: PoolHelloAnswers) => void;
 }
 
 /** Leagues, or days + games, plus looking for and a note. */
-export function PoolInterestsForm({ ownerName, leagues, initial, emptyLabel, filledLabel, submitting, onSubmit }: PoolInterestsFormProps) {
-  const [leagueIds, setLeagueIds] = useState<string[]>(initial?.league_ids ?? []);
-  const [nights, setNights] = useState<Weekday[]>(initial?.nights ?? []);
-  const [games, setGames] = useState<GameType[]>(initial?.games ?? []);
-  const [lookingFor, setLookingFor] = useState<LookingFor | null>(initial?.looking_for ?? null);
-  const [note, setNote] = useState(initial?.player_note ?? '');
+export function PoolInterestsForm({ ownerName, leagues, submitting, onSubmit }: PoolInterestsFormProps) {
+  const [leagueIds, setLeagueIds] = useState<string[]>([]);
+  const [nights, setNights] = useState<Weekday[]>([]);
+  const [games, setGames] = useState<GameType[]>([]);
+  const [lookingFor, setLookingFor] = useState<LookingFor | null>(null);
+  const [note, setNote] = useState('');
 
   const empty = !leagueIds.length && !nights.length && !games.length && !lookingFor && !note.trim();
   const toggleLeague = (id: string) =>
@@ -90,14 +78,14 @@ export function PoolInterestsForm({ ownerName, leagues, initial, emptyLabel, fil
       </div>
       <div className="space-y-2">
         <Label htmlFor="pool-note">Note to the league operator</Label>
-        <Textarea id="pool-note" value={note} onChange={(e) => setNote(e.target.value)}
+        <Textarea id="pool-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500}
           placeholder="e.g. bringing my wife, we'd like the same team" />
       </div>
       <p className="text-sm text-muted-foreground">
-        {ownerName}'s league operators see your name, phone and email so they can reach you.
+        This goes to {ownerName}'s league operators as a message from you. They can also see your name, phone and email.
       </p>
       <Button type="submit" isLoading={submitting} loadingText="Sending..." disabled={submitting}>
-        {empty ? emptyLabel : filledLabel}
+        {empty ? "Just tell them I'm here" : 'Send'}
       </Button>
     </form>
   );

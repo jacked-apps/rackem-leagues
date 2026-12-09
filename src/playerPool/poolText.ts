@@ -21,26 +21,12 @@ export function dayLabel(day: Weekday): string {
   return WEEKDAYS.find((d) => d.value === day)?.label ?? day;
 }
 
-/** Nights in calendar order, joined: "Sunday, Tuesday"; all seven = "Any night". */
-export function nightsLabel(nights: Weekday[]): string {
-  const picked = WEEKDAYS.filter((d) => nights.includes(d.value));
-  if (picked.length === WEEKDAYS.length) return 'Any night';
-  return picked.map((d) => d.label).join(', ');
-}
-
 /** Games a player can pick, in the order players say them. */
 export const GAMES: { value: GameType; label: string }[] = [
   { value: 'eight_ball', label: '8-ball' },
   { value: 'nine_ball', label: '9-ball' },
   { value: 'ten_ball', label: '10-ball' },
 ];
-
-/** Games joined: "8-ball, 10-ball"; all three = "Any game". */
-export function gamesLabel(games: GameType[]): string {
-  const picked = GAMES.filter((g) => games.includes(g.value));
-  if (picked.length === GAMES.length) return 'Any game';
-  return picked.map((g) => g.label).join(', ');
-}
 
 /** A running league in words: "Sunday 9-ball", plus "(A)" when it has a division. */
 export function leagueLabel(l: { day_of_week: Weekday; game_type: string; division: string | null }): string {
@@ -54,11 +40,6 @@ export const LOOKING_FOR: { value: LookingFor; label: string }[] = [
   { value: 'have_team', label: "I'm bringing a team" },
   { value: 'sub_only', label: 'Sub only' },
 ];
-
-/** "need_team" → "I need a team". */
-export function lookingForLabel(value: LookingFor | null): string {
-  return LOOKING_FOR.find((l) => l.value === value)?.label ?? '';
-}
 
 /** League game types in words. */
 export function gameLabel(gameType: string): string {

@@ -11,13 +11,14 @@
  *   4. "Great! You're in ..." asks what they're interested in (all optional);
  *      its button ("Just tell them I'm here" / "Send") messages the league
  *      operators. Shown until that message has gone, so a reload returns here.
- *   5. In the pool: their answers, "Change my answers", "Remove me from this list".
+ *      The picks only go into that message, nothing stores them (Ed,
+ *      2026-12-09: specifics belong to the planned "looking for a team" want ads).
+ *   5. In the pool: "Message <operators>" (the same chat) and "Remove me from this list".
  *
  * GATED: both routes exist only outside production
  * (docs/list/2026-12-01-gated-player-pool.md).
  */
 
-import { useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -33,8 +34,9 @@ import { PageHeader } from '@/components/PageHeader';
 import { InlineEmailSignIn } from '@/login/InlineEmailSignIn';
 import { CompleteProfileForm } from '@/profile/complete/CompleteProfileForm';
 import { PoolInfoCard } from './PoolInfoCard';
-import { PoolInterestsForm, type PoolAnswers } from './PoolInterestsForm';
-import { PoolMyAnswersCard } from './PoolMyAnswersCard';
+import type { PoolHelloAnswers } from '@/api/mutations/playerPool';
+import { PoolInterestsForm } from './PoolInterestsForm';
+import { PoolJoinedCard } from './PoolJoinedCard';
 import { operatorNames } from './poolText';
 
 interface ShellProps { title: string; backTo: string; children: React.ReactNode }
@@ -63,7 +65,6 @@ export function PoolPage() {
   const join = useJoinPlayerPool();
   const hello = useSendPlayerPoolHello();
   const leave = useLeavePlayerPool();
-  const [editing, setEditing] = useState(false);
 
   if (isLoading) return <Shell title="Player Pool" backTo={backTo}><p className="text-muted-foreground">Loading...</p></Shell>;
   if (!pool) {
@@ -87,23 +88,15 @@ export function PoolPage() {
   const addMe = () =>
     join.mutate(base, { onSuccess: (r) => { if (!r.ok) failed(r.reason); }, onError: () => toast.error(TRY_AGAIN) });
 
-  /** Save answers; on the welcome step, then message the league operators. */
-  const save = (a: PoolAnswers, sendHello: boolean) =>
-    join.mutate(
-      { ...base, leagueIds: a.leagueIds, nights: a.nights, games: a.games, lookingFor: a.lookingFor, note: a.note },
-      {
-        onSuccess: (r) => {
-          if (!r.ok) return failed(r.reason);
-          setEditing(false);
-          if (!sendHello) return toast.success('Your answers were saved.');
-          hello.mutate(pool.pool_id, {
-            onSuccess: (h) => (h.reason === 'sent' ? toast.success(`Sent to ${operators}.`) : undefined),
-            onError: () => toast.error('Could not send. Please try again.'),
-          });
-        },
-        onError: () => toast.error(TRY_AGAIN),
+  /** Step 4: the message to the league operators, with whatever they picked. */
+  const sendHello = (answers: PoolHelloAnswers) =>
+    hello.mutate({ poolId: pool.pool_id, answers }, {
+      onSuccess: (h) => {
+        if (!h.ok) return failed(h.reason);
+        if (h.reason === 'sent') toast.success(`Sent to ${operators}.`);
       },
-    );
+      onError: () => toast.error('Could not send. Please try again.'),
+    });
 
   const me = pool.me;
   let action: React.ReactNode;
@@ -128,28 +121,25 @@ export function PoolPage() {
         </CardContent>
       </Card>
     );
-  } else if (!me.hello_sent || editing) {
-    const welcome = !me.hello_sent;
+  } else if (!me.hello_sent) {
     action = (
       <Card>
         <CardHeader>
-          <CardTitle>{welcome ? `Great! You're in the ${pool.owner_name} Player Pool.` : 'Change my answers'}</CardTitle>
-          {welcome && (
-            <p className="text-sm text-muted-foreground">
-              We're letting {operators} know you joined. Can we tell them what you're interested in?
-            </p>
-          )}
+          <CardTitle>Great! You're in the {pool.owner_name} Player Pool.</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            We're letting {operators} know you joined. Can we tell them what you're interested in?
+          </p>
         </CardHeader>
         <CardContent>
-          <PoolInterestsForm ownerName={pool.owner_name} leagues={pool.leagues} initial={me}
-            emptyLabel={welcome ? "Just tell them I'm here" : 'Save'} filledLabel={welcome ? 'Send' : 'Save'}
-            submitting={join.isPending || hello.isPending} onSubmit={(a) => save(a, welcome)} />
+          <PoolInterestsForm ownerName={pool.owner_name} leagues={pool.leagues}
+            submitting={hello.isPending} onSubmit={sendHello} />
         </CardContent>
       </Card>
     );
   } else {
     action = (
-      <PoolMyAnswersCard me={me} leagues={pool.leagues} leaving={leave.isPending} onChange={() => setEditing(true)}
+      <PoolJoinedCard ownerName={pool.owner_name} operators={operators} conversationId={me.hello_conversation_id}
+        leaving={leave.isPending}
         onLeave={() => leave.mutate(pool.pool_id, { onSuccess: () => toast.success('You were removed from this list.') })} />
     );
   }

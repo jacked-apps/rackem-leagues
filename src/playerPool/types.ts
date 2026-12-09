@@ -4,10 +4,10 @@
  * so they pass straight through without remapping.
  */
 
-/** Weekday names, as stored in `nights` and `leagues.day_of_week`. */
+/** Weekday names, as in `leagues.day_of_week`. */
 export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
-/** League game types a player can be interested in, as stored in `games` and `leagues.game_type`. */
+/** League game types a player can say they want, as in `leagues.game_type`. */
 export type GameType = 'eight_ball' | 'nine_ball' | 'ten_ball';
 
 /** What a player is looking for when they join. */
@@ -65,17 +65,18 @@ export interface PublicPlayerPool {
   venues: { name: string; city: string }[];
   /** Running leagues (status active). */
   leagues: PoolLeague[];
-  /** The signed-in caller's own answers, or null if they have none. */
+  /**
+   * Where the signed-in caller stands, or null if they have no row. What they
+   * picked after joining isn't stored: it went into the message to the league
+   * operators (Ed, 2026-12-09; specifics belong to the planned want ads).
+   */
   me: {
-    nights: Weekday[];
-    games: GameType[];
-    league_ids: string[];
-    looking_for: LookingFor | null;
-    player_note: string | null;
     opted_out: boolean;
     in_pool: boolean;
     /** The "I joined" message has gone to the league operators. */
     hello_sent: boolean;
+    /** The chat it went to, so "Message ..." opens the same conversation. */
+    hello_conversation_id: string | null;
   } | null;
 }
 
@@ -93,9 +94,6 @@ export interface PlayerPoolMember {
   current_teams: { team_name: string; day_of_week: Weekday }[];
   /** Null for a previous player the owner hasn't touched. */
   source: PoolSource | null;
-  nights: Weekday[];
-  looking_for: LookingFor | null;
-  player_note: string | null;
   owner_note: string | null;
   hidden: boolean;
   opted_out: boolean;

@@ -26,13 +26,13 @@ function m(over: Partial<PlayerPoolMember>): PlayerPoolMember {
   return {
     member_id: 'x', first_name: 'X', last_name: 'X', nickname: null, phone: '', email: '',
     has_account: true, played_before: false, last_played: null, current_teams: [], source: null,
-    nights: [], looking_for: null, player_note: null, owner_note: null, hidden: false,
+    owner_note: null, hidden: false,
     opted_out: false, requested_at: null, ...over,
   };
 }
 
 const PAT = m({ member_id: 'pat', first_name: 'Pat', last_name: 'Lee', phone: '555-0101', email: 'pat@x.com',
-  source: 'prospect', nights: ['tuesday'], looking_for: 'need_team', player_note: 'new in town' });
+  source: 'prospect' });
 const GONE = m({ member_id: 'gone', first_name: 'Dale', last_name: 'Ray', hidden: true, played_before: true });
 const QUIT = m({ member_id: 'quit', first_name: 'Sue', last_name: 'Fox', opted_out: true, phone: '555-0199' });
 
@@ -50,11 +50,9 @@ describe('PlayerPoolPage', () => {
     members = [PAT, GONE, QUIT];
   });
 
-  it('shows a prospect with their label, answers, note and contact links', () => {
+  it('shows a prospect with their label and contact links', () => {
     renderPage();
     expect(screen.getByText('Prospect')).toBeTruthy();
-    expect(screen.getByText('Nights: Tuesday · I need a team')).toBeTruthy();
-    expect(screen.getByText('Their note: new in town')).toBeTruthy();
     expect(screen.getByText('555-0101').getAttribute('href')).toBe('tel:555-0101');
     expect(screen.getByText('pat@x.com').getAttribute('href')).toBe('mailto:pat@x.com');
   });

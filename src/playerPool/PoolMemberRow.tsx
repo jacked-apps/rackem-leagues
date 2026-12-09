@@ -1,7 +1,8 @@
 /**
  * @fileoverview One person on the LO's Player Pool screen: name and label (in
- * words, never color alone), what they asked for, how to reach them, the LO's
- * private note, and Hide / Bring back.
+ * words, never color alone), how to reach them, the LO's private note, and
+ * Hide / Bring back. What a player wants (nights, games, a note) isn't here:
+ * it arrived as their "I joined" message in Messages (Ed, 2026-12-09).
  *
  * Someone who asked not to be contacted has no Bring back button: only they
  * can undo that, by joining again.
@@ -15,7 +16,6 @@ import { Label } from '@/components/ui/label';
 import { useSetPoolMember } from '@/api/hooks/usePlayerPool';
 import type { PlayerPoolMember } from './types';
 import { poolLabel } from './poolLabel';
-import { lookingForLabel, nightsLabel } from './poolText';
 
 interface PoolMemberRowProps {
   poolId: string;
@@ -42,10 +42,6 @@ export function PoolMemberRow({ poolId, member: m }: PoolMemberRowProps) {
         <span className="font-medium">{name}</span>
         <span className="text-muted-foreground">{label.text}</span>
       </div>
-      {m.nights.length > 0 && (
-        <p>Nights: {nightsLabel(m.nights)}{m.looking_for && ` · ${lookingForLabel(m.looking_for)}`}</p>
-      )}
-      {m.player_note && <p>Their note: {m.player_note}</p>}
       {m.last_played && <p className="text-muted-foreground">Last played: {m.last_played.season_name}</p>}
       {!m.opted_out && (
         <p className="flex flex-wrap gap-x-3">
