@@ -41,6 +41,7 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Before a league with a new setup goes live, give that setup's scoring code the full test pass](docs/list/2026-11-19-guard-new-setup-before-it-goes-live.md)
 - [Halve card padding on phones across the whole app, so lists show more per screen](docs/list/2026-12-08-mobile-card-padding.md)
 - [Mark where each search result matched on every search in the app, not just Find a League](docs/list/2026-12-08-search-highlight-everywhere.md)
+- [Want ads - players looking for a league or a team, and teams looking for a player](docs/list/2026-12-09-want-ads.md)
 
 ## Wish list
 
@@ -59,7 +60,6 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Let a venue owner see and manage what's booked at their venue](docs/list/2026-11-16-venue-owner-view.md)
 - [A printable blank scoresheet, for nights the internet is down](docs/list/2026-11-17-printable-scoresheet.md)
 - [Friend list - players, LOs, directors, organizations and venues connect and see where friends play](docs/list/2026-12-01-friend-list.md)
-- [Tell team captains when a new Player Pool player fits their team (night, game)](docs/list/2026-12-08-captain-pool-matches.md)
 - [Developer-only customer view - every organization's activity, to spot who to reward](docs/list/2026-12-08-dev-customer-view.md)
 
 ## Gated
