@@ -33,7 +33,11 @@ export function PoolMemberRow({ poolId, member: m }: PoolMemberRowProps) {
   const save = (change: { hidden?: boolean; ownerNote?: string }, done: string) =>
     setMember.mutate(
       { poolId, memberId: m.member_id, ...change },
-      { onSuccess: () => toast.success(done), onError: () => toast.error('Could not save. Please try again.') },
+      {
+        // A refusal (e.g. no longer staff) comes back as ok:false, not an error.
+        onSuccess: (r) => (r.ok ? toast.success(done) : toast.error('Could not save. Please try again.')),
+        onError: () => toast.error('Could not save. Please try again.'),
+      },
     );
 
   return (

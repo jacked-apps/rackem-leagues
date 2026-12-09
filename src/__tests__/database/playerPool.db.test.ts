@@ -212,16 +212,82 @@ describe('Player Pool database', () => {
     });
   });
 
-  it('hiding a previous player saves a row; joining again un-hides them', async () => {
+  it('hiding a previous player saves a row; a stranger can\'t be put on the list that way', async () => {
     await withWorld(async (c, w) => {
       await as(c, w.staffUser);
-      await c.query(`SELECT set_pool_member($1, $2, true, 'moved away')`, [w.poolA, w.joinerMember]);
+      await c.query(`SELECT set_pool_member($1, $2, true, 'moved away')`, [w.poolA, w.previousMember]);
       expect(await one(c, `SELECT hidden, owner_note, source FROM player_pool_members WHERE pool_id = $1 AND member_id = $2`,
-        [w.poolA, w.joinerMember])).toEqual({ hidden: true, owner_note: 'moved away', source: 'previous' });
+        [w.poolA, w.previousMember])).toEqual({ hidden: true, owner_note: 'moved away', source: 'previous' });
+      // Never played here, never joined: refused, and their contact details
+      // don't appear on this organization's list.
+      expect((await one<{ r: unknown }>(c, `SELECT set_pool_member($1, $2, NULL, 'x') AS r`, [w.poolA, w.otherOrgPlayer])).r)
+        .toEqual({ ok: false, reason: 'not_allowed' });
+      expect((await poolList(c, w.poolA)).members!.map((m) => m.member_id)).not.toContain(w.otherOrgPlayer);
+    });
+  });
+
+  it('a hidden player who joins again is back on the list', async () => {
+    await withWorld(async (c, w) => {
+      await as(c, w.joinerUser);
+      await c.query(`SELECT join_player_pool($1, NULL)`, [w.poolA]);
+      await as(c, w.staffUser);
+      await c.query(`SELECT set_pool_member($1, $2, true)`, [w.poolA, w.joinerMember]);
       await as(c, w.joinerUser);
       await c.query(`SELECT join_player_pool($1, NULL)`, [w.poolA]);
       expect(await one(c, `SELECT hidden, source FROM player_pool_members WHERE pool_id = $1 AND member_id = $2`,
         [w.poolA, w.joinerMember])).toEqual({ hidden: false, source: 'prospect' });
+    });
+  });
+
+  it('a player in a pool can still open its page after it closes (to leave); others can\'t', async () => {
+    await withWorld(async (c, w) => {
+      await as(c, w.joinerUser);
+      await c.query(`SELECT join_player_pool($1, NULL)`, [w.poolA]);
+      await c.query(`UPDATE player_pools SET is_open = false WHERE id = $1`, [w.poolA]);
+      const page = (await one<{ r: { found: boolean; me: { in_pool: boolean } } }>(c,
+        `SELECT get_player_pool_public($1) AS r`, [w.poolA])).r;
+      expect(page).toMatchObject({ found: true, me: { in_pool: true } });
+      expect((await one<{ r: unknown }>(c, `SELECT leave_player_pool($1) AS r`, [w.poolA])).r)
+        .toEqual({ ok: true, reason: 'left' });
+      // Having left, the closed pool is hidden from them again, as from anyone.
+      expect((await one<{ r: unknown }>(c, `SELECT get_player_pool_public($1) AS r`, [w.poolA])).r)
+        .toEqual({ found: false });
+    });
+  });
+
+  it('search puts the best matches first and keeps them when there are more than 25', async () => {
+    await withWorld(async (c, w) => {
+      // 30 organizations whose CITY is "Zorbaville", plus one whose NAME is.
+      for (let i = 0; i < 30; i++) {
+        const o = await org(c, `Pooltest Filler ${i}`, w.staffMember);
+        await c.query(`UPDATE organizations SET organization_city = 'Zorbaville' WHERE id = $1`, [o]);
+      }
+      await c.query(`UPDATE organizations SET organization_name = 'Zorbaville Pool League' WHERE id = $1`, [w.orgB]);
+      await as(c, null);
+      const rows = await search(c, 'zorbaville');
+      expect(rows).toHaveLength(25);
+      expect(rows[0]).toEqual({ owner_name: 'Zorbaville Pool League', matched_on: 'Organization: Zorbaville Pool League' });
+    });
+  });
+
+  it('the staff list shows current teams in calendar order', async () => {
+    await withWorld(async (c, w) => {
+      for (const [day, team] of [['friday', 'Aardvarks'], ['sunday', 'Zebras']]) {
+        const { id: lg } = await one<{ id: string }>(c,
+          `INSERT INTO leagues (organization_id, game_type, day_of_week, league_start_date, status)
+           VALUES ($1, 'eight_ball', $2, '2026-12-06', 'active') RETURNING id`, [w.orgA, day]);
+        const { id: season } = await one<{ id: string }>(c,
+          `INSERT INTO seasons (league_id, season_name, start_date, end_date, season_length, status)
+           VALUES ($1, 'Pooltest Winter', '2026-12-06', '2027-03-28', 16, 'active') RETURNING id`, [lg]);
+        const { id: t } = await one<{ id: string }>(c,
+          `INSERT INTO teams (season_id, league_id, team_name, roster_size) VALUES ($1, $2, $3, 5) RETURNING id`,
+          [season, lg, team]);
+        await c.query(`INSERT INTO team_players (team_id, member_id, season_id) VALUES ($1, $2, $3)`,
+          [t, w.previousMember, season]);
+      }
+      await as(c, w.staffUser);
+      const prev = (await poolList(c, w.poolA)).members!.find((m) => m.member_id === w.previousMember)!;
+      expect((prev.current_teams as { day_of_week: string }[]).map((t) => t.day_of_week)).toEqual(['sunday', 'friday']);
     });
   });
 
@@ -311,6 +377,29 @@ describe('Player Pool database', () => {
       await c.query(`SELECT send_player_pool_hello($1)`, [w.poolA]);
       expect((await hellos(c, w.joinerMember)).map((m) => m.people))
         .toEqual([[w.joinerMember, w.staffMember, admin.memberId].sort()]);
+    });
+  });
+
+  it('an admin added later still gets the message when the player comes back', async () => {
+    await withWorld(async (c, w) => {
+      // First joining: one operator, so the message goes to a one-to-one chat.
+      await as(c, w.joinerUser);
+      await c.query(`SELECT join_player_pool($1, NULL)`, [w.poolA]);
+      await c.query(`SELECT send_player_pool_hello($1)`, [w.poolA]);
+      // An admin joins the organization; the player leaves and comes back.
+      const admin = await person(c, 'Lateadmin', true);
+      await c.query(`INSERT INTO organization_staff (organization_id, member_id, position) VALUES ($1, $2, 'admin')`,
+        [w.orgA, admin.memberId]);
+      await c.query(`SELECT leave_player_pool($1)`, [w.poolA]);
+      await c.query(`SELECT join_player_pool($1, NULL)`, [w.poolA]);
+      await c.query(`SELECT send_player_pool_hello($1)`, [w.poolA]);
+      // Both messages share one transaction timestamp, so compare without order.
+      const chats = (await hellos(c, w.joinerMember)).map((m) => m.people);
+      expect(chats).toHaveLength(2);
+      expect(chats).toEqual(expect.arrayContaining([
+        [w.joinerMember, w.staffMember].sort(),
+        [w.joinerMember, w.staffMember, admin.memberId].sort(),
+      ]));
     });
   });
 

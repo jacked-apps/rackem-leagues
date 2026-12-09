@@ -140,7 +140,11 @@ export function PoolPage() {
     action = (
       <PoolJoinedCard ownerName={pool.owner_name} operators={operators} conversationId={me.hello_conversation_id}
         leaving={leave.isPending}
-        onLeave={() => leave.mutate(pool.pool_id, { onSuccess: () => toast.success('You were removed from this list.') })} />
+        onLeave={() => leave.mutate(pool.pool_id, {
+          // A refusal comes back as ok:false in a successful reply, so check it.
+          onSuccess: (r) => (r.ok ? toast.success('You were removed from this list.') : failed(r.reason)),
+          onError: () => toast.error(TRY_AGAIN),
+        })} />
     );
   }
 

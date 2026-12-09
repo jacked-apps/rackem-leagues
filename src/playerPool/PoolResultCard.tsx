@@ -17,8 +17,14 @@ import { HighlightMatch } from '@/components/HighlightMatch';
 interface PoolResultCardProps {
   poolId: string;
   ownerName: string;
-  /** e.g. "Mesa, AZ · Matched Venue: Sam's" or "Mesa, AZ · 3 leagues running". */
+  /** e.g. "Mesa, AZ · Matched Venue: " or "Mesa, AZ · 3 leagues running". Never marked. */
   detail: string;
+  /**
+   * The value that matched (e.g. "Sam's Billiards"), shown right after
+   * `detail`. Only this and the name are marked, so our own words ("Matched",
+   * "Venue:") never light up when the search happens to contain them.
+   */
+  matchedValue?: string;
   /** Where the organization page's Back arrow should return (this list, with its search). */
   backTo?: string;
   /** The search typed, to mark where each result matched (blank = no marks). */
@@ -26,7 +32,7 @@ interface PoolResultCardProps {
 }
 
 /** Tappable organization card linking to `/pool/:poolId`. */
-export function PoolResultCard({ poolId, ownerName, detail, backTo, query = '' }: PoolResultCardProps) {
+export function PoolResultCard({ poolId, ownerName, detail, matchedValue, backTo, query = '' }: PoolResultCardProps) {
   return (
     <Link to={`/pool/${poolId}`} state={backTo ? { back: backTo } : undefined} className="block">
       <Card className="hover:border-primary/50 transition-all">
@@ -34,7 +40,10 @@ export function PoolResultCard({ poolId, ownerName, detail, backTo, query = '' }
           <MapPin className="h-5 w-5 shrink-0 text-primary" />
           <div>
             <CardTitle className="text-base"><HighlightMatch text={ownerName} query={query} /></CardTitle>
-            <CardDescription><HighlightMatch text={detail} query={query} /></CardDescription>
+            <CardDescription>
+              {detail}
+              {matchedValue && <HighlightMatch text={matchedValue} query={query} />}
+            </CardDescription>
           </div>
         </CardHeader>
       </Card>

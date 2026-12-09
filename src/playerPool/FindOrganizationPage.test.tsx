@@ -80,13 +80,22 @@ describe('FindOrganizationPage', () => {
     await waitFor(() => expect(screen.getByText('address ?q=sams')).toBeTruthy());
   });
 
-  it('marks where each result matched', async () => {
+  it('marks where each result matched: the name and the matched value, never our own words', async () => {
+    searchHook.mockImplementation((q: string) => ({
+      data: q === 'mesa' ? [{ ...SAMS, matchedOn: 'City: Mesa' }] : q === 'ven' ? [SAMS] : [],
+      isFetching: false, isError: false,
+    }));
     const { container } = renderPage();
-    fireEvent.change(screen.getByLabelText('Search for a league organization'), { target: { value: 'mesa' } });
+    const box = screen.getByLabelText('Search for a league organization');
+    fireEvent.change(box, { target: { value: 'mesa' } });
     await screen.findByRole('link', { name: /Valley League/ });
+    // "Mesa" appears twice ("Mesa, AZ" and the matched city); only the match is marked.
     expect([...container.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['Mesa']);
+    // "ven" is in our label "Venue:", which is not where it matched: nothing marked.
+    fireEvent.change(box, { target: { value: 'ven' } });
+    await screen.findByText(/Matched Venue:/);
+    expect(container.querySelectorAll('mark')).toHaveLength(0);
   });
-
   it('says nothing matched when the search comes back empty', async () => {
     renderPage();
     fireEvent.change(screen.getByLabelText('Search for a league organization'), { target: { value: 'zzz' } });

@@ -87,10 +87,16 @@ export function FindOrganizationPage() {
           <TopOrganizations backTo={here} />
         ) : (
           <div className="space-y-2">
-            {results.map((r) => (
-              <PoolResultCard key={r.poolId} poolId={r.poolId} ownerName={r.ownerName} backTo={here} query={query}
-                detail={`${r.city}, ${r.state} · Matched ${r.matchedOn}`} />
-            ))}
+            {results.map((r) => {
+              // matchedOn is "<Field>: <value>"; only the value gets marked.
+              const cut = r.matchedOn.indexOf(': ');
+              const label = cut < 0 ? '' : r.matchedOn.slice(0, cut + 2);
+              const value = cut < 0 ? r.matchedOn : r.matchedOn.slice(cut + 2);
+              return (
+                <PoolResultCard key={r.poolId} poolId={r.poolId} ownerName={r.ownerName} backTo={here} query={query}
+                  detail={`${r.city}, ${r.state} · Matched ${label}`} matchedValue={value} />
+              );
+            })}
           </div>
         )}
       </div>

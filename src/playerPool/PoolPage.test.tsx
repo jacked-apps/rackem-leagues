@@ -17,6 +17,8 @@ import type { PublicPlayerPool } from './types';
 const joinMutate = vi.fn();
 const leaveMutate = vi.fn();
 const helloMutate = vi.fn();
+const toastSuccess = vi.fn();
+const toastError = vi.fn();
 let pool: PublicPlayerPool | null;
 let loggedIn = true;
 let member: object | null = { id: 'm1' };
@@ -26,6 +28,7 @@ vi.mock('@/components/PageHeader', () => ({
   PageHeader: ({ title, backTo, backLabel }: { title: string; backTo: string; backLabel: string }) =>
     <header><h1>{title}</h1><a href={backTo}>{backLabel}</a></header>,
 }));
+vi.mock('sonner', () => ({ toast: { success: (m: string) => toastSuccess(m), error: (m: string) => toastError(m) } }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
 vi.mock('@/context/useUser', () => ({ useUser: () => ({ isLoggedIn: loggedIn }) }));
 vi.mock('@/api/hooks/useUserProfile', () => ({ useUserProfile: () => ({ member, loading: false }) }));
@@ -65,6 +68,8 @@ describe('PoolPage', () => {
     joinMutate.mockReset();
     leaveMutate.mockReset();
     helloMutate.mockReset();
+    toastSuccess.mockReset();
+    toastError.mockReset();
     pool = { ...BASE };
     loggedIn = true;
     member = { id: 'm1' };
@@ -165,5 +170,18 @@ describe('PoolPage', () => {
     member = null;
     renderAt('/pool/pool-1');
     expect(screen.getByText('profile form')).toBeTruthy();
+  });
+
+  it('says "removed" only when leaving went through; a refusal or no connection says to try again', () => {
+    pool = { ...BASE, me: { ...ME } };
+    renderAt('/pool/pool-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove me from this list' }));
+    const handlers = leaveMutate.mock.calls[0][1];
+    handlers.onSuccess({ ok: false, reason: 'not_signed_in' });
+    expect(toastSuccess).not.toHaveBeenCalled();
+    handlers.onError(new Error('offline'));
+    expect(toastError).toHaveBeenCalledTimes(2);
+    handlers.onSuccess({ ok: true, reason: 'left' });
+    expect(toastSuccess).toHaveBeenCalledWith('You were removed from this list.');
   });
 });

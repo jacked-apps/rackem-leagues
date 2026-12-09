@@ -13,11 +13,15 @@ import PlayerPoolPage from './PlayerPoolPage';
 import type { PlayerPoolMember } from './types';
 
 const mutate = vi.fn();
+const toastSuccess = vi.fn();
+const toastError = vi.fn();
+let orgPool: { poolId: string; isOpen: boolean; joinToken: string } | null;
 let members: PlayerPoolMember[];
 
+vi.mock('sonner', () => ({ toast: { success: (m: string) => toastSuccess(m), error: (m: string) => toastError(m) } }));
 vi.mock('@/components/PageHeader', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 vi.mock('@/api/hooks/usePlayerPool', () => ({
-  useOrganizationPlayerPool: () => ({ data: { poolId: 'pool-1', isOpen: true, joinToken: 't' } }),
+  useOrganizationPlayerPool: () => ({ data: orgPool, isLoading: false, isError: false }),
   usePlayerPoolMembers: () => ({ data: members, isLoading: false, isError: false }),
   useSetPoolMember: () => ({ mutate, isPending: false }),
 }));
@@ -48,6 +52,9 @@ describe('PlayerPoolPage', () => {
   beforeEach(() => {
     mutate.mockReset();
     members = [PAT, GONE, QUIT];
+    orgPool = { poolId: 'pool-1', isOpen: true, joinToken: 't' };
+    toastSuccess.mockReset();
+    toastError.mockReset();
   });
 
   it('shows a prospect with their label and contact links', () => {
@@ -97,5 +104,24 @@ describe('PlayerPoolPage', () => {
     fireEvent.change(screen.getByLabelText('Find a player'), { target: { value: 'kim' } });
     expect(screen.getByText('Kim Wu')).toBeTruthy();
     expect(screen.queryByText('Pat Lee')).toBeNull();
+  });
+
+  it('says "Note saved." only when the save went through, and shows an error when it was refused', () => {
+    members = [PAT];
+    renderPage();
+    fireEvent.change(screen.getByLabelText('Private note about Pat'), { target: { value: 'x' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    mutate.mock.calls[0][1].onSuccess({ ok: false, reason: 'not_allowed' });
+    expect(toastSuccess).not.toHaveBeenCalled();
+    expect(toastError).toHaveBeenCalledWith('Could not save. Please try again.');
+    mutate.mock.calls[0][1].onSuccess({ ok: true, reason: 'saved' });
+    expect(toastSuccess).toHaveBeenCalledWith('Note saved.');
+  });
+
+  it("tells someone who doesn't manage this organization, instead of a blank page", () => {
+    orgPool = null;
+    members = undefined as unknown as PlayerPoolMember[];
+    renderPage();
+    expect(screen.getByText("You don't manage this organization's Player Pool.")).toBeTruthy();
   });
 });

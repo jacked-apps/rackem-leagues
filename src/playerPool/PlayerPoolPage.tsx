@@ -23,8 +23,13 @@ import { hiddenCount, viewPoolMembers, type PoolSort } from './poolView';
 /** LO's list of everyone in the organization's Player Pool. */
 export default function PlayerPoolPage() {
   const { orgId } = useParams<{ orgId: string }>();
-  const { data: pool } = useOrganizationPlayerPool(orgId);
-  const { data: members, isLoading, isError } = usePlayerPoolMembers(pool?.poolId);
+  const { data: pool, isLoading: poolLoading, isError: poolError } = useOrganizationPlayerPool(orgId);
+  const { data: members, isLoading: membersLoading, isError: membersError } = usePlayerPoolMembers(pool?.poolId);
+  // The members query waits for the pool, so loading/errors of both count.
+  const isLoading = poolLoading || membersLoading;
+  const isError = poolError || membersError;
+  // null = this person doesn't manage this organization (or it has no pool).
+  const notStaff = !poolLoading && !poolError && pool === null;
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<PoolSort>('last_played');
   const [showHidden, setShowHidden] = useState(false);
@@ -55,6 +60,7 @@ export default function PlayerPoolPage() {
           </div>
           {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
           {isError && <p className="text-sm text-destructive">Could not load the Player Pool. Please refresh.</p>}
+          {notStaff && <p className="text-sm text-muted-foreground">You don't manage this organization's Player Pool.</p>}
           {members && rows.length === 0 && (
             <p className="text-sm text-muted-foreground">
               {search ? 'No one by that name.' : 'No one yet. Share your link from Organization Settings.'}

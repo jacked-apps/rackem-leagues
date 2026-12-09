@@ -95,7 +95,8 @@ export const queryKeys = {
     /** Public search results */
     search: (query: string) => [...queryKeys.playerPool.all, 'search', query] as const,
     /** The public organization page, by pool id or link token */
-    publicView: (key: string) => [...queryKeys.playerPool.all, 'public', key] as const,
+    /** Per viewer: the page includes the signed-in person's own status. */
+    publicView: (key: string, viewer: string) => [...queryKeys.playerPool.all, 'public', key, viewer] as const,
   },
 
   /**

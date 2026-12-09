@@ -6,6 +6,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useUser } from '@/context/useUser';
 import { queryKeys } from '../queryKeys';
 import {
   fetchOrganizationPlayerPool,
@@ -55,10 +56,16 @@ export function useTopPlayerPools() {
   return useQuery({ queryKey: queryKeys.playerPool.top(), queryFn: fetchTopPlayerPools });
 }
 
-/** The public organization page, by pool id or link token. */
+/**
+ * The public organization page, by pool id or link token. The answer carries
+ * the signed-in person's own `me`, so the cache is kept per person: after a
+ * sign-out and someone else signing in on the same device, they never see the
+ * last person's "You're in" (or a stale signed-out "Add me").
+ */
 export function usePublicPlayerPool(key: { poolId?: string; token?: string }) {
+  const { user } = useUser();
   return useQuery({
-    queryKey: queryKeys.playerPool.publicView(key.token ?? key.poolId ?? ''),
+    queryKey: queryKeys.playerPool.publicView(key.token ?? key.poolId ?? '', user?.id ?? 'signed-out'),
     queryFn: () => fetchPublicPlayerPool(key),
     enabled: !!(key.poolId || key.token),
   });
