@@ -832,6 +832,7 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `team-management/dropTeamOddLeague.ts` - App side of the odd-league drop: `fetchSeasonByeTeamId` + `dropTeamOddLeague` (load schedule + standings, plan, call `apply_odd_league_drop`). GATED non-prod in `useTeamActions`.
 - `team-management/useTeamDrop.ts` - The Manage Teams trash-can action: plain delete / pre-season remove + rebuild / odd-league re-pair / even-league mid-season drop. GATED non-prod (`dropLegacy` keeps production's old behavior).
 - `team-management/teamNameRules.ts` (+ `.test.ts`) - "BYE" is reserved for the BYE row: a BYE being filled starts with the next "Team N", and the team editor refuses saving a real team as "BYE".
+- `team-management/sortTeamsForList.ts` (+ `.test.ts`) - Manage Teams card order: BYE last, the rest by name with numbers in number order (display only; the shared query stays newest-first).
 - `team-management/useTeamDrop.test.ts` - Delete routing: nothing played → remove + rebuild; played + BYE → odd re-pair; played, no BYE → `drop_team_mid_season`.
 - `team-management/useTeamActions.rebuild.test.ts` - Adding a team before any game clears the schedule and sends you to rebuild; editing (incl. Fill) or adding after play began keeps it.
 - `team-management/preSeasonSchedule.ts` - Ed's "perfect schedule" rule helpers: `fetchSeasonScheduleState` (has a schedule? has play begun?) and `removeTeamAndClearSchedule`.

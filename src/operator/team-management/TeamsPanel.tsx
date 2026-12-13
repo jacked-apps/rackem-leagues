@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { TeamCard } from '@/operator/components/TeamCard';
 import type { LeagueVenue } from '@/types/venue';
 import type { TeamWithQueryDetails } from '@/types/team';
+import { sortTeamsForList } from './sortTeamsForList';
 
 interface TeamsPanelProps {
   teams: TeamWithQueryDetails[];
@@ -113,7 +114,8 @@ export function TeamsPanel({
         </div>
       ) : (
         <div className="space-y-3">
-          {teams.map((team) => (
+          {/* BYE last, the rest by name (sortTeamsForList). */}
+          {sortTeamsForList(teams).map((team) => (
             <TeamCard
               key={team.id}
               team={team}
