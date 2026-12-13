@@ -34,6 +34,124 @@ export type Database = {
   }
   public: {
     Tables: {
+      player_pool_members: {
+        Row: {
+          created_at: string
+          hello_conversation_id: string | null
+          hello_sent_at: string | null
+          hidden: boolean
+          hidden_at: string | null
+          id: string
+          member_id: string
+          opted_out: boolean
+          owner_note: string | null
+          pool_id: string
+          requested_at: string | null
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          hello_conversation_id?: string | null
+          hello_sent_at?: string | null
+          hidden?: boolean
+          hidden_at?: string | null
+          id?: string
+          member_id: string
+          opted_out?: boolean
+          owner_note?: string | null
+          pool_id: string
+          requested_at?: string | null
+          source: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          hello_conversation_id?: string | null
+          hello_sent_at?: string | null
+          hidden?: boolean
+          hidden_at?: string | null
+          id?: string
+          member_id?: string
+          opted_out?: boolean
+          owner_note?: string | null
+          pool_id?: string
+          requested_at?: string | null
+          source?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_pool_members_hello_conversation_id_fkey"
+            columns: ["hello_conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_pool_members_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_pool_members_pool_id_fkey"
+            columns: ["pool_id"]
+            isOneToOne: false
+            referencedRelation: "player_pools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_pools: {
+        Row: {
+          created_at: string
+          id: string
+          is_open: boolean
+          join_token: string
+          owner_member_id: string | null
+          owner_organization_id: string | null
+          pool_type: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_open?: boolean
+          join_token?: string
+          owner_member_id?: string | null
+          owner_organization_id?: string | null
+          pool_type: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_open?: boolean
+          join_token?: string
+          owner_member_id?: string | null
+          owner_organization_id?: string | null
+          pool_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_pools_owner_member_id_fkey"
+            columns: ["owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_pools_owner_organization_id_fkey"
+            columns: ["owner_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_logs: {
         Row: {
           context: Json | null

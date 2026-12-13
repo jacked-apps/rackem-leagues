@@ -99,3 +99,10 @@ export interface PlayerPoolMember {
   opted_out: boolean;
   requested_at: string | null;
 }
+
+/** An organization's pool the signed-in player is in (My Teams groups by these). */
+export interface MyPlayerPool {
+  poolId: string;
+  organizationId: string;
+  organizationName: string;
+}

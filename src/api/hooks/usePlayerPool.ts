@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/context/useUser';
 import { queryKeys } from '../queryKeys';
 import {
+  fetchMyPlayerPools,
   fetchOrganizationPlayerPool,
   fetchPlayerPoolMembers,
   fetchPublicPlayerPool,
@@ -68,6 +69,22 @@ export function usePublicPlayerPool(key: { poolId?: string; token?: string }) {
     queryKey: queryKeys.playerPool.publicView(key.token ?? key.poolId ?? '', user?.id ?? 'signed-out'),
     queryFn: () => fetchPublicPlayerPool(key),
     enabled: !!(key.poolId || key.token),
+  });
+}
+
+/**
+ * The organization pools a player is in, for My Teams' organization headings.
+ * Keyed by member, so it can't leak between people on one device; joining or
+ * leaving a pool refreshes it (every pool write invalidates playerPool.all).
+ *
+ * @param memberId - The signed-in player's members.id
+ * @param enabled - False where the Player Pool is gated off (production)
+ */
+export function useMyPlayerPools(memberId: string | null | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.playerPool.mine(memberId ?? ''),
+    queryFn: () => fetchMyPlayerPools(memberId!),
+    enabled: enabled && !!memberId,
   });
 }
 

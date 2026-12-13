@@ -1,12 +1,12 @@
 /**
- * @fileoverview Read queries for the Player Pool. Each wraps one SECURITY
+ * @fileoverview Read queries for the Player Pool. Most wrap one SECURITY
  * DEFINER RPC (supabase/migrations/20261202011544_player_pool_public_rpcs.sql
  * and 20261202011645_player_pool_staff_rpcs.sql); the RPCs decide what each
  * caller may see. Plan: docs/plans/2026-12-01-001-feat-player-pool-plan.md.
  */
 
 import { supabase } from '@/supabaseClient';
-import type { OrganizationPlayerPool, PlayerPoolMember, PoolSearchResult, PublicPlayerPool, TopPool } from '@/playerPool/types';
+import type { MyPlayerPool, OrganizationPlayerPool, PlayerPoolMember, PoolSearchResult, PublicPlayerPool, TopPool } from '@/playerPool/types';
 
 /**
  * The organization's own pool (staff only).
@@ -78,4 +78,31 @@ export async function fetchPublicPlayerPool(key: { poolId?: string; token?: stri
   if (error) throw new Error(`Failed to load the organization: ${error.message}`);
   const r = data as unknown as PublicPlayerPool & { found: boolean };
   return r.found ? r : null;
+}
+
+/**
+ * The organization pools a player is in, for My Teams' organization headings.
+ * "In" means the same as the pool page's `me.in_pool`: they joined (link or
+ * search) and haven't removed themselves. A 'previous' row (someone who only
+ * played there once) is not "in". A plain select, not an RPC: a player only
+ * ever reads their own rows here, and no contact details are involved.
+ *
+ * @param memberId - The signed-in player's members.id
+ * @returns One entry per organization pool, sorted by organization name
+ */
+export async function fetchMyPlayerPools(memberId: string): Promise<MyPlayerPool[]> {
+  const { data, error } = await supabase
+    .from('player_pool_members')
+    .select('pool_id, player_pools!inner(pool_type, organization:organizations!owner_organization_id(id, organization_name))')
+    .eq('member_id', memberId)
+    .eq('opted_out', false)
+    .neq('source', 'previous')
+    .eq('player_pools.pool_type', 'organization');
+  if (error) throw new Error(`Failed to load your Player Pools: ${error.message}`);
+  return (data ?? [])
+    .flatMap((r) => {
+      const org = r.player_pools?.organization;
+      return org ? [{ poolId: r.pool_id, organizationId: org.id, organizationName: org.organization_name }] : [];
+    })
+    .sort((a, b) => a.organizationName.localeCompare(b.organizationName));
 }

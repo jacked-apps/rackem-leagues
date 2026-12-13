@@ -26,8 +26,17 @@ ship ungated; nothing reaches them without a door.
 - `/player-pool/:orgId` LO screen: `src/navigation/NavRoutes.tsx` renders
   `src/playerPool/PlayerPoolPage.tsx`; its only door is the "Open the Player
   Pool" button on the (already gated) Player Pool card
+- My Teams organization headings link to `/pool/:poolId`, and pool-only
+  organizations get a heading (production shows plain names and no pool-only
+  headings): `src/player/MyTeams.tsx` (`const poolsOn = !isProduction`) renders
+  `src/player/OrgGroupHeading.tsx`
 
 ## Verify on staging
+
+- My Teams groups your teams under each organization's name. The name (with
+  a > arrow) opens that organization's page. An organization whose pool you
+  joined with no team there yet shows its name and "You're in their Player
+  Pool. No team yet." Remove yourself from that pool and the heading goes away.
 
 - Organization Settings shows a Player Pool card that says Open, with the words
   explaining it. Switch it to Closed and back; the words change.

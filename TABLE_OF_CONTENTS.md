@@ -681,6 +681,7 @@ how to add a new test, demo recording, cleanup model).
 - `roomRaces.db.test.ts` - **Room Race / Unit 4** — open once (host home, earliest guest away, goals = base), idempotent re-open, `need_opponent` / `missing_setting` / `not_in_room`, Run it back request → accept / deny / simultaneous-request = accept, `close_room` leaves no races, `owns_race=false` survives, direct client insert/delete denied
 - `roomCoinFlips.db.test.ts` - **Game Room / Unit 6** — the flip's trust boundary on the real DB: table passes the plug-in contract (`create_room` accepts it; published; replica full); call → throw sets heads|tails ONCE (second throw `already_thrown`); throw before call `no_call`; caller throwing `not_flipper`; flipper calling `not_caller`; `bad_call`; call changeable until the throw, frozen after; start refuses `same_phone` / `phone_not_in_room` / `not_in_flip`; room delete cascades flips; anon revoked
 - `rooms.queries.db.test.ts` - **Game Room / Unit 3** — the client query functions against the real DB: `getMyRooms` joined select (once per room, newest first, host flag), `getRoom`/`getRoomByToken` → state, then `null` after close
+- `myTeamsOrgs.queries.db.test.ts` - **My Teams by organization** — `fetchMyPlayerPools` lists only pools the player joined and hasn't left (not 'previous', not opted out, not someone else's); `getPlayerTeams` carries the league's organization and its pool (id, type, open). Creates and deletes its own three orgs
 - `playerPool.queries.db.test.ts` - **Player Pool / U2** — the query + mutation modules through the app client: staff get their own pool and `null` for another org; search finds the org, closing removes it, the link still opens it; a player joins by link (non-staff can't open/close or list), staff see + hide them (source invited), the player leaves (opted out); a player joins with no answers, picks a running league + a game, and `sendPlayerPoolHello` delivers the message to the operator. Creates and deletes its own two orgs
 - `roomsFixtures.ts` - Shared fixtures for the room tests: `room_test_widgets` (meets the whole plug-in contract) + four tables that each break one rule; `rpc()` / `createRoomAs()` helpers; `grantRoomHost()` / `revokeRoomHost()` give and take back the Host (or developer) designation with tagged rows, since no seed user holds one; not a test file
 - `race.engine.db.test.ts` - **Race engine + Room Race Unit 3** — `create_race` / `start_race` / record / confirm / vacate under simulated JWTs, each case in a rolled-back transaction. Starting is propose / confirm: a proposal leaves status `created` with no game 1 and `first_breaker_side` NULL; the proposer may change it; the other player confirming the same side starts the race; a different side is refused `not_your_proposal` with the proposal kept; non-player `not_in_race`; late taps `already_started`; winner-breaks still decides game 2. `startRace()` helper does both taps for every other test. Also linear play (reverse 5, 4, 3), finish/un-finish, and grants (anon/PUBLIC revoked, `race_advance` client-unreachable)
@@ -729,7 +730,9 @@ how to add a new test, demo recording, cleanup model).
 #### Player Pages (`/player/`)
 - `MatchLineup.tsx` - Match lineup editor
 - `MyMatch.tsx` - Live-match jump-in landing page (PLACEHOLDER — real detection + jump-in is a backlog item)
-- `MyTeams.tsx` - Player's teams overview
+- `MyTeams.tsx` - Player's teams overview, grouped under each team's organization (the name opens its page where the Player Pool is on; pool-only organizations get a heading). Test: `MyTeams.orgGroups.test.tsx`
+- `groupTeamsByOrg.ts` + `groupTeamsByOrg.test.ts` - Pure grouping for My Teams: teams under their organization in team order, then pool-only organizations; links only a pool page the player can open
+- `OrgGroupHeading.tsx` - My Teams organization heading: plain name, or a link (with chevron) to `/pool/:poolId`; "No team yet" line for pool-only
 - `NoTeamsCard.tsx` + `NoTeamsCard.test.tsx` - My Teams empty state: how to get on a team, plus a button to the Home page
 - `PlayerStats.tsx` - Personal stats landing page (PLACEHOLDER — real build-out is a backlog item)
 - `ScoreMatch.tsx` - Match scoring interface
@@ -1691,7 +1694,7 @@ High-level business logic services
 - `seasons.ts` - Season list/detail reads.
 - `standings.ts` - Standings aggregation query.
 - `teamJoin.ts` - **Onboarding cascade (Unit 2)** — wraps the `get_team_join_view` RPC: resolves a team `join_token` to `{found, team_id, team_name, league_name, roster_size, spots[], viewer_request_status}`. Names only; the authz boundary while RLS is off.
-- `playerPool.ts` - **Player Pool** — `fetchOrganizationPlayerPool` (staff; null otherwise), `fetchPlayerPoolMembers` (staff list), `searchPlayerPools`, `fetchPublicPlayerPool({poolId} | {token})`; proven in `playerPool.queries.db.test.ts`
+- `playerPool.ts` - **Player Pool** — `fetchOrganizationPlayerPool` (staff; null otherwise), `fetchPlayerPoolMembers` (staff list), `searchPlayerPools`, `fetchPublicPlayerPool({poolId} | {token})`, `fetchMyPlayerPools` (My Teams headings); proven in `playerPool.queries.db.test.ts` and `myTeamsOrgs.queries.db.test.ts`
 - `teams.ts` - Team list/detail reads.
 - `tiebreakers.ts` - **Tiebreak record read** — `getMatchTiebreaker` (tiebreaker + both lineups embedded, null when none) and `tiebreakLineupFor(record, teamId)`.
 - `teamStats.ts` - Per-team stats aggregations.
