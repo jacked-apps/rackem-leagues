@@ -3,7 +3,7 @@
  * flow, with the apply helper mocked.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { pauseBetweenTaps, renderWithProviders, screen, userEvent, waitFor } from '@/test/utils';
+import { pauseBetweenQuickTaps, pauseBetweenTaps, renderWithProviders, screen, userEvent, waitFor } from '@/test/utils';
 import { ChangeSeasonLengthDialog, type DialogWeek } from './ChangeSeasonLengthDialog';
 import { applySeasonLengthChange } from '@/utils/applySeasonLengthChange';
 
@@ -55,6 +55,7 @@ describe('ChangeSeasonLengthDialog', () => {
 
     // 16 → 18 via the stepper.
     await user.click(screen.getByRole('button', { name: '+' }));
+    await pauseBetweenQuickTaps();
     await user.click(screen.getByRole('button', { name: '+' }));
     expect(screen.getByText('18')).toBeInTheDocument();
 
@@ -80,6 +81,7 @@ describe('ChangeSeasonLengthDialog', () => {
 
     // 16 → 14.
     await user.click(screen.getByRole('button', { name: '−' }));
+    await pauseBetweenQuickTaps();
     await user.click(screen.getByRole('button', { name: '−' }));
     expect(screen.getByText('14')).toBeInTheDocument();
 

@@ -19,8 +19,8 @@
  *
  * Every Button also ignores a second tap that lands within
  * DOUBLE_TAP_WINDOW_MS of the first, whatever its handler does. Buttons meant
- * to be tapped fast (+ / − steppers, move up / down) opt out with
- * `allowRapidClicks`.
+ * to be tapped fast (+ / − steppers, move up / down, on/off pickers) pass
+ * `allowRapidClicks`, which shrinks the lock to BOUNCE_WINDOW_MS.
  */
 
 import * as React from 'react';
@@ -36,6 +36,16 @@ import { cn } from '@/lib/utils';
  * person tapping again on purpose barely notices.
  */
 export const DOUBLE_TAP_WINDOW_MS = 500;
+
+/**
+ * The lock that `allowRapidClicks` buttons keep. A worn mouse switch or a
+ * bouncy touchscreen sometimes sends two clicks for one press, a few
+ * hundredths of a second apart. On an on/off button that turns the choice
+ * straight back off (Ed saw it on the Player Pool day buttons, 2026-12-13).
+ * Nobody taps on purpose faster than about ten times a second, so ignoring a
+ * second click inside this window drops the extra click but keeps fast taps.
+ */
+export const BOUNCE_WINDOW_MS = 100;
 
 const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
@@ -77,9 +87,11 @@ type ButtonBaseProps = Omit<React.ComponentProps<'button'>, 'onClick'> & {
   asChild?: boolean;
   message?: string;
   /**
-   * Turn off the double-tap lock for a button that is MEANT to be tapped fast,
-   * like a + / − stepper or a move up / down arrow. Leave it off everywhere
-   * else; the lock is what stops a double tap from saving or navigating twice.
+   * Shrink the double-tap lock for a button that is MEANT to be tapped fast,
+   * like a + / − stepper, a move up / down arrow or an on/off day picker. It
+   * still ignores a second click within BOUNCE_WINDOW_MS (a worn mouse's extra
+   * click). Leave it off everywhere else; the full lock is what stops a double
+   * tap from saving or navigating twice.
    */
   allowRapidClicks?: boolean;
   /**
@@ -208,9 +220,12 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, va
       (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) &&
       focused.form !== null &&
       focused.form === event.currentTarget.form;
-    if (!allowRapidClicks && !fromEnterInField) {
+    // Rapid-click buttons still drop a click that comes too soon to be a
+    // person (see BOUNCE_WINDOW_MS).
+    if (!fromEnterInField) {
       const now = Date.now();
-      if (now - lastClickAt.current < DOUBLE_TAP_WINDOW_MS) {
+      const lockMs = allowRapidClicks ? BOUNCE_WINDOW_MS : DOUBLE_TAP_WINDOW_MS;
+      if (now - lastClickAt.current < lockMs) {
         event.preventDefault();
         return;
       }

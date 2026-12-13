@@ -6,13 +6,13 @@
  * handler that fires `mutate()` and returns nothing (Save Game), a
  * `loadingText="none"` button (Deny), and a handler that navigates (the back
  * button). The lock ignores a second tap on the same button that lands within
- * DOUBLE_TAP_WINDOW_MS, whatever the handler does. Steppers opt out with
- * `allowRapidClicks`.
+ * DOUBLE_TAP_WINDOW_MS, whatever the handler does. Steppers and on/off
+ * pickers pass `allowRapidClicks`, which shrinks the lock to BOUNCE_WINDOW_MS.
  */
 
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { Button, DOUBLE_TAP_WINDOW_MS } from '../button';
+import { BOUNCE_WINDOW_MS, Button, DOUBLE_TAP_WINDOW_MS } from '../button';
 
 describe('Button double-tap lock', () => {
   beforeEach(() => {
@@ -111,6 +111,7 @@ describe('Button double-tap lock', () => {
   });
 
   it('allowRapidClicks lets a stepper take fast taps', () => {
+    // Fast on purpose is about ten taps a second: one every BOUNCE_WINDOW_MS.
     const onClick = vi.fn();
     render(
       <Button variant="outline" allowRapidClicks onClick={onClick}>
@@ -120,9 +121,30 @@ describe('Button double-tap lock', () => {
 
     const button = screen.getByRole('button');
     fireEvent.click(button);
+    vi.advanceTimersByTime(BOUNCE_WINDOW_MS);
     fireEvent.click(button);
+    vi.advanceTimersByTime(BOUNCE_WINDOW_MS);
     fireEvent.click(button);
 
     expect(onClick).toHaveBeenCalledTimes(3);
+  });
+
+  it('allowRapidClicks still drops the extra click a worn mouse sends', () => {
+    // Ed, 2026-12-13: a Player Pool day button sometimes turned on and
+    // straight back off from one press. The extra click lands a few
+    // hundredths of a second after the real one.
+    const onClick = vi.fn();
+    render(
+      <Button variant="outline" allowRapidClicks onClick={onClick}>
+        Tue
+      </Button>
+    );
+
+    const button = screen.getByRole('button');
+    fireEvent.click(button);
+    vi.advanceTimersByTime(30);
+    fireEvent.click(button);
+
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

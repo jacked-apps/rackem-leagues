@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { UserContext } from '@/context/UserContext';
 import type { UserContextType } from '@/context/UserContext';
 import type { User } from '@supabase/supabase-js';
-import { DOUBLE_TAP_WINDOW_MS } from '@/components/ui/button';
+import { BOUNCE_WINDOW_MS, DOUBLE_TAP_WINDOW_MS } from '@/components/ui/button';
 
 /**
  * Custom render function that wraps components with necessary providers
@@ -87,6 +87,17 @@ export function renderWithProviders(
  */
 export function pauseBetweenTaps(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, DOUBLE_TAP_WINDOW_MS + 10));
+}
+
+/**
+ * Wait the way a person does between two FAST taps on an `allowRapidClicks`
+ * button (a + / − stepper, a day picker). Those still ignore a second tap
+ * within BOUNCE_WINDOW_MS, the extra click a worn mouse sends.
+ *
+ * @returns A promise that resolves once the bounce lock has passed.
+ */
+export function pauseBetweenQuickTaps(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, BOUNCE_WINDOW_MS + 10));
 }
 
 // Re-export everything from React Testing Library
