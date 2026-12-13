@@ -86,8 +86,18 @@ captain) re-settles the reset matches. The opponents lose their bye wins
 until the LO settles each one. Settling needs the forfeit outcomes in
 `docs/list/2026-12-13-lo-forfeit-outcomes.md` (high priority, Next).
 
+F decided (Ed 2026-12-13): a new BYE is created; for every week already
+played, the new team is recorded against that BYE as NO WINNER, NO POINTS (no
+free wins: the late team starts at a disadvantage, and is told so before
+joining). The remaining weeks are re-paired for 10 spots with the same kind of
+hybrid as G; played weeks untouched. Build note: the past "new team vs BYE"
+matches must be written already settled (no winner), or the nightly
+sweep_auto_forfeits hands the new team those wins. Standings must treat them as
+not counted (not a tie). Uses the "no winner" outcome in
+`docs/list/2026-12-13-lo-forfeit-outcomes.md`.
+
 Built 2026-12-13: A (`drop_team_to_bye_preseason`), D + H (Fill on the BYE's
-card, then `finish_bye_fill`). To design: F. To test: all, esp. G.
+card, then `finish_bye_fill`). To build: F (decided above). To test: all, esp. G.
 
 Already true today: `drop_team_mid_season` (8 → 7 after play) moves the
 remaining matches + lineups to a BYE and withdraws the team, and standings
