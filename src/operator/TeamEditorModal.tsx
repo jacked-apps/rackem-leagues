@@ -27,6 +27,7 @@ import type { PartialMember } from '@/types/member';
 import { isPlaceholderMember, getPlayerDisplayName } from '@/types/member';
 import type { Venue, LeagueVenue } from '@/types/venue';
 import { logger } from '@/utils/logger';
+import { initialTeamName, reservedNameError } from './team-management/teamNameRules';
 
 interface TeamEditorModalProps {
   /** League ID for the team */
@@ -145,7 +146,8 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
     ? assignedVenues[0].id
     : '';
 
-  const [teamName, setTeamName] = useState(existingTeam?.team_name || defaultTeamName);
+  // A BYE being filled starts with "Team N", not "BYE" (see teamNameRules).
+  const [teamName, setTeamName] = useState(initialTeamName(existingTeam?.team_name, defaultTeamName));
   const [captainId, setCaptainId] = useState(existingTeam?.captain_id || '');
   const [homeVenueId, setHomeVenueId] = useState(existingTeam?.home_venue_id || defaultVenueId);
   const [error, setError] = useState<string | null>(null);
@@ -294,6 +296,8 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
    */
   const validate = (): string | null => {
     if (!teamName.trim()) return 'Team name is required';
+    const reserved = reservedNameError(teamName);
+    if (reserved) return reserved;
 
     // Check for profanity if operator has filter enabled
     if (operatorProfanityFilterEnabled && containsProfanity(teamName)) {
