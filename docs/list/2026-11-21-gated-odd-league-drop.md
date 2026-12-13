@@ -41,6 +41,21 @@ the number of spots changes.
   earned against it still count. The dropped team's name is hidden from the
   standings, like the BYE (which is always hidden).
 
+**How the swaps work (Ed, 2026-12-13):**
+
+- A BYE is an actual team with no players and no captain.
+- **Filling a BYE** (a team joins an odd league): give the BYE team a name,
+  a captain and players, and it is ready to play. Its matches are already
+  in the schedule.
+- **Dropping a team, no game played yet:** remove its captain and players
+  and rename it BYE. Simplest change; nothing to keep.
+- **Dropping a team, at least one match played:** the team must stay (its
+  past match records need it), so it is marked withdrawn and a NEW BYE team
+  takes its place in the remaining matches. (This is what
+  `drop_team_mid_season` does.)
+- The two directions are deliberately not mirror images: a BYE can simply
+  become a team, but a team that has played cannot simply become the BYE.
+
 Already true today: `drop_team_mid_season` (8 → 7 after play) moves the
 remaining matches + lineups to a BYE and withdraws the team, and standings
 (`src/api/queries/standings.ts`) hide bye / withdrawn teams while counting
