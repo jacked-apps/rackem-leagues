@@ -41,10 +41,14 @@ import { operatorNames } from './poolText';
 
 interface ShellProps { title: string; backTo: string; children: React.ReactNode }
 
+/** Names the page Back returns to. */
+const backLabel = (backTo: string) =>
+  backTo.startsWith('/find') ? 'Find a League' : backTo.startsWith('/my-teams') ? 'My Teams' : 'Home';
+
 /** The app header (our main navigation) above the page body. */
 const Shell = ({ title, backTo, children }: ShellProps) => (
   <div className="min-h-screen bg-muted">
-    <PageHeader title={title} backTo={backTo} backLabel={backTo.startsWith('/find') ? 'Find a League' : 'Home'} />
+    <PageHeader title={title} backTo={backTo} backLabel={backLabel(backTo)} />
     <div className="mx-auto max-w-md space-y-4 p-4">{children}</div>
   </div>
 );
@@ -55,8 +59,9 @@ const TRY_AGAIN = 'Could not save. Please try again.';
 export function PoolPage() {
   const { poolId, token } = useParams<{ poolId?: string; token?: string }>();
   const { pathname, state } = useLocation();
-  // Back returns to the search the player came from (with their text still in
-  // it); from the LO's link there is no search, so back goes Home.
+  // Back returns to where the player came from, passed in link state: the
+  // search (with their text still in it) or My Teams. Without it: from the
+  // LO's link there is no search, so Home; otherwise Find a League.
   const backTo = (state as { back?: string } | null)?.back ?? (token ? '/' : '/find');
   const queryClient = useQueryClient();
   const { isLoggedIn } = useUser();

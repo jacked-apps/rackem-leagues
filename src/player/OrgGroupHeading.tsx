@@ -25,7 +25,8 @@ export function OrgGroupHeading({ organizationName, poolId, poolOnly }: OrgGroup
   return (
     <div>
       {poolId ? (
-        <Link to={`/pool/${poolId}`} className="inline-flex items-center gap-1 hover:underline">
+        // state.back: the organization page's Back returns here, not to Find a League.
+        <Link to={`/pool/${poolId}`} state={{ back: '/my-teams' }} className="inline-flex items-center gap-1 hover:underline">
           {name}
           <ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden />
         </Link>

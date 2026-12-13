@@ -81,6 +81,11 @@ describe('PoolPage', () => {
     expect(screen.getByText("Find a League").getAttribute("href")).toBe("/find?q=mesa");
   });
 
+  it('Back returns to My Teams when opened from its organization heading', () => {
+    renderAt("/pool/pool-1", "/my-teams");
+    expect(screen.getByText("My Teams").getAttribute("href")).toBe("/my-teams");
+  });
+
   it("Back goes to Find a League when opened directly, and Home when opened from the LO's link", () => {
     const { unmount } = renderAt("/pool/pool-1");
     expect(screen.getByText("Find a League").getAttribute("href")).toBe("/find");
