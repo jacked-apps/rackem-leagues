@@ -3,8 +3,12 @@
  * DROPS a team depending on where the season is:
  *
  * - The team has no matches → plain delete (typo / pre-schedule cleanup).
- * - No game played yet in the season → remove the team AND the schedule, then
- *   send the operator to build a fresh one (Ed's "perfect schedule" rule).
+ * - No game played yet, even league (no BYE) → the team BECOMES the BYE; the
+ *   schedule doesn't change (Ed 2026-12-13, scenario A: the number of
+ *   schedule spots stays the same, so nothing needs rebuilding).
+ * - No game played yet, odd league (has a BYE) → the number of spots changes
+ *   (8 → 6), so remove the team AND the schedule, then send the operator to
+ *   build a fresh one (scenario C).
  * - Games played, season has a BYE (odd count) → re-pair the remaining weeks
  *   (dropTeamOddLeague). Team withdrawn, history kept.
  * - Games played, no BYE (even count) → drop_team_mid_season (a new BYE takes
@@ -23,7 +27,7 @@ import { convertTeamToBye } from '@/api/mutations/teams';
 import { isProduction } from '@/config/environment';
 import { useInvalidateSeasonSchedule } from '@/api/hooks/useInvalidateSeasonSchedule';
 import { dropTeamOddLeague, fetchSeasonByeTeamId } from './dropTeamOddLeague';
-import { fetchSeasonScheduleState, removeTeamAndClearSchedule } from './preSeasonSchedule';
+import { dropTeamToByePreseason, fetchSeasonScheduleState, removeTeamAndClearSchedule } from './preSeasonSchedule';
 import type { TeamWithQueryDetails } from '@/types/team';
 import type { ConfirmOptions } from '@/hooks/useConfirmDialog';
 
@@ -72,6 +76,16 @@ export function useTeamDrop({ teams, refreshTeams, confirm, onScheduleCleared }:
   /** Staging rules (see file header). */
   const dropGated = async (teamId: string, seasonId: string) => {
     const state = await fetchSeasonScheduleState(seasonId);
+    const byeTeamId = await fetchSeasonByeTeamId(seasonId);
+    if (!state.started && !byeTeamId) {
+      await run(
+        destructive('Drop this team?',
+          'No games have been played yet. This team becomes the BYE: its name, captain and players are removed, and the teams it was due to play get a bye week instead. The rest of the schedule stays the same. This cannot be undone.',
+          'Drop to BYE'),
+        () => dropTeamToByePreseason(teamId, seasonId),
+        'Team dropped. It is now the BYE; the schedule is unchanged.', seasonId);
+      return;
+    }
     if (!state.started) {
       const done = await run(
         destructive('Remove this team and rebuild the schedule?',
@@ -82,7 +96,6 @@ export function useTeamDrop({ teams, refreshTeams, confirm, onScheduleCleared }:
       if (done) onScheduleCleared?.(seasonId);
       return;
     }
-    const byeTeamId = await fetchSeasonByeTeamId(seasonId);
     if (byeTeamId) {
       await run(
         destructive('Drop this team?', MID_SEASON_DROP +

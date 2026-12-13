@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- test fixtures use minimal `as any` shapes */
 /**
- * @fileoverview useTeamDrop routing (staging rules, Ed 2026-11-21) for a team
- * that is on the schedule:
- *   no game played in the season → remove team + schedule, go rebuild
+ * @fileoverview useTeamDrop routing (staging rules, Ed 2026-11-21 + 2026-12-13)
+ * for a team that is on the schedule:
+ *   no game played, no BYE (even)  → the team becomes the BYE, schedule kept (A)
+ *   no game played, BYE (odd)      → remove team + schedule, go rebuild (C)
  *   played + BYE (odd)           → odd-league re-pair
  *   played + no BYE (even)       → drop_team_mid_season
  * Supabase and the data helpers are mocked; the team "has matches".
@@ -26,9 +27,11 @@ vi.mock('./dropTeamOddLeague', () => ({
 }));
 const scheduleState = vi.fn();
 const removeAndClear = vi.fn().mockResolvedValue(undefined);
+const dropToBye = vi.fn().mockResolvedValue(undefined);
 vi.mock('./preSeasonSchedule', () => ({
   fetchSeasonScheduleState: (...a: unknown[]) => scheduleState(...a),
   removeTeamAndClearSchedule: (...a: unknown[]) => removeAndClear(...a),
+  dropTeamToByePreseason: (...a: unknown[]) => dropToBye(...a),
 }));
 const toBye = vi.fn();
 vi.mock('@/api/mutations/teams', () => ({ convertTeamToBye: (...a: unknown[]) => toBye(...a) }));
@@ -52,9 +55,22 @@ const drop = async () => {
 describe('useTeamDrop: removing a scheduled team', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('no game played yet → removes the team with the schedule, then sends you to rebuild', async () => {
+  it('no game played yet, no BYE (even league) → the team becomes the BYE and the schedule stays', async () => {
     scheduleState.mockResolvedValue({ hasSchedule: true, started: false });
+    byeLookup.mockResolvedValue(null);
     await drop();
+    expect(dropToBye).toHaveBeenCalledWith('t1', 's1');
+    expect(scheduleChanged).toHaveBeenCalledWith('s1');
+    expect(removeAndClear).not.toHaveBeenCalled();
+    expect(onScheduleCleared).not.toHaveBeenCalled(); // nothing to rebuild
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('no game played yet, has a BYE (odd league) → removes the team with the schedule, then sends you to rebuild', async () => {
+    scheduleState.mockResolvedValue({ hasSchedule: true, started: false });
+    byeLookup.mockResolvedValue('bye-1');
+    await drop();
+    expect(dropToBye).not.toHaveBeenCalled();
     expect(removeAndClear).toHaveBeenCalledWith('t1', 's1');
     expect(onScheduleCleared).toHaveBeenCalledWith('s1');
     expect(scheduleChanged).toHaveBeenCalledWith('s1'); // no stale schedule on other pages

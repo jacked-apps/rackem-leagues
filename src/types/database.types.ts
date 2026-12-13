@@ -4479,6 +4479,14 @@ export type Database = {
         Args: { p_season_id: string; p_team_id: string }
         Returns: string
       }
+      drop_team_to_bye_preseason: {
+        Args: { p_season_id: string; p_team_id: string }
+        Returns: undefined
+      }
+      finish_bye_fill: {
+        Args: { p_team_id: string }
+        Returns: number
+      }
       finalize_bracket_hopper: {
         Args: { p_bracket_id: string; p_include_waiting?: boolean }
         Returns: number

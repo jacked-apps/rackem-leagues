@@ -7,10 +7,16 @@
  * `confirm` is passed in (the container owns `useConfirmDialog` so it can render
  * the dialog) — the hook calls it for the delete confirmation.
  *
- * Ed's "perfect schedule" rule (2026-11-21): ADDING a team after the schedule
- * exists but before any game is played clears the schedule and sends the
- * operator to build a new one (removing does the same, in useTeamDrop).
- * GATED with the odd-league drop: production keeps the old schedule.
+ * Ed's rules (2026-12-13; docs/list/2026-11-21-gated-odd-league-drop.md):
+ * - Filling the BYE ("Fill" on its card: the editor turns the BYE row into a
+ *   real team) keeps the schedule; finishByeFill resets its past bye weeks to
+ *   unplayed for the operator to settle and gives its home matches its venue
+ *   (scenarios D before play, H after).
+ * - ADDING a separate team to an even league before any game is played
+ *   changes the number of schedule spots (8 → 10), so the schedule is cleared
+ *   and the operator builds a new one (scenario B). After play: not built yet
+ *   (scenario F).
+ * GATED with the odd-league drop: production keeps the old behavior.
  */
 
 import { useState } from 'react';
@@ -18,7 +24,7 @@ import { logger } from '@/utils/logger';
 import { toast } from 'sonner';
 import { isProduction } from '@/config/environment';
 import { clearSchedule } from '@/utils/scheduleGenerator';
-import { fetchSeasonScheduleState } from './preSeasonSchedule';
+import { fetchSeasonScheduleState, finishByeFill } from './preSeasonSchedule';
 import { useTeamDrop } from './useTeamDrop';
 import { useInvalidateSeasonSchedule } from '@/api/hooks/useInvalidateSeasonSchedule';
 import type { TeamWithQueryDetails } from '@/types/team';
@@ -81,12 +87,33 @@ export function useTeamActions(
     }
   };
 
+  /**
+   * The BYE was just filled in place: reset its settled bye weeks (makeups
+   * the operator settles) and give its home matches its venue + tables.
+   */
+  const finishFill = async (teamId: string, id: string) => {
+    try {
+      const reset = await finishByeFill(teamId);
+      await scheduleChanged(id);
+      await refreshTeams();
+      toast.success(reset > 0
+        ? `The new team takes the BYE's place. ${reset} past bye ${reset === 1 ? 'week is' : 'weeks are'} back to unplayed: each one is now a makeup to play or score.`
+        : "The new team takes the BYE's place. The schedule is unchanged.");
+    } catch (err) {
+      logger.error('Error finishing a BYE fill', { error: err instanceof Error ? err.message : String(err) });
+      toast.error(`The team was saved, but its matches could not be updated: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
   const handleTeamCreateSuccess = async () => {
     const wasAdd = editingTeam === null;
+    const filledByeId = editingTeam?.status === 'bye' ? editingTeam.id : null;
     setShowTeamEditor(false);
     setEditingTeam(null);
     await refreshTeams();
-    if (wasAdd && seasonId && !isProduction) await rebuildAfterAdd(seasonId);
+    if (isProduction || !seasonId) return;
+    if (filledByeId) await finishFill(filledByeId, seasonId);
+    else if (wasAdd) await rebuildAfterAdd(seasonId);
   };
 
   const toggleTeamExpansion = (teamId: string) => {

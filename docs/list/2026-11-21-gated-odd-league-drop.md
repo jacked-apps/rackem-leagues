@@ -86,8 +86,8 @@ captain) re-settles the reset matches. The opponents lose their bye wins
 until the LO settles each one. Settling needs the forfeit outcomes in
 `docs/list/2026-12-13-lo-forfeit-outcomes.md` (high priority, Next).
 
-To build: A and D (swap instead of rebuild), H (fill in place + reset past
-matches). To design: F. To test: G (and E, B, C).
+Built 2026-12-13: A (`drop_team_to_bye_preseason`), D + H (Fill on the BYE's
+card, then `finish_bye_fill`). To design: F. To test: all, esp. G.
 
 Already true today: `drop_team_mid_season` (8 → 7 after play) moves the
 remaining matches + lineups to a BYE and withdraws the team, and standings
@@ -114,13 +114,22 @@ else uses it).
 
 - the trash can on a team card on Manage Teams, via `handleDeleteTeam` in `src/operator/team-management/useTeamDrop.ts`
 - the Add Team save on Manage Teams, via `handleTeamCreateSuccess` in `src/operator/team-management/useTeamActions.ts`
+- the Fill (edit) save on the BYE's card, same handler (`finishFill`)
 
 ## Verify on staging
 
 Use the 7-team dev league (`database/dev_seed_odd_league.sql`) or any odd league.
-Before any week is played: remove a team → you land on schedule setup; the new
-schedule has no BYE at 6 teams. Add a team → schedule cleared, rebuild → exactly
-one BYE at 7. Then play a few weeks and drop a team: played weeks unchanged;
+Before any week is played:
+- (C) odd league, remove a team → you land on schedule setup; the new
+  schedule has no BYE at 6 teams.
+- (D) odd league, Fill the BYE (name, captain, venue) → schedule unchanged; the
+  new team's home matches show its venue and tables.
+- (A) even league (no BYE), remove a team → it becomes the BYE in place; the
+  schedule is unchanged; its opponents now show a bye that week.
+- (B) even league, Add Team → schedule cleared, rebuild → exactly one BYE.
+After a few weeks (H): Fill the BYE → the past bye weeks are back to unplayed
+(opponents lose those wins until the operator scores them); upcoming weeks
+unchanged, with the new team's venue on its home matches. Then play a few weeks and drop a team: played weeks unchanged;
 each remaining week every team plays once and nobody gets a bye from the drop;
 venues and tables follow the new home team; the dropped team is gone from
 standings with its old results kept.
