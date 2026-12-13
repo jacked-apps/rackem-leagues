@@ -87,8 +87,8 @@ export const TeamCard: React.FC<TeamCardProps> = ({
               </h3>
               <p className="text-sm text-muted-foreground">
                 Holds the spot for your next team. Teams scheduled against it get a
-                bye that week. To add a team, tap Fill and give it a name, captain and
-                players. The schedule stays the same.
+                bye that week. To add a team, tap Fill and pick a captain (name and
+                players optional). The schedule stays the same.
               </p>
             </>
           ) : (

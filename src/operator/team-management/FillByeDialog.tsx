@@ -31,8 +31,8 @@ export function FillByeDialog({ open, onOpenChange, onFill }: FillByeDialogProps
           <DialogTitle>Fill your BYE instead</DialogTitle>
           <DialogDescription>
             Your league has an odd number of teams, so the BYE holds the spot for the next one.
-            Give the BYE your new team's name, captain and players. It takes the BYE's place
-            and the schedule stays the same.
+            Just pick a captain; the team name and players are optional and can be changed
+            later. The new team takes the BYE's place and the schedule stays the same.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
