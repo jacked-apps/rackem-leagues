@@ -5,11 +5,10 @@
  * without color).
  */
 
-import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { useState } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MultiPickWithAny } from './MultiPickWithAny';
-import { BOUNCE_WINDOW_MS } from '@/components/ui/button';
 
 const GAMES = [
   { value: 'eight_ball', label: '8-ball' },
@@ -30,26 +29,13 @@ function Harness({ start = [] }: { start?: string[] }) {
 
 const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
 
-/** A person's second press of the same button, after its bounce lock. */
-const pressAgain = (name: string) => {
-  vi.setSystemTime(Date.now() + BOUNCE_WINDOW_MS);
-  fireEvent.click(screen.getByRole('button', { name }));
-};
-
 describe('MultiPickWithAny', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('Any picks every option, and pressing it again clears them', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Any' }));
     expect(screen.getByText('picked: eight_ball,nine_ball,ten_ball')).toBeTruthy();
     expect(pressed('Any')).toBe('true');
-    pressAgain('Any');
+    fireEvent.click(screen.getByRole('button', { name: 'Any' }));
     expect(screen.getByText('picked:')).toBeTruthy();
     expect(pressed('Any')).toBe('false');
   });
@@ -60,7 +46,7 @@ describe('MultiPickWithAny', () => {
     expect(pressed('Any')).toBe('false');
     expect(pressed('9-ball')).toBe('false');
     expect(pressed('8-ball')).toBe('true');
-    pressAgain('9-ball');
+    fireEvent.click(screen.getByRole('button', { name: '9-ball' }));
     expect(pressed('Any')).toBe('true');
   });
 });

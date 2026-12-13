@@ -13,23 +13,9 @@
  * `loadingText="none"`.
  */
 
-import { afterEach, describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { BOUNCE_WINDOW_MS, Button } from '../button';
-
-/**
- * Moves the clock past the bounce lock that even allowRapidClicks buttons keep
- * (a second click inside BOUNCE_WINDOW_MS is a worn mouse, not a person).
- * Only Date is faked, so waitFor keeps its real timers.
- */
-function waitOutBounce() {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(Date.now() + BOUNCE_WINDOW_MS);
-}
-
-afterEach(() => {
-  vi.useRealTimers();
-});
+import { Button } from '../button';
 
 /** A promise we resolve by hand, so the in-flight state is observable. */
 function deferred() {
@@ -114,7 +100,6 @@ describe('Button — automatic in-flight state', () => {
 
     const button = screen.getByRole('button');
     fireEvent.click(button);
-    waitOutBounce();
     fireEvent.click(button);
 
     expect(onClick).toHaveBeenCalledTimes(2);
@@ -161,7 +146,6 @@ describe('Button — automatic in-flight state', () => {
 
     const button = screen.getByRole('button');
     fireEvent.click(button);
-    waitOutBounce();
     fireEvent.click(button);
 
     expect(button).toBeEnabled();

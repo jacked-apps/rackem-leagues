@@ -31,8 +31,7 @@ interface MultiPickWithAnyProps<T extends string> {
 function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: string }) {
   return (
     // allowRapidClicks: picking Sunday then Monday quickly is normal here, not
-    // an accidental double-submit, so the Button keeps only its short bounce
-    // lock (which drops a worn mouse's extra click).
+    // an accidental double-submit, so the Button's double-tap guard is off.
     <Button type="button" size="sm" variant={on ? 'default' : 'outline'} loadingText="none" allowRapidClicks
       aria-pressed={on} onClick={onClick}>
       {on && <Check className="h-4 w-4" />}
