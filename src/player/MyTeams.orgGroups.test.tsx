@@ -92,11 +92,19 @@ describe('My Teams grouped by organization', () => {
     expect(within(group('Pool Only Org')).getByText("You're in their Player Pool. No team yet.")).toBeInTheDocument();
   });
 
-  it('a player with no team still sees the pools they are in', () => {
+  it('a player with no team sees the pools they are in first, then how to get on a team', () => {
     hooks.teams = [];
     render();
-    expect(screen.getByText("You're not on any teams yet")).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Pool Only Org' })).toHaveAttribute('href', '/pool/p9');
+    const org = screen.getByRole('link', { name: 'Pool Only Org' });
+    const noTeams = screen.getByText("You're not on any teams yet");
+    expect(org).toHaveAttribute('href', '/pool/p9');
+    // The organization comes before the "not on any teams" card on the page.
+    expect(org.compareDocumentPosition(noTeams) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('Back goes to Home, so a player on a team can always get there', () => {
+    render();
+    expect(screen.getByRole('link', { name: /home/i })).toHaveAttribute('href', '/');
   });
 
   it('in production: plain names, no pool-only headings, pools not fetched', () => {

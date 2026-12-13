@@ -730,7 +730,7 @@ how to add a new test, demo recording, cleanup model).
 #### Player Pages (`/player/`)
 - `MatchLineup.tsx` - Match lineup editor
 - `MyMatch.tsx` - Live-match jump-in landing page (PLACEHOLDER — real detection + jump-in is a backlog item)
-- `MyTeams.tsx` - Player's teams overview, grouped under each team's organization (the name opens its page where the Player Pool is on; pool-only organizations get a heading). Test: `MyTeams.orgGroups.test.tsx`
+- `MyTeams.tsx` - Player's teams overview, grouped under each team's organization (the name opens its page where the Player Pool is on; pool-only organizations get a heading, above the no-teams card). Back goes to Home. Test: `MyTeams.orgGroups.test.tsx`
 - `groupTeamsByOrg.ts` + `groupTeamsByOrg.test.ts` - Pure grouping for My Teams: teams under their organization in team order, then pool-only organizations; links only a pool page the player can open
 - `OrgGroupHeading.tsx` - My Teams organization heading: plain name, or a link (with chevron) to `/pool/:poolId`; "No team yet" line for pool-only
 - `NoTeamsCard.tsx` + `NoTeamsCard.test.tsx` - My Teams empty state: how to get on a team, plus a button to the Home page

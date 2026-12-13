@@ -452,8 +452,14 @@ export function MyTeams() {
 
   return (
     <div className="min-h-screen bg-muted">
+      {/* My Teams is a top-level page, so Back goes up to Home (Ed,
+          2026-12-13: once on a team there was no way back to Home). Always
+          Home rather than "the previous page": after sign-in the previous
+          page is the login screen. */}
       <PageHeader
         title="My Teams"
+        backTo="/"
+        backLabel="Home"
       />
 
       {/* Main Content */}
@@ -487,12 +493,14 @@ export function MyTeams() {
         )}
 
         {teams.length === 0 ? (
+          // Organizations they belong to first (Ed: "show the tester org,
+          // then the not-on-any-teams business"), then how to get on a team.
           <>
-            <NoTeamsCard />
             {poolOnlyGroups.map((g) => (
               <OrgGroupHeading key={g.organizationId} organizationName={g.organizationName}
                 poolId={g.poolId} poolOnly />
             ))}
+            <NoTeamsCard />
           </>
         ) : (
           <Accordion
