@@ -1,11 +1,11 @@
 /**
  * @fileoverview The organization heading above its teams on My Teams
- * (Ed, 2026-12-13). Where the Player Pool is on (not production yet), the name
- * opens the organization's page (`/pool/:poolId`: who runs it, its leagues,
+ * (Ed, 2026-12-13). The name opens the organization's page (`/pool/:poolId`: who runs it, its leagues,
  * and, for a player in its pool, Message and "Remove me"). A chevron marks it
  * as tappable, so that never rests on color alone.
  *
- * In production, and for a closed pool the player isn't in, it is just the name.
+ * For a closed pool the player isn't in, it is just the name (that page would
+ * show "not found" to them).
  */
 
 import { Link } from 'react-router-dom';

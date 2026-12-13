@@ -78,13 +78,12 @@ export function usePublicPlayerPool(key: { poolId?: string; token?: string }) {
  * leaving a pool refreshes it (every pool write invalidates playerPool.all).
  *
  * @param memberId - The signed-in player's members.id
- * @param enabled - False where the Player Pool is gated off (production)
  */
-export function useMyPlayerPools(memberId: string | null | undefined, enabled: boolean) {
+export function useMyPlayerPools(memberId: string | null | undefined) {
   return useQuery({
     queryKey: queryKeys.playerPool.mine(memberId ?? ''),
     queryFn: () => fetchMyPlayerPools(memberId!),
-    enabled: enabled && !!memberId,
+    enabled: !!memberId,
   });
 }
 

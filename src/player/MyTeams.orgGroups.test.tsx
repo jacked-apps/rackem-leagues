@@ -1,8 +1,7 @@
 /**
  * @fileoverview My Teams grouped by organization (Ed, 2026-12-13): each team
- * sits under its organization's name; where the Player Pool is on, the name
- * opens the organization's page and pool-only organizations get a heading;
- * in production every heading is a plain name and pools aren't fetched.
+ * sits under its organization's name, the name opens the organization's page,
+ * and pool-only organizations get a heading.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -10,29 +9,14 @@ import { within } from '@testing-library/react';
 import { renderWithProviders, screen } from '@/test/utils';
 import { MyTeams } from './MyTeams';
 
-const env = vi.hoisted(() => ({ production: false }));
-vi.mock('@/config/environment', () => ({
-  get isProduction() {
-    return env.production;
-  },
-  isStaging: false,
-  isDevelopment: true,
-  env: 'development',
-  ENV_BANNER_CONFIG: {},
-  applyEnvironmentBranding: () => {},
-}));
-
-const hooks = vi.hoisted(() => ({ teams: [] as unknown[], pools: [] as unknown[], poolsEnabled: [] as boolean[] }));
+const hooks = vi.hoisted(() => ({ teams: [] as unknown[], pools: [] as unknown[] }));
 vi.mock('@/api/hooks', () => ({
   useMemberId: () => 'me',
   usePlayerTeams: () => ({ data: hooks.teams, isLoading: false, error: null }),
   useCaptainTeamEditData: () => ({ data: undefined, isLoading: false }),
 }));
 vi.mock('@/api/hooks/usePlayerPool', () => ({
-  useMyPlayerPools: (_memberId: string, enabled: boolean) => {
-    hooks.poolsEnabled.push(enabled);
-    return { data: enabled ? hooks.pools : undefined };
-  },
+  useMyPlayerPools: () => ({ data: hooks.pools }),
 }));
 vi.mock('@/api/hooks/useResolvedLeaguePrefs', () => ({ useResolvedLeaguePrefs: () => ({ data: undefined }) }));
 vi.mock('@/hooks/useCaptainReupPrompt', () => ({ useCaptainReupPrompt: () => ({ data: [] }) }));
@@ -71,10 +55,8 @@ const group = (name: string) => screen.getByRole('region', { name });
 
 describe('My Teams grouped by organization', () => {
   beforeEach(() => {
-    env.production = false;
     hooks.teams = [team('t1', 'Team A', TESTER), team('t3', 'Team C', SECOND), team('t2', 'Team B', TESTER)];
     hooks.pools = [{ poolId: 'p9', organizationId: 'o9', organizationName: 'Pool Only Org' }];
-    hooks.poolsEnabled = [];
   });
 
   it('puts each team under its organization', () => {
@@ -105,14 +87,5 @@ describe('My Teams grouped by organization', () => {
   it('Back goes to Home, so a player on a team can always get there', () => {
     render();
     expect(screen.getByRole('link', { name: /home/i })).toHaveAttribute('href', '/');
-  });
-
-  it('in production: plain names, no pool-only headings, pools not fetched', () => {
-    env.production = true;
-    render();
-    expect(within(group('Tester Org')).getByText('Team A')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Tester Org' })).toBeNull();
-    expect(screen.queryByText('Pool Only Org')).toBeNull();
-    expect(hooks.poolsEnabled.every((e) => e === false)).toBe(true);
   });
 });

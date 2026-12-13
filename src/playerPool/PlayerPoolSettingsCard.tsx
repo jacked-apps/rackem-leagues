@@ -6,9 +6,7 @@
  * with the link can find it. Organization pools start open (Ed: LOs want to
  * grow). The state is always written out in words, never shown by color alone
  * (Ed is colorblind).
- *
- * GATED: rendered only outside production (see OrganizationSettings and the
- * gated item docs/list/2026-12-01-gated-player-pool.md).
+
  */
 
 import { Users } from 'lucide-react';

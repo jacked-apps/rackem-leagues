@@ -23,7 +23,7 @@ describe('Home', () => {
     expect(screen.queryByText('Go to My Teams')).not.toBeInTheDocument();
   });
 
-  it('Find a League opens the Player Pool search (non-production, where it is ungated)', () => {
+  it('Find a League opens the Player Pool search', () => {
     renderWithProviders(<Home />, { userContext: { isLoggedIn: false, user: null } });
     expect(screen.getByText('Find a League').closest('a')).toHaveAttribute('href', '/find');
   });

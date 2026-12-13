@@ -10,9 +10,8 @@
  * Flow: My Teams (card list) → tap a card to expand roster/details
  *
  * Teams are grouped under the organization that runs their league (Ed,
- * 2026-12-13; groupTeamsByOrg). Where the Player Pool is on (not production
- * yet), each organization's name opens its page, and organizations whose pool
- * the player is in with no team yet get a heading too.
+ * 2026-12-13; groupTeamsByOrg). Each organization's name opens its page, and
+ * organizations whose pool the player is in with no team yet get a heading too.
  */
 
 import { useContext, useState } from 'react';
@@ -51,7 +50,6 @@ import { EightBallIcon } from '@/components/icons/EightBallIcon';
 import { JoinRequestList } from '@/onboarding/components/JoinRequestList';
 import { InviteMyTeamButton } from '@/onboarding/InviteMyTeamButton';
 import { defaultOpenTeamId } from '@/onboarding/landingTeam';
-import { isProduction } from '@/config/environment';
 import { useMyPlayerPools } from '@/api/hooks/usePlayerPool';
 import { groupTeamsByOrg, type TeamOrg } from '@/player/groupTeamsByOrg';
 import { OrgGroupHeading } from '@/player/OrgGroupHeading';
@@ -108,18 +106,15 @@ interface TeamData {
   };
 }
 
-/**
- * A team's organization, for grouping. Pool links only where the Player Pool
- * is on; in production every heading is a plain name.
- */
-function teamOrg(t: TeamData, poolsOn: boolean): TeamOrg | null {
+/** A team's organization, for grouping. */
+function teamOrg(t: TeamData): TeamOrg | null {
   const org = t.teams.season.league.organization;
   if (!org) return null;
   const pool = org.player_pools.find((p) => p.pool_type === 'organization');
   return {
     id: org.id,
     name: org.organization_name,
-    poolId: poolsOn ? pool?.id ?? null : null,
+    poolId: pool?.id ?? null,
     poolOpen: pool?.is_open ?? false,
   };
 }
@@ -373,11 +368,9 @@ export function MyTeams() {
   const teams = (teamsData || []) as unknown as TeamData[];
   const error = teamsError ? 'Unable to load your teams' : null;
 
-  // Organizations whose Player Pool this player is in. The Player Pool is
-  // gated to non-production (docs/list/2026-12-01-gated-player-pool.md).
-  const poolsOn = !isProduction;
-  const { data: myPools = [] } = useMyPlayerPools(memberId, poolsOn);
-  const groups = groupTeamsByOrg(teams, (t) => teamOrg(t, poolsOn), myPools);
+  // Organizations whose Player Pool this player is in.
+  const { data: myPools = [] } = useMyPlayerPools(memberId);
+  const groups = groupTeamsByOrg(teams, teamOrg, myPools);
   const poolOnlyGroups = groups.filter((g) => g.teams.length === 0);
 
   // Teams in the re-up window that this captain still owes an answer

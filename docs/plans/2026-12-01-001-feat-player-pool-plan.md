@@ -1,13 +1,13 @@
 ---
 title: Player Pool - find an organization, join its pool
-status: planned (not started)
+status: built, live with its PR (no staging gate, Ed 2026-12-13)
 created: 2026-12-01
 deadline: live in production before the January 2027 leagues start (Sunday + Tuesday)
 ---
 
 # Player Pool
 
-**Status:** planned 2026-12-01, not started. Branch `feat/org-hopper`.
+**Status:** planned 2026-12-01; built on `feat/org-hopper`. Ed tested it himself on 2026-12-13 and had it turned on in the same pull request, with no staging pause.
 
 ## Why
 
@@ -150,7 +150,7 @@ search. "Show hidden" filter. Hide / un-hide and edit the note on each row.
 - Gate every door with the same `!isProduction` condition: the Home card,
   `/find`, `/pool/*`, the LO settings section, and the pool screen link. Add a
   gated item.
-- Ed checks it on staging, then we un-gate.
+- Ed checks it on staging, then we un-gate. (Done differently: Ed tested it locally and turned it on in the same PR, 2026-12-13.)
 - **Production release before January.** Nothing has shipped since v1.12.0
   (2026-11-01), and production deploys need Jack's approval.
 

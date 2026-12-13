@@ -9,9 +9,7 @@
  *
  * Before anything is typed, the busiest open organizations are listed
  * (TopOrganizations) so there is somewhere to start.
- *
- * GATED: the route and the Home card exist only outside production
- * (docs/list/2026-12-01-gated-player-pool.md).
+
  */
 
 import { useEffect, useState } from 'react';

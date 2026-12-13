@@ -4,8 +4,7 @@
  * organization, each with a label in words. Sort by last played or name,
  * search by name, and "Show hidden" to find past players and bring them back.
  *
- * Reached from the Player Pool card on Organization Settings. GATED with it
- * (docs/list/2026-12-01-gated-player-pool.md).
+ * Reached from the Player Pool card on Organization Settings.
  */
 
 import { useState } from 'react';

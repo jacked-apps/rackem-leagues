@@ -198,15 +198,10 @@ export const router = createBrowserRouter([
       { path: 'register', element: <Register /> },
       { path: 'claim-player', element: <ClaimPlayer /> },
       { path: 'join/:token', element: <TeamJoinPage /> },
-      // Player Pool (GATED until Ed checks staging; docs/list/2026-12-01-gated-player-pool.md).
-      // Public: anyone can search; joining asks for sign-in on the pool page.
-      ...(!isProduction
-        ? [
-            { path: 'find', element: <FindOrganizationPage /> },
-            { path: 'pool/:poolId', element: <PoolPage /> },
-            { path: 'pool/join/:token', element: <PoolPage /> },
-          ]
-        : []),
+      // Player Pool. Public: anyone can search; joining asks for sign-in on the pool page.
+      { path: 'find', element: <FindOrganizationPage /> },
+      { path: 'pool/:poolId', element: <PoolPage /> },
+      { path: 'pool/join/:token', element: <PoolPage /> },
       // Public, read-only bracket share (names only via the get_bracket_share
       // RPC) — the anon boundary is the RPC itself, not the route.
       { path: 'brackets/share/:shareToken', element: <PublicBracketPage /> },
@@ -358,7 +353,7 @@ export const router = createBrowserRouter([
           { path: 'create-league/:orgId', element: withOperator(LeagueWizardV2Page) },
           { path: 'operator-settings/:orgId', element: withOperator(OrganizationSettings) },
           { path: 'operator-settings/:orgId/playoffs', element: withOperator(OrganizationPlayoffSettings) },
-          ...(!isProduction ? [{ path: 'player-pool/:orgId', element: withOperator(PlayerPoolPage) }] : []),
+          { path: 'player-pool/:orgId', element: withOperator(PlayerPoolPage) },
           { path: 'league-rules/:orgId', element: withOperator(LeagueRules) },
           { path: 'league/:leagueId', element: withOperator(LeagueDetail) },
           { path: 'league/:leagueId/finances', element: withOperator(LeagueFinancesPage) },

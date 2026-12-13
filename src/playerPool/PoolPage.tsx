@@ -14,9 +14,7 @@
  *      The picks only go into that message, nothing stores them (Ed,
  *      2026-12-09: specifics belong to the planned "looking for a team" want ads).
  *   5. In the pool: "Message <operators>" (the same chat) and "Remove me from this list".
- *
- * GATED: both routes exist only outside production
- * (docs/list/2026-12-01-gated-player-pool.md).
+
  */
 
 import { useLocation, useParams } from 'react-router-dom';
