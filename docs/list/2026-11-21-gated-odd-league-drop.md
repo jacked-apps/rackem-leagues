@@ -56,6 +56,39 @@ the number of spots changes.
 - The two directions are deliberately not mirror images: a BYE can simply
   become a team, but a team that has played cannot simply become the BYE.
 
+## The eight scenarios (Ed, 2026-12-13)
+
+Every add or drop must leave three things right: 1. team records, 2. the
+schedule (who plays whom, which week), 3. match + lineup records. "Even" =
+even number of real teams (no BYE); "odd" = a BYE makes the spots even.
+
+Before any game is played:
+
+| # | Change | Team records | Schedule | Match + lineup records |
+|---|---|---|---|---|
+| A | Even -1 (8 to 7) | Dropped team: captain + players removed, renamed BYE | No change | Same row is now the BYE; its entered lineups cleared |
+| B | Even +1 (8 to 9) | New team | Rebuild (10 spots, app adds a BYE) | All deleted and made again |
+| C | Odd -1 (7+BYE to 6) | Dropped team and BYE removed | Rebuild (6 spots) | All deleted and made again |
+| D | Odd +1 (7+BYE to 8) | BYE gets name, captain, players, home venue | No change | Same row; its home matches get the new venue + tables |
+
+After at least one game is played:
+
+| # | Change | Team records | Schedule | Match + lineup records |
+|---|---|---|---|---|
+| E | Even -1 (8 to 7) | Dropped team withdrawn (kept); new BYE created | No change | Remaining matches + lineups move to the new BYE; played stay (opponents keep points; dropped team hidden from standings) |
+| F | Even +1 (8 to 9) | New team + new BYE | Remaining weeks re-made for 10 spots: a hybrid re-pairing like G | Remaining matches made again; played untouched. OPEN: to be designed |
+| G | Odd -1 (7+BYE to 6) | Dropped team withdrawn; BYE kept | Remaining weeks re-paired (the hybrid) | Remaining rewritten; played untouched. Built, needs Ed's test |
+| H | Odd +1 (7+BYE to 8) | BYE filled in place: name, captain, players, home venue (same row, like D) | No change | ALL of the BYE's matches, past ones included, reset to unplayed (winner cleared, status scheduled): past ones become makeups the LO settles one by one (makeup, or forfeit). Home matches get the new venue + tables |
+
+H notes: the captain must be set when the BYE is filled, or the nightly
+`sweep_auto_forfeits` (settles a past match when exactly one side has no
+captain) re-settles the reset matches. The opponents lose their bye wins
+until the LO settles each one. Settling needs the forfeit outcomes in
+`docs/list/2026-12-13-lo-forfeit-outcomes.md` (high priority, Next).
+
+To build: A and D (swap instead of rebuild), H (fill in place + reset past
+matches). To design: F. To test: G (and E, B, C).
+
 Already true today: `drop_team_mid_season` (8 → 7 after play) moves the
 remaining matches + lineups to a BYE and withdraws the team, and standings
 (`src/api/queries/standings.ts`) hide bye / withdrawn teams while counting

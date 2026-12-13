@@ -10,6 +10,7 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 
 ## Next
 
+- [Let the league operator settle any match by forfeit - one team, both teams, or no winner](docs/list/2026-12-13-lo-forfeit-outcomes.md)
 - [Rename the dates page from "Manage Schedule" to "Schedule"](docs/list/2026-06-13-rename-manage-schedule.md)
 - [Two screens still spot a bye by an empty team slot instead of its status](docs/list/2026-06-09-bye-detection-two-places.md)
 - [Check on staging that schedule week numbers run 1 to N with no duplicates](docs/list/2026-06-30-staging-week-numbers-check.md)
