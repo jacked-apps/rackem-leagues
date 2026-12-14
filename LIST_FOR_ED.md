@@ -8,13 +8,12 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 ## Now
 
 
+
 ## Next
 
 - [Let the league operator settle any match by forfeit - one team, both teams, or no winner](docs/list/2026-12-13-lo-forfeit-outcomes.md)
-- [Rename the dates page from "Manage Schedule" to "Schedule"](docs/list/2026-06-13-rename-manage-schedule.md)
-- [Two screens still spot a bye by an empty team slot instead of its status](docs/list/2026-06-09-bye-detection-two-places.md)
 - [Check on staging that schedule week numbers run 1 to N with no duplicates](docs/list/2026-06-30-staging-week-numbers-check.md)
-- [Set up a verified sending address so email invites work (all environments)](docs/list/2026-04-21-staging-email.md)
+- [Send app email through MXroute - production sign-in codes first, then email invites](docs/list/2026-04-21-staging-email.md)
 
 ## Later
 
@@ -40,6 +39,9 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Flag a match result that doesn't add up, without ever blocking the match](docs/list/2026-11-18-flag-results-that-dont-add-up.md)
 - [Before a league with a new setup goes live, give that setup's scoring code the full test pass](docs/list/2026-11-19-guard-new-setup-before-it-goes-live.md)
 - [Any save to a table refreshes every screen built from that table (no more old data after a change)](docs/list/2026-11-21-refresh-cache-by-table.md)
+- [Halve card padding on phones across the whole app, so lists show more per screen](docs/list/2026-12-08-mobile-card-padding.md)
+- [Mark where each search result matched on every search in the app, not just Find a League](docs/list/2026-12-08-search-highlight-everywhere.md)
+- [Want ads - players looking for a team, and teams looking for a player](docs/list/2026-12-09-want-ads.md)
 
 ## Wish list
 
@@ -57,6 +59,8 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Schedule a tournament ahead of time so players can find it nearby and join its hopper early](docs/list/2026-11-16-scheduled-tournaments-finder.md)
 - [Let a venue owner see and manage what's booked at their venue](docs/list/2026-11-16-venue-owner-view.md)
 - [A printable blank scoresheet, for nights the internet is down](docs/list/2026-11-17-printable-scoresheet.md)
+- [Friend list - players, LOs, directors, organizations and venues connect and see where friends play](docs/list/2026-12-01-friend-list.md)
+- [Developer-only customer view - every organization's activity, to spot who to reward](docs/list/2026-12-08-dev-customer-view.md)
 - [Decide what happens when a team drops mid-season and a new team later joins in its place](docs/list/2026-12-13-dropped-team-then-new-team-joins.md)
 
 ## Gated

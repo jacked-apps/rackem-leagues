@@ -20,7 +20,6 @@
  * delete `dropLegacy` and convertTeamToBye's last caller goes with it.
  */
 
-import { supabase } from '@/supabaseClient';
 import { logger } from '@/utils/logger';
 import { toast } from 'sonner';
 import { convertTeamToBye } from '@/api/mutations/teams';
@@ -28,6 +27,7 @@ import { isProduction } from '@/config/environment';
 import { useInvalidateSeasonSchedule } from '@/api/hooks/useInvalidateSeasonSchedule';
 import { dropTeamOddLeague, fetchSeasonByeTeamId } from './dropTeamOddLeague';
 import { dropTeamToByePreseason, fetchSeasonScheduleState, removeTeamAndClearSchedule } from './preSeasonSchedule';
+import { countTeamMatches, countTeamPlayedMatches, deleteTeamWithoutMatches, dropTeamMidSeason } from './teamDropQueries';
 import type { TeamWithQueryDetails } from '@/types/team';
 import type { ConfirmOptions } from '@/hooks/useConfirmDialog';
 
@@ -68,10 +68,7 @@ export function useTeamDrop({ teams, refreshTeams, confirm, onScheduleCleared }:
     }
   };
 
-  const midSeasonRpc = (teamId: string, seasonId: string) => async () => {
-    const { error } = await supabase.rpc('drop_team_mid_season', { p_team_id: teamId, p_season_id: seasonId });
-    if (error) throw new Error(error.message);
-  };
+  const midSeasonRpc = (teamId: string, seasonId: string) => () => dropTeamMidSeason(teamId, seasonId);
 
   /** Staging rules (see file header). */
   const dropGated = async (teamId: string, seasonId: string) => {
@@ -115,13 +112,7 @@ export function useTeamDrop({ teams, refreshTeams, confirm, onScheduleCleared }:
 
   /** Production rules, unchanged until the gate is lifted. */
   const dropLegacy = async (teamId: string, seasonId: string) => {
-    const { count, error } = await supabase
-      .from('matches')
-      .select('id', { count: 'exact', head: true })
-      .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
-      .or('winner_team_id.not.is.null,status.in.(in_progress,awaiting_verification,completed,forfeited)');
-    if (error) throw new Error(error.message);
-    if ((count ?? 0) > 0) {
+    if ((await countTeamPlayedMatches(teamId)) > 0) {
       await run(
         destructive('Drop this team mid-season?', MID_SEASON_DROP +
           'A BYE replaces it for all its REMAINING matches, so its upcoming opponents get bye weeks. This cannot be undone.',
@@ -140,22 +131,13 @@ export function useTeamDrop({ teams, refreshTeams, confirm, onScheduleCleared }:
 
   const handleDeleteTeam = async (teamId: string) => {
     try {
-      const { count, error } = await supabase
-        .from('matches')
-        .select('id', { count: 'exact', head: true })
-        .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`);
-      if (error) throw new Error(error.message);
-
       // No schedule for this team → a genuine delete.
-      if ((count ?? 0) === 0) {
+      if ((await countTeamMatches(teamId)) === 0) {
         await run(
           destructive('Delete Team?',
             'This team has no matches yet. Deleting it will permanently remove the team and its roster. This cannot be undone.',
             'Delete Team'),
-          async () => {
-            const { error: deleteError } = await supabase.from('teams').delete().eq('id', teamId);
-            if (deleteError) throw new Error(deleteError.message);
-          },
+          () => deleteTeamWithoutMatches(teamId),
           'Team deleted.');
         return;
       }

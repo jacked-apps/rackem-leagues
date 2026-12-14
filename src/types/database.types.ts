@@ -34,6 +34,124 @@ export type Database = {
   }
   public: {
     Tables: {
+      player_pool_members: {
+        Row: {
+          created_at: string
+          hello_conversation_id: string | null
+          hello_sent_at: string | null
+          hidden: boolean
+          hidden_at: string | null
+          id: string
+          member_id: string
+          opted_out: boolean
+          owner_note: string | null
+          pool_id: string
+          requested_at: string | null
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          hello_conversation_id?: string | null
+          hello_sent_at?: string | null
+          hidden?: boolean
+          hidden_at?: string | null
+          id?: string
+          member_id: string
+          opted_out?: boolean
+          owner_note?: string | null
+          pool_id: string
+          requested_at?: string | null
+          source: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          hello_conversation_id?: string | null
+          hello_sent_at?: string | null
+          hidden?: boolean
+          hidden_at?: string | null
+          id?: string
+          member_id?: string
+          opted_out?: boolean
+          owner_note?: string | null
+          pool_id?: string
+          requested_at?: string | null
+          source?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_pool_members_hello_conversation_id_fkey"
+            columns: ["hello_conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_pool_members_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_pool_members_pool_id_fkey"
+            columns: ["pool_id"]
+            isOneToOne: false
+            referencedRelation: "player_pools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_pools: {
+        Row: {
+          created_at: string
+          id: string
+          is_open: boolean
+          join_token: string
+          owner_member_id: string | null
+          owner_organization_id: string | null
+          pool_type: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_open?: boolean
+          join_token?: string
+          owner_member_id?: string | null
+          owner_organization_id?: string | null
+          pool_type: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_open?: boolean
+          join_token?: string
+          owner_member_id?: string | null
+          owner_organization_id?: string | null
+          pool_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_pools_owner_member_id_fkey"
+            columns: ["owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_pools_owner_organization_id_fkey"
+            columns: ["owner_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_logs: {
         Row: {
           context: Json | null
@@ -4855,6 +4973,70 @@ export type Database = {
       }
       request_room_race_rematch: {
         Args: { p_room_id: string }
+        Returns: Json
+      }
+      get_organization_player_pool: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
+      get_player_pool: {
+        Args: { p_pool_id: string }
+        Returns: Json
+      }
+      get_player_pool_public: {
+        Args: { p_pool_id?: string; p_token?: string }
+        Returns: Json
+      }
+      join_player_pool: {
+        Args: { p_pool_id: string; p_token: string | null }
+        Returns: Json
+      }
+      send_player_pool_hello: {
+        Args: {
+          p_games?: string[]
+          p_league_ids?: string[]
+          p_looking_for?: string | null
+          p_nights?: string[]
+          p_note?: string | null
+          p_pool_id: string
+        }
+        Returns: Json
+      }
+      leave_player_pool: {
+        Args: { p_pool_id: string }
+        Returns: Json
+      }
+      top_player_pools: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          city: string
+          league_count: number
+          owner_name: string
+          pool_id: string
+          state: string
+        }[]
+      }
+      search_player_pools: {
+        Args: { p_query: string }
+        Returns: {
+          city: string
+          matched_on: string
+          owner_name: string
+          pool_id: string
+          state: string
+        }[]
+      }
+      set_player_pool_open: {
+        Args: { p_is_open: boolean; p_pool_id: string }
+        Returns: Json
+      }
+      set_pool_member: {
+        Args: {
+          p_hidden?: boolean
+          p_member_id: string
+          p_owner_note?: string
+          p_pool_id: string
+        }
         Returns: Json
       }
       request_team_join: {

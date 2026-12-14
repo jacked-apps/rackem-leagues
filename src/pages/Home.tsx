@@ -166,10 +166,12 @@ export const Home: React.FC = () => {
               Scoreboards were dropped: a signed-out visitor has no league for
               us to show, and members reach both from the menu (Ed, 2026-11-16). */}
           <div className="grid grid-cols-1 gap-4">
-            <FeatureCard
+            {/* Player Pool search. */}
+            <LinkCard
+              to="/find"
               icon={<MapPin className="h-6 w-6" />}
               title="Find a League"
-              description="Coming soon: search for leagues near you to join."
+              description="Search by organization, operator, venue, city or zip, and join its Player Pool."
             />
 
             <FeatureCard

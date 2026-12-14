@@ -62,6 +62,7 @@ export async function getUserTeamInMatch(
  * - Captain details
  * - Full roster with all players
  * - Home venue information
+ * - The league's organization and its Player Pool (My Teams groups by organization)
  *
  * Only returns teams from active or upcoming seasons by default.
  *
@@ -90,7 +91,16 @@ export async function getPlayerTeams(memberId: string) {
             game_type,
             day_of_week,
             division,
-            league_start_date
+            league_start_date,
+            organization:organizations(
+              id,
+              organization_name,
+              player_pools(
+                id,
+                pool_type,
+                is_open
+              )
+            )
           )
         ),
         captain:members!captain_id(
