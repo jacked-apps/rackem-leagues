@@ -10,6 +10,8 @@
  *   - in each remaining week, fit the new team in once, give one team the bye,
  *     and keep everyone else playing once; its home matches at its venue;
  *   - refuse a team already on the schedule, changing nothing.
+ * Also fetchSeasonTeamNames (the editor's name checks): every team in the
+ * season incl. withdrawn, never the BYE, never another season's team.
  *
  * supabase-js rpc (a POST) → jsdom pragma.
  * Run: `pnpm test:run src/__tests__/database/lateJoin`
@@ -20,6 +22,7 @@ import type { Pool } from 'pg';
 import { getPostgresPool, closePostgresPool } from '@/test/dbTestUtils';
 import { applyLateJoin } from '@/operator/team-management/lateJoin';
 import { fetchSeasonStandings } from '@/api/queries/standings';
+import { fetchSeasonTeamNames } from '@/operator/team-management/seasonTeamNames';
 
 describe('applyLateJoin (team joins an even league mid-season)', () => {
   let pool: Pool;
@@ -129,5 +132,15 @@ describe('applyLateJoin (team joins an even league mid-season)', () => {
     const before = await count();
     await expect(applyLateJoin(f.n, f.seasonId)).rejects.toThrow(/already on the schedule/);
     expect(await count()).toBe(before);
+  });
+
+  it("the editor's name list has every team incl. withdrawn, but not the BYE or other seasons", async () => {
+    const f = await fixture();
+    await applyLateJoin(f.n, f.seasonId); // adds the BYE
+    await pool.query(`UPDATE teams SET status = 'withdrawn' WHERE id = $1`, [f.real[0]]);
+    const other = await fixture(); // a second org/season with the same names
+    const names = await fetchSeasonTeamNames(f.seasonId);
+    expect(names.map((t) => t.name).sort()).toEqual(['A', 'B', 'C', 'D', 'Newcomers']);
+    expect(names.map((t) => t.id)).not.toContain(other.n);
   });
 });

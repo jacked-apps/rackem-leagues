@@ -9,6 +9,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { createElement, type ReactNode } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+// The season-wide name lookup needs a query client; not under test here.
+vi.mock('./seasonTeamNames', () => ({ useSeasonTeamNames: () => ({ data: [], refetch: vi.fn() }) }));
+
 import { useTeamActions } from './useTeamActions';
 
 const team = (id: string) => ({ id, team_name: `Team ${id}` } as any);
@@ -62,3 +65,4 @@ describe('useTeamActions', () => {
     expect(result.current.expandedTeams.has('t1')).toBe(false);
   });
 });
+

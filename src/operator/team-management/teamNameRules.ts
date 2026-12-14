@@ -35,3 +35,36 @@ export function initialTeamName(existingName: string | undefined, defaultName: s
 export function reservedNameError(name: string): string | null {
   return isByeName(name) ? 'Pick a team name. "BYE" is reserved for bye weeks.' : null;
 }
+
+/**
+ * The first "Team N" no team in the season uses (any case), withdrawn teams
+ * included: a withdrawn "Team 5" still shows in old match history, so a new
+ * team must not reuse that name (Ed 2026-12-14).
+ *
+ * @param takenNames - Every team name in the season
+ * @example nextDefaultTeamName(['Team 1', 'team 2']) // 'Team 3'
+ */
+export function nextDefaultTeamName(takenNames: string[]): string {
+  const taken = new Set(takenNames.map((n) => n.trim().toUpperCase()));
+  let n = 1;
+  while (taken.has(`TEAM ${n}`)) n++;
+  return `Team ${n}`;
+}
+
+/**
+ * Error when another team in the season already has this name (any case,
+ * spaces around ignored), or null.
+ *
+ * @param name - The name typed in the editor
+ * @param seasonTeams - Every team in the season (id + name)
+ * @param selfId - The team being edited (its own name is fine)
+ */
+export function duplicateNameError(
+  name: string,
+  seasonTeams: { id: string; name: string }[],
+  selfId?: string,
+): string | null {
+  const wanted = name.trim().toUpperCase();
+  const clash = seasonTeams.some((t) => t.id !== selfId && t.name.trim().toUpperCase() === wanted);
+  return clash ? 'Another team this season already has that name. Pick a different one.' : null;
+}

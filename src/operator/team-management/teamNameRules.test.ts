@@ -23,3 +23,20 @@ describe('team name rules', () => {
     expect(reservedNameError('Team 8')).toBeNull();
   });
 });
+
+describe('season-wide name checks (Ed 2026-12-14)', () => {
+  it('the suggested name skips names used by any team, withdrawn included, any case', async () => {
+    const { nextDefaultTeamName } = await import('./teamNameRules');
+    // Teams 1-4 listed; "team 5" is withdrawn but still in the season.
+    expect(nextDefaultTeamName(['Team 1', 'Team 2', 'Team 3', 'Team 4', 'team 5'])).toBe('Team 6');
+    expect(nextDefaultTeamName([])).toBe('Team 1');
+  });
+
+  it("a name another team uses is refused; a team keeping its own name is fine", async () => {
+    const { duplicateNameError } = await import('./teamNameRules');
+    const season = [{ id: 't5', name: 'Team 5' }, { id: 't1', name: 'Sharks' }];
+    expect(duplicateNameError(' team 5 ', season)).toMatch(/already has that name/);
+    expect(duplicateNameError('Sharks', season, 't1')).toBeNull(); // editing Sharks itself
+    expect(duplicateNameError('Team 6', season)).toBeNull();
+  });
+});

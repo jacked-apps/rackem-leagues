@@ -27,7 +27,7 @@ import type { PartialMember } from '@/types/member';
 import { isPlaceholderMember, getPlayerDisplayName } from '@/types/member';
 import type { Venue, LeagueVenue } from '@/types/venue';
 import { logger } from '@/utils/logger';
-import { initialTeamName, reservedNameError } from './team-management/teamNameRules';
+import { duplicateNameError, initialTeamName, reservedNameError } from './team-management/teamNameRules';
 
 interface TeamEditorModalProps {
   /** League ID for the team */
@@ -68,6 +68,8 @@ interface TeamEditorModalProps {
     /** Current status — when 'bye', saving with a captain fills it (→ 'active'). */
     status?: import('@/types/team').TeamStatus;
   } | null;
+  /** Every team in the season (id + name, withdrawn included): a name already used is refused. */
+  takenTeamNames?: { id: string; name: string }[];
   /** Called when team is successfully created/updated (with the new team's id on create). */
   onSuccess: (createdTeamId?: string) => void;
   /**
@@ -102,6 +104,7 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
   allTeams,
   existingTeam,
   onSuccess,
+  takenTeamNames = [],
   onBeforeByeFill,
   onCancel,
   variant = 'operator',
@@ -304,6 +307,8 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
     if (!teamName.trim()) return 'Team name is required';
     const reserved = reservedNameError(teamName);
     if (reserved) return reserved;
+    const duplicate = duplicateNameError(teamName, takenTeamNames, existingTeam?.id);
+    if (duplicate) return duplicate;
 
     // Check for profanity if operator has filter enabled
     if (operatorProfanityFilterEnabled && containsProfanity(teamName)) {

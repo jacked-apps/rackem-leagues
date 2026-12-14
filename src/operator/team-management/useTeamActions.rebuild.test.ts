@@ -11,6 +11,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
 const scheduleState = vi.fn();
+vi.mock('./seasonTeamNames', () => ({ useSeasonTeamNames: () => ({ data: [], refetch: vi.fn() }) }));
 vi.mock('./preSeasonSchedule', () => ({
   fetchSeasonScheduleState: (...a: unknown[]) => scheduleState(...a),
   removeTeamAndClearSchedule: vi.fn(),

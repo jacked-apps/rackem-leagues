@@ -190,6 +190,7 @@ export function TeamManagementContent({ leagueId, renderFooter }: TeamManagement
             }
             onSuccess={teamLogic.handleTeamCreateSuccess}
             onBeforeByeFill={teamLogic.beforeByeFill}
+            takenTeamNames={teamLogic.seasonTeamNames}
             onCancel={teamLogic.closeTeamEditor}
           />
         )}

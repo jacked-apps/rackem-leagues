@@ -31,6 +31,8 @@ import { useTeamDrop } from './useTeamDrop';
 import { useByeMakeupChoice } from './useByeMakeupChoice';
 import { applyLateJoin } from './lateJoin';
 import { fetchSeasonByeTeamId } from './dropTeamOddLeague';
+import { useSeasonTeamNames } from './seasonTeamNames';
+import { nextDefaultTeamName } from './teamNameRules';
 import { useInvalidateSeasonSchedule } from '@/api/hooks/useInvalidateSeasonSchedule';
 import type { TeamWithQueryDetails } from '@/types/team';
 import type { ConfirmOptions } from '@/hooks/useConfirmDialog';
@@ -53,6 +55,8 @@ export function useTeamActions(
   const [expandedTeams, setExpandedTeams] = useState<Set<string>>(new Set());
   const { handleDeleteTeam } = useTeamDrop({ teams, refreshTeams, confirm, onScheduleCleared });
   const scheduleChanged = useInvalidateSeasonSchedule();
+  // Every name used this season, withdrawn teams included (name checks).
+  const { data: seasonTeamNames = [], refetch: refetchTeamNames } = useSeasonTeamNames(seasonId);
   // Past bye weeks the operator ticked as makeups, chosen just before a fill is saved.
   const { ask: askByeMakeups, checklist: byeMakeupChecklist } = useByeMakeupChoice();
   const makeupIds = useRef<string[]>([]);
@@ -71,11 +75,13 @@ export function useTeamActions(
   };
 
   const openAddTeam = () => {
+    void refetchTeamNames();
     setEditingTeam(null);
     setShowTeamEditor(true);
   };
 
   const openEditTeam = (team: TeamWithQueryDetails) => {
+    void refetchTeamNames();
     setEditingTeam(team);
     setShowTeamEditor(true);
   };
@@ -158,16 +164,12 @@ export function useTeamActions(
   };
 
   /**
-   * The first "Team N" not already used. Counting teams instead (count + 1)
-   * collided after a drop: 6 teams left as 1-4, 6, 7 made the new one a second
-   * "Team 7".
+   * The first "Team N" no team this season uses, withdrawn teams included
+   * (they still show in old match history). Counting teams instead (count + 1)
+   * collided after a drop.
    */
-  const generateDefaultTeamName = (): string => {
-    const taken = new Set(teams.map((t) => t.team_name));
-    let n = 1;
-    while (taken.has(`Team ${n}`)) n++;
-    return `Team ${n}`;
-  };
+  const generateDefaultTeamName = (): string =>
+    nextDefaultTeamName([...teams.map((t) => t.team_name), ...seasonTeamNames.map((t) => t.name)]);
 
   return {
     showTeamEditor,
@@ -184,5 +186,7 @@ export function useTeamActions(
     handleDeleteTeam,
     toggleTeamExpansion,
     generateDefaultTeamName,
+    /** Every team (id + name) this season, for the editor's duplicate-name check. */
+    seasonTeamNames,
   };
 }
