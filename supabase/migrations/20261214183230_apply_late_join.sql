@@ -1,6 +1,6 @@
 -- ============================================================================
 -- apply_late_join: a team joins an EVEN league after play has started
--- (scenario F, Ed 2026-12-13; docs/list/2026-11-21-gated-odd-league-drop.md)
+-- (scenario F, Ed 2026-12-13; docs/guides/team-add-drop-rules.md)
 -- ============================================================================
 --
 -- The new team makes the count odd, so a BYE is created (two new spots). The

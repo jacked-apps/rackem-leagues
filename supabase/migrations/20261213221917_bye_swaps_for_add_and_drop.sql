@@ -5,7 +5,7 @@
 -- A schedule has an even number of spots: the real teams, plus a BYE when the
 -- count is odd. When an add or a drop leaves the number of spots the same,
 -- the schedule (who plays whom, which week) does not change; the team just
--- swaps places with the BYE. Scenarios (docs/list/2026-11-21-gated-odd-league-drop.md):
+-- swaps places with the BYE. Scenarios (docs/guides/team-add-drop-rules.md):
 --
 --   A. Drop from an even league before any game is played (8 -> 7):
 --      drop_team_to_bye_preseason. The team row itself becomes the BYE:

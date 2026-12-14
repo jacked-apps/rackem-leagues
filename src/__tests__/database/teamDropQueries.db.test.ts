@@ -4,8 +4,6 @@
  * Manage Teams' trash-can action):
  *   - countTeamMatches counts the team's matches, home or away, and not
  *     other teams' matches;
- *   - countTeamPlayedMatches counts only played/settled ones (a winner, or a
- *     status past scheduled), not upcoming ones;
  *   - deleteTeamWithoutMatches removes the team row;
  *   - dropTeamMidSeason withdraws the team and hands its upcoming match to a
  *     new BYE, leaving its played match alone.
@@ -19,7 +17,6 @@ import type { Pool } from 'pg';
 import { getPostgresPool, closePostgresPool } from '@/test/dbTestUtils';
 import {
   countTeamMatches,
-  countTeamPlayedMatches,
   deleteTeamWithoutMatches,
   dropTeamMidSeason,
 } from '@/operator/team-management/teamDropQueries';
@@ -82,12 +79,6 @@ describe('teamDropQueries', () => {
     const f = await fixture();
     expect(await countTeamMatches(f.t)).toBe(2);
     expect(await countTeamMatches(f.lonely)).toBe(0);
-  });
-
-  it('counts only played or settled matches', async () => {
-    const f = await fixture();
-    expect(await countTeamPlayedMatches(f.t)).toBe(1); // not the upcoming one
-    expect(await countTeamPlayedMatches(f.b)).toBe(0);
   });
 
   it('deletes a team that has no matches', async () => {

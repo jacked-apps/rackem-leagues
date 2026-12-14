@@ -33,8 +33,6 @@ vi.mock('./preSeasonSchedule', () => ({
   removeTeamAndClearSchedule: (...a: unknown[]) => removeAndClear(...a),
   dropTeamToByePreseason: (...a: unknown[]) => dropToBye(...a),
 }));
-const toBye = vi.fn();
-vi.mock('@/api/mutations/teams', () => ({ convertTeamToBye: (...a: unknown[]) => toBye(...a) }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 const scheduleChanged = vi.fn().mockResolvedValue(undefined);
 vi.mock('@/api/hooks/useInvalidateSeasonSchedule', () => ({ useInvalidateSeasonSchedule: () => scheduleChanged }));
@@ -76,7 +74,6 @@ describe('useTeamDrop: removing a scheduled team', () => {
     expect(scheduleChanged).toHaveBeenCalledWith('s1'); // no stale schedule on other pages
     expect(oddDrop).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
-    expect(toBye).not.toHaveBeenCalled();
   });
 
   it('games played, season has a BYE → odd-league re-pair', async () => {

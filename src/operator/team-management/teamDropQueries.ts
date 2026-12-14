@@ -6,9 +6,6 @@
 
 import { supabase } from '@/supabaseClient';
 
-/** Statuses that mean a match has begun or finished. */
-const PLAYED_STATUSES = '(in_progress,awaiting_verification,completed,forfeited)';
-
 /**
  * How many matches the team is on (any status).
  *
@@ -19,21 +16,6 @@ export async function countTeamMatches(teamId: string): Promise<number> {
     .from('matches')
     .select('id', { count: 'exact', head: true })
     .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`);
-  if (error) throw new Error(error.message);
-  return count ?? 0;
-}
-
-/**
- * How many of the team's matches are played, under way or settled.
- *
- * @param teamId - Team to count for
- */
-export async function countTeamPlayedMatches(teamId: string): Promise<number> {
-  const { count, error } = await supabase
-    .from('matches')
-    .select('id', { count: 'exact', head: true })
-    .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
-    .or(`winner_team_id.not.is.null,status.in.${PLAYED_STATUSES}`);
   if (error) throw new Error(error.message);
   return count ?? 0;
 }

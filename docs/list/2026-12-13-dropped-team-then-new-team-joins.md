@@ -8,7 +8,7 @@ checked: 2026-12-13
 Ed (2026-12-13): a very small edge case, not handled specially for now.
 
 The case: an 8-team league plays a few weeks, then a team drops (scenario E
-in `docs/list/2026-11-21-gated-odd-league-drop.md`): the dropped team is
+in `docs/guides/team-add-drop-rules.md`): the dropped team is
 kept as withdrawn and a NEW BYE takes its remaining matches. Later a new team
 joins and fills that BYE (scenario H).
 

@@ -1,6 +1,6 @@
 /**
  * @fileoverview DB integration test for the BYE swaps (Ed 2026-12-13,
- * docs/list/2026-11-21-gated-odd-league-drop.md):
+ * docs/guides/team-add-drop-rules.md):
  *
  *   drop_team_to_bye_preseason (scenario A): before any game, dropping a team
  *     from an even league turns that team row into the BYE. Its name, captain,

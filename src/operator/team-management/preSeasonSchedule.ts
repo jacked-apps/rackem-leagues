@@ -1,7 +1,7 @@
 /**
  * @fileoverview Season schedule state + the pre-season "start over" actions.
  *
- * Ed's rules (2026-12-13; docs/list/2026-11-21-gated-odd-league-drop.md): a
+ * Ed's rules (2026-12-13; docs/guides/team-add-drop-rules.md): a
  * schedule has an even number of spots (real teams + a BYE when odd). When an
  * add or drop keeps the number of spots, the team swaps with the BYE and the
  * schedule stays (drop from an even league: dropTeamToByePreseason; fill the

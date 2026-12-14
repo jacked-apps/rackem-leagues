@@ -13,21 +13,14 @@
  *   (dropTeamOddLeague). Team withdrawn, history kept.
  * - Games played, no BYE (even count) → drop_team_mid_season (a new BYE takes
  *   the team's remaining matches). Team withdrawn, history kept.
- *
- * GATED (docs/list/2026-11-21-gated-odd-league-drop.md): production keeps the
- * old behavior (pre-season: the team becomes the BYE via convertTeamToBye;
- * mid-season: drop_team_mid_season, which refuses an odd league). On un-gate,
- * delete `dropLegacy` and convertTeamToBye's last caller goes with it.
  */
 
 import { logger } from '@/utils/logger';
 import { toast } from 'sonner';
-import { convertTeamToBye } from '@/api/mutations/teams';
-import { isProduction } from '@/config/environment';
 import { useInvalidateSeasonSchedule } from '@/api/hooks/useInvalidateSeasonSchedule';
 import { dropTeamOddLeague, fetchSeasonByeTeamId } from './dropTeamOddLeague';
 import { dropTeamToByePreseason, fetchSeasonScheduleState, removeTeamAndClearSchedule } from './preSeasonSchedule';
-import { countTeamMatches, countTeamPlayedMatches, deleteTeamWithoutMatches, dropTeamMidSeason } from './teamDropQueries';
+import { countTeamMatches, deleteTeamWithoutMatches, dropTeamMidSeason } from './teamDropQueries';
 import type { TeamWithQueryDetails } from '@/types/team';
 import type { ConfirmOptions } from '@/hooks/useConfirmDialog';
 
@@ -70,8 +63,8 @@ export function useTeamDrop({ teams, refreshTeams, confirm, onScheduleCleared }:
 
   const midSeasonRpc = (teamId: string, seasonId: string) => () => dropTeamMidSeason(teamId, seasonId);
 
-  /** Staging rules (see file header). */
-  const dropGated = async (teamId: string, seasonId: string) => {
+  /** The drop rules (see file header). */
+  const dropTeam = async (teamId: string, seasonId: string) => {
     const state = await fetchSeasonScheduleState(seasonId);
     const byeTeamId = await fetchSeasonByeTeamId(seasonId);
     if (!state.started && !byeTeamId) {
@@ -110,25 +103,6 @@ export function useTeamDrop({ teams, refreshTeams, confirm, onScheduleCleared }:
       'Team dropped. Its remaining matches are now BYE weeks.', seasonId);
   };
 
-  /** Production rules, unchanged until the gate is lifted. */
-  const dropLegacy = async (teamId: string, seasonId: string) => {
-    if ((await countTeamPlayedMatches(teamId)) > 0) {
-      await run(
-        destructive('Drop this team mid-season?', MID_SEASON_DROP +
-          'A BYE replaces it for all its REMAINING matches, so its upcoming opponents get bye weeks. This cannot be undone.',
-          'Drop Team'),
-        midSeasonRpc(teamId, seasonId),
-        'Team dropped. Its remaining matches are now BYE weeks.', seasonId);
-      return;
-    }
-    await run(
-      destructive('Drop this team?',
-        'This team becomes the BYE: its name and roster are cleared, its players are freed, and every team scheduled against it gets a bye week that week. The schedule is NOT regenerated. This cannot be undone.',
-        'Drop to BYE'),
-      () => convertTeamToBye({ teamId, seasonId }),
-      'Team dropped. Its schedule slot is now a BYE.', seasonId);
-  };
-
   const handleDeleteTeam = async (teamId: string) => {
     try {
       // No schedule for this team → a genuine delete.
@@ -147,7 +121,7 @@ export function useTeamDrop({ teams, refreshTeams, confirm, onScheduleCleared }:
         toast.error('Could not determine the season for this team.');
         return;
       }
-      await (isProduction ? dropLegacy : dropGated)(teamId, seasonId);
+      await dropTeam(teamId, seasonId);
     } catch (err) {
       logger.error('Error checking team schedule', { error: err instanceof Error ? err.message : String(err) });
       toast.error("Could not check the team's schedule. Please try again.");

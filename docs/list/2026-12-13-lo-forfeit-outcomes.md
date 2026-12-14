@@ -18,7 +18,7 @@ Manual scoring covers part of this today; this adds the default forfeit
 outcomes to it.
 
 Why now: when a BYE is filled mid-season (the drop-team work,
-`docs/list/2026-11-21-gated-odd-league-drop.md`, scenario H), every past
+`docs/guides/team-add-drop-rules.md`, scenario H), every past
 BYE match is reset to unplayed and the operator settles each one: let the
 teams make it up, or forfeit it. That is only workable once these outcomes
 exist.

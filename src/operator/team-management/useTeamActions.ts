@@ -7,7 +7,7 @@
  * `confirm` is passed in (the container owns `useConfirmDialog` so it can render
  * the dialog) — the hook calls it for the delete confirmation.
  *
- * Ed's rules (2026-12-13; docs/list/2026-11-21-gated-odd-league-drop.md):
+ * Ed's rules (2026-12-13; docs/guides/team-add-drop-rules.md):
  * - Filling the BYE ("Fill" on its card: the editor turns the BYE row into a
  *   real team) keeps the schedule. Before the save, the operator ticks which
  *   past bye weeks become makeups (ByeMakeupChecklist, Ed 2026-12-14); after
@@ -18,13 +18,11 @@
  *   and the operator builds a new one (scenario B). After play (scenario F),
  *   applyLateJoin adds a BYE, records the played weeks as no win/no loss for
  *   the new team, and splits one match per remaining week to fit it in.
- * GATED with the odd-league drop: production keeps the old behavior.
  */
 
 import { useRef, useState } from 'react';
 import { logger } from '@/utils/logger';
 import { toast } from 'sonner';
-import { isProduction } from '@/config/environment';
 import { clearSchedule } from '@/utils/scheduleGenerator';
 import { fetchSeasonScheduleState, finishByeFill } from './preSeasonSchedule';
 import { useTeamDrop } from './useTeamDrop';
@@ -149,7 +147,7 @@ export function useTeamActions(
     setShowTeamEditor(false);
     setEditingTeam(null);
     await refreshTeams();
-    if (isProduction || !seasonId) return;
+    if (!seasonId) return;
     if (filledByeId) await finishFill(filledByeId, seasonId);
     else if (wasAdd) await rebuildAfterAdd(seasonId, newTeamId ?? null);
   };
@@ -179,8 +177,8 @@ export function useTeamActions(
     openEditTeam,
     closeTeamEditor,
     handleTeamCreateSuccess,
-    /** Passed to the team editor; undefined in production (gated). */
-    beforeByeFill: isProduction ? undefined : beforeByeFill,
+    /** Passed to the team editor: asks which past bye weeks become makeups. */
+    beforeByeFill,
     /** Render in the page: the past-bye-weeks checklist when open. */
     byeMakeupChecklist,
     handleDeleteTeam,

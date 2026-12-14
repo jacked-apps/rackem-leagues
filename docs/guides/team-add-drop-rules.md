@@ -1,24 +1,10 @@
----
-summary: Drop a team from a league that already has a BYE (re-pairs the remaining weeks)
-kind: task
-added: 2026-11-21
-checked: 2026-12-14
----
+# Adding and dropping teams: the rules
 
-Two rules from Ed (2026-11-21), shipped together behind one gate:
+How Manage Teams changes the team list, the schedule and the match/lineup
+records when a team is added or dropped. Ed set these rules (2026-12-13/14),
+tested every case locally, and they shipped live in PR #335.
 
-- **Before any game is played**, adding or removing a team throws the schedule
-  away (BYE included) and sends the operator to build a fresh one, so every
-  season starts with a "perfect" schedule.
-- **Once games are played**, dropping a team from a league that has a BYE
-  re-pairs the remaining weeks: the dropped team's opponent and the bye-week
-  team play each other (Ed's hybrid pulls in one more match when that would
-  pile up repeats). The team is withdrawn, never deleted. An even league keeps
-  `drop_team_mid_season`.
-
-Not gated (a plain fix): clearing a schedule now also removes its BYE.
-
-## Ed's rules, 2026-12-13 (replace the "always rebuild before play" rule above)
+## Ed's rules (2026-12-13)
 
 The schedule has an EVEN number of spots: the real teams, plus a BYE when
 the count is odd. Whether the schedule must change depends only on whether
@@ -30,13 +16,12 @@ the number of spots changes.
     Who plays whom, and which week, stays exactly as it was; the only
     difference is the dropped team's name is now the BYE.
   - Add to an odd league (7 + BYE → 8): the BYE becomes the new real team
-    and plays in the BYE's place. (Mid-season version: the next scenario,
-    still to be talked through.)
+    and plays in the BYE's place. (Mid-season: scenario H below.)
 - **Spots change: the schedule has to change.**
   - 7 + BYE, drop one → 6 spots. Before play: rebuild. After play: re-pair
-    the remaining weeks (the hybrid above).
+    the remaining weeks (scenario G below).
   - 6 → 7 needs an 8-spot schedule; 8 → 9 needs a 10-spot schedule. Before
-    play: rebuild. After play: still to be talked through.
+    play: rebuild. After play: scenario F below.
 - **Standings, mid-season drop:** the points the dropped team's opponents
   earned against it still count. The dropped team's name is hidden from the
   standings, like the BYE (which is always hidden).
@@ -125,38 +110,3 @@ nightly bye sweep settles them and the app treats the season as started.
 Re-run `database/dev_seed_odd_league.sql` (starts a week out) before
 testing "before play".
 
-## Gate
-
-`isProduction` in `src/operator/team-management/useTeamDrop.ts` (`dropLegacy`
-in production, `dropGated` elsewhere) and `!isProduction` on the rebuild after
-an add in `handleTeamCreateSuccess` (`useTeamActions.ts`). Production keeps
-the old behavior: pre-season the team becomes the BYE, mid-season
-`drop_team_mid_season` (which refuses an odd league), and adding a team keeps
-the schedule. On un-gate, delete `dropLegacy` (and `convertTeamToBye` if nothing
-else uses it).
-
-## Entry points
-
-- the trash can on a team card on Manage Teams, via `handleDeleteTeam` in `src/operator/team-management/useTeamDrop.ts`
-- the Add Team save on Manage Teams, via `handleTeamCreateSuccess` in `src/operator/team-management/useTeamActions.ts`
-- the Fill (edit) save on the BYE's card, same handler (`finishFill`)
-
-## Verify on staging
-
-Use the 7-team dev league (`database/dev_seed_odd_league.sql`) or any odd league.
-Before any week is played:
-- (C) odd league, remove a team → you land on schedule setup; the new
-  schedule has no BYE at 6 teams.
-- (D) odd league, Fill the BYE (name, captain, venue) → schedule unchanged; the
-  new team's home matches show its venue and tables.
-- (A) even league (no BYE), remove a team → it becomes the BYE in place; the
-  schedule is unchanged; its opponents now show a bye that week.
-- (B) even league, Add Team → schedule cleared, rebuild → exactly one BYE.
-After a few weeks (H): Fill the BYE → before it saves, a list of the past bye
-weeks, each with "Allow makeup" (all unticked). Ticked weeks reopen as makeups
-(that opponent loses the bye win until it's played or scored); unticked weeks
-stand (opponent keeps the win, the new team carries the loss). Upcoming weeks
-unchanged, with the new team's venue on its home matches. Back = nothing saved. Then play a few weeks and drop a team: played weeks unchanged;
-each remaining week every team plays once and nobody gets a bye from the drop;
-venues and tables follow the new home team; the dropped team is gone from
-standings with its old results kept.
