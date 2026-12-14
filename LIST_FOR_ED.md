@@ -7,6 +7,8 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 
 ## Now
 
+- [Player Pool: players find the LO's organization and join its pool (before the January leagues)](docs/plans/2026-12-01-001-feat-player-pool-plan.md)
+
 
 ## Next
 
@@ -37,6 +39,9 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Match-night chats for both teams that close themselves after the match](docs/list/2026-11-17-match-night-chats.md)
 - [Flag a match result that doesn't add up, without ever blocking the match](docs/list/2026-11-18-flag-results-that-dont-add-up.md)
 - [Before a league with a new setup goes live, give that setup's scoring code the full test pass](docs/list/2026-11-19-guard-new-setup-before-it-goes-live.md)
+- [Halve card padding on phones across the whole app, so lists show more per screen](docs/list/2026-12-08-mobile-card-padding.md)
+- [Mark where each search result matched on every search in the app, not just Find a League](docs/list/2026-12-08-search-highlight-everywhere.md)
+- [Want ads - players looking for a team, and teams looking for a player](docs/list/2026-12-09-want-ads.md)
 
 ## Wish list
 
@@ -54,6 +59,8 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Schedule a tournament ahead of time so players can find it nearby and join its hopper early](docs/list/2026-11-16-scheduled-tournaments-finder.md)
 - [Let a venue owner see and manage what's booked at their venue](docs/list/2026-11-16-venue-owner-view.md)
 - [A printable blank scoresheet, for nights the internet is down](docs/list/2026-11-17-printable-scoresheet.md)
+- [Friend list - players, LOs, directors, organizations and venues connect and see where friends play](docs/list/2026-12-01-friend-list.md)
+- [Developer-only customer view - every organization's activity, to spot who to reward](docs/list/2026-12-08-dev-customer-view.md)
 
 ## Gated
 

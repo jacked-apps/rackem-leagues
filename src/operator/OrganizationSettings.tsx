@@ -18,6 +18,7 @@ import { PaymentMethodCard } from '@/operator/components/PaymentMethodCard';
 import { OrganizationPreferencesCard } from '@/operator/components/OrganizationPreferencesCard';
 import { BlackoutDatesCard } from '@/operator/components/BlackoutDatesCard';
 import { OrgFinanceDefaultsCard } from '@/operator/components/finances/OrgFinanceDefaultsCard';
+import { PlayerPoolSettingsCard } from '@/playerPool/PlayerPoolSettingsCard';
 
 /**
  * Organization Settings Component
@@ -105,6 +106,12 @@ export const OrganizationSettings: React.FC = () => {
           <OrganizationPreferencesCard
             organizationId={organization.id}
             onUpdate={() => refetchOrganization()}
+          />
+
+          {/* Player Pool: open/closed + share link. */}
+          <PlayerPoolSettingsCard
+            organizationId={organization.id}
+            organizationName={organization.organization_name}
           />
 
           {/* Finance Defaults Card — applies to all leagues in this org */}

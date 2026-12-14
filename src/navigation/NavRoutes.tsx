@@ -29,6 +29,8 @@ import { Login } from '../login/Login';
 import { Register } from '../login/Register';
 import { ClaimPlayer } from '../login/ClaimPlayer';
 import { TeamJoinPage } from '../onboarding/TeamJoinPage';
+import { FindOrganizationPage } from '../playerPool/FindOrganizationPage';
+import { PoolPage } from '../playerPool/PoolPage';
 import { ForgotPassword } from '../login/ForgotPassword';
 import { ResetPassword } from '../login/ResetPassword';
 import { EmailConfirmation } from '../login/EmailConfirmation';
@@ -88,6 +90,7 @@ const OperatorDashboard = lazy(() => import('../operator/OperatorDashboard'));
 const NewSeasonFromPreviousPage = lazy(() => import('../operator/NewSeasonFromPreviousPage'));
 const CaptainReupPage = lazy(() => import('../pages/CaptainReupPage'));
 const OrganizationSettings = lazy(() => import('../operator/OrganizationSettings'));
+const PlayerPoolPage = lazy(() => import('../playerPool/PlayerPoolPage'));
 const ReportsManagement = lazy(() => import('../operator/ReportsManagement'));
 const PlayerManagement = lazy(() => import('../operator/PlayerManagement'));
 const LeagueWizardV2Page = lazy(() => import('../wizards/league-v2/LeagueWizardV2Page'));
@@ -195,6 +198,10 @@ export const router = createBrowserRouter([
       { path: 'register', element: <Register /> },
       { path: 'claim-player', element: <ClaimPlayer /> },
       { path: 'join/:token', element: <TeamJoinPage /> },
+      // Player Pool. Public: anyone can search; joining asks for sign-in on the pool page.
+      { path: 'find', element: <FindOrganizationPage /> },
+      { path: 'pool/:poolId', element: <PoolPage /> },
+      { path: 'pool/join/:token', element: <PoolPage /> },
       // Public, read-only bracket share (names only via the get_bracket_share
       // RPC) — the anon boundary is the RPC itself, not the route.
       { path: 'brackets/share/:shareToken', element: <PublicBracketPage /> },
@@ -346,6 +353,7 @@ export const router = createBrowserRouter([
           { path: 'create-league/:orgId', element: withOperator(LeagueWizardV2Page) },
           { path: 'operator-settings/:orgId', element: withOperator(OrganizationSettings) },
           { path: 'operator-settings/:orgId/playoffs', element: withOperator(OrganizationPlayoffSettings) },
+          { path: 'player-pool/:orgId', element: withOperator(PlayerPoolPage) },
           { path: 'league-rules/:orgId', element: withOperator(LeagueRules) },
           { path: 'league/:leagueId', element: withOperator(LeagueDetail) },
           { path: 'league/:leagueId/finances', element: withOperator(LeagueFinancesPage) },

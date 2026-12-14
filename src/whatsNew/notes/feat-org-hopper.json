@@ -1,0 +1,17 @@
+[
+  {
+    "text": "Find a League on the Home page now works: search by organization, operator, venue, city or zip, and tap \"Add me\" to join that league's Player Pool. The league operator gets a message from you, with the nights and games you picked.",
+    "kind": "feature",
+    "headline": "Find a League"
+  },
+  {
+    "text": "League operators have a Player Pool on Organization Settings: everyone who joined or has played for you, with an invite link and QR code to share, and a switch to stop new people finding you in search.",
+    "kind": "feature",
+    "forOperators": true,
+    "headline": "the Player Pool"
+  },
+  {
+    "text": "My Teams now groups your teams under the league organization that runs them. Tap the name to see the organization, or message its operators. My Teams also has a back arrow to the Home page.",
+    "kind": "improvement"
+  }
+]

@@ -8,6 +8,10 @@
  * Quick Score buttons were removed from here.
  *
  * Flow: My Teams (card list) → tap a card to expand roster/details
+ *
+ * Teams are grouped under the organization that runs their league (Ed,
+ * 2026-12-13; groupTeamsByOrg). Each organization's name opens its page, and
+ * organizations whose pool the player is in with no team yet get a heading too.
  */
 
 import { useContext, useState } from 'react';
@@ -46,6 +50,10 @@ import { EightBallIcon } from '@/components/icons/EightBallIcon';
 import { JoinRequestList } from '@/onboarding/components/JoinRequestList';
 import { InviteMyTeamButton } from '@/onboarding/InviteMyTeamButton';
 import { defaultOpenTeamId } from '@/onboarding/landingTeam';
+import { useMyPlayerPools } from '@/api/hooks/usePlayerPool';
+import { groupTeamsByOrg, type TeamOrg } from '@/player/groupTeamsByOrg';
+import { OrgGroupHeading } from '@/player/OrgGroupHeading';
+
 
 /** Per-device flag for the one-time captain "fill your roster" tip. */
 const INVITE_TIP_KEY = 'onboarding-invite-tip-dismissed';
@@ -88,8 +96,26 @@ interface TeamData {
         day_of_week: string;
         division: string | null;
         league_start_date: string;
+        organization: {
+          id: string;
+          organization_name: string;
+          player_pools: { id: string; pool_type: string; is_open: boolean }[];
+        } | null;
       };
     };
+  };
+}
+
+/** A team's organization, for grouping. */
+function teamOrg(t: TeamData): TeamOrg | null {
+  const org = t.teams.season.league.organization;
+  if (!org) return null;
+  const pool = org.player_pools.find((p) => p.pool_type === 'organization');
+  return {
+    id: org.id,
+    name: org.organization_name,
+    poolId: pool?.id ?? null,
+    poolOpen: pool?.is_open ?? false,
   };
 }
 
@@ -342,6 +368,11 @@ export function MyTeams() {
   const teams = (teamsData || []) as unknown as TeamData[];
   const error = teamsError ? 'Unable to load your teams' : null;
 
+  // Organizations whose Player Pool this player is in.
+  const { data: myPools = [] } = useMyPlayerPools(memberId);
+  const groups = groupTeamsByOrg(teams, teamOrg, myPools);
+  const poolOnlyGroups = groups.filter((g) => g.teams.length === 0);
+
   // Teams in the re-up window that this captain still owes an answer
   // for. We pass each team's id down to TeamAccordionItem so the pill
   // shows on the right row(s). Empty/idle for non-captains and for
@@ -414,8 +445,14 @@ export function MyTeams() {
 
   return (
     <div className="min-h-screen bg-muted">
+      {/* My Teams is a top-level page, so Back goes up to Home (Ed,
+          2026-12-13: once on a team there was no way back to Home). Always
+          Home rather than "the previous page": after sign-in the previous
+          page is the login screen. */}
       <PageHeader
         title="My Teams"
+        backTo="/"
+        backLabel="Home"
       />
 
       {/* Main Content */}
@@ -449,7 +486,15 @@ export function MyTeams() {
         )}
 
         {teams.length === 0 ? (
-          <NoTeamsCard />
+          // Organizations they belong to first (Ed: "show the tester org,
+          // then the not-on-any-teams business"), then how to get on a team.
+          <>
+            {poolOnlyGroups.map((g) => (
+              <OrgGroupHeading key={g.organizationId} organizationName={g.organizationName}
+                poolId={g.poolId} poolOnly />
+            ))}
+            <NoTeamsCard />
+          </>
         ) : (
           <Accordion
             type="single"
@@ -460,14 +505,20 @@ export function MyTeams() {
             // guess which to open.
             defaultValue={defaultOpenTeamId(teams.map((t) => t.teams.id))}
           >
-            {teams.map((teamData) => (
-              <TeamAccordionItem
-                key={teamData.teams.id}
-                teamData={teamData}
-                memberId={memberId}
-                needsReup={reupTeamIds.has(teamData.teams.id)}
-                onEditTeam={handleEditTeam}
-              />
+            {groups.map((g) => (
+              <section key={g.organizationId} className="space-y-3" aria-label={g.organizationName}>
+                <OrgGroupHeading organizationName={g.organizationName} poolId={g.poolId}
+                  poolOnly={g.teams.length === 0} />
+                {g.teams.map((teamData) => (
+                  <TeamAccordionItem
+                    key={teamData.teams.id}
+                    teamData={teamData}
+                    memberId={memberId}
+                    needsReup={reupTeamIds.has(teamData.teams.id)}
+                    onEditTeam={handleEditTeam}
+                  />
+                ))}
+              </section>
             ))}
           </Accordion>
         )}
