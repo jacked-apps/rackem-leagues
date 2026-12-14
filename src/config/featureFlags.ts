@@ -6,6 +6,8 @@
  * in local dev, and can be force-enabled per environment via a Vite env var.
  */
 
+import { isStaging } from './environment';
+
 /**
  * Passwordless one-door sign-in (email OTP code + social shortcuts).
  *
@@ -20,24 +22,18 @@ export const PASSWORDLESS_SIGN_IN_ENABLED =
 
 /**
  * Email invites — the `send-invite` edge-function path that emails a player a
- * claim/register link.
+ * claim/register link, through our own MXroute mailbox (PR #332).
  *
- * DISABLED EVERYWHERE (including dev). The edge function still sends `from:
- * onboarding@resend.dev` (Resend's sandbox), which only delivers to the Resend
- * account owner — so a real player's invite email never arrives, and the UI
- * doesn't surface the failure (it ignores `email_sent`). Rather than ship a
- * silently-broken "Email" button, the email-send triggers are hidden behind this
- * flag. The scaffolding (the function, the handlers, the templates) is preserved
- * for revival once a real verified sender is wired into the edge function (the
- * app's email provider, or a verified Resend domain + updated `from`).
- *
- * No `|| import.meta.env.DEV` — the sandbox sender is broken in dev too. Force-
- * enable for testing with `VITE_EMAIL_INVITES === 'true'`.
+ * GATED (docs/list/2026-12-14-gated-email-invites.md): on in staging only, until
+ * Ed confirms a real invite arrives. Off in production, and off in local dev
+ * (no mailbox settings there, so every send would fail).
+ * `VITE_EMAIL_INVITES === 'true'` still forces it on. A failed send now says so
+ * (sendInviteEmail reads `email_sent`) instead of claiming "Invite sent".
  *
  * NOTE: this does NOT gate the new join-link cascade or "Invite Only" (token +
  * manual share-link) — those don't send email and work fine.
  */
-export const EMAIL_INVITES_ENABLED = import.meta.env.VITE_EMAIL_INVITES === 'true';
+export const EMAIL_INVITES_ENABLED = import.meta.env.VITE_EMAIL_INVITES === 'true' || isStaging;
 
 // Message push notifications shipped un-gated on 2026-09-05. The old
 // `PUSH_NOTIFICATIONS_ENABLED` flag existed because the client could subscribe

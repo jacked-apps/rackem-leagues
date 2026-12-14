@@ -577,6 +577,7 @@ how to add a new test, demo recording, cleanup model).
 | `supabaseClient.test.ts` | Tests for the realtime survival heartbeat handler (worker + reconnect-on-dead-socket) |
 | `vite-env.d.ts` | Vite TypeScript definitions |
 | `config/environment.ts` | App environment detection (dev/staging/prod) + banner config |
+| `config/featureFlags.test.ts` | Proves `EMAIL_INVITES_ENABLED` is on in staging only (off in production and local dev), and still forceable with `VITE_EMAIL_INVITES` | Gated email invites |
 | `components/EnvironmentBanner.tsx` | Top-of-app banner labeling non-production builds |
 | `themes/palettes.ts` | **Custom colour schemes (GATED, non-production)** — the fourth theme choice beside Light/Dark/System: each scheme = one complete look built on one mode (`COLOUR_SCHEMES`); `applyScheme` sets `data-palette` on `<html>`, `ThemeToggle` switches the mode. Applied at boot from `main.tsx` |
 | `themes/palettes.css` | Imports the custom-scheme files into `index.css` |
@@ -1741,6 +1742,7 @@ High-level business logic services
 - `reports.ts` - User-report CRUD.
 - `schedules.ts` - Schedule CRUD (seasons-weeks + matches).
 - `seasons.ts` - Season CRUD.
+- `sendInvite.ts` (+ `.test.ts`) - `sendInviteEmail`: calls the `send-invite` edge function and reports `sent` / `saved-not-sent` / `failed` from its `email_sent` answer, so the invite screens never claim a failed email was sent.
 - `teamJoin.ts` - **Onboarding cascade (Unit 3)** — `submitJoinRequest(token, claimedMemberId?)` wrapping the `request_team_join` RPC; the only join-request write path.
 - `playerPool.ts` - **Player Pool** — `setPlayerPoolOpen`, `joinPlayerPool` (link token = invited; every answer optional, incl. games + leagues), `sendPlayerPoolHello` (the "I joined" message to the LOs), `leavePlayerPool`, `setPoolMember` (hide / owner note); each returns the RPC's `{ ok, reason }`
 - `teams.ts` - Team CRUD.

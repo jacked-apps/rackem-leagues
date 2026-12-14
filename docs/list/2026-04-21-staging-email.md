@@ -28,3 +28,5 @@ production, then one test email each).
 (`src/config/featureFlags.ts`), gated to non-production first. Make the invite
 screens say when the email didn't send (they ignore `email_sent` today). Invites
 by link or QR keep working meanwhile.
+
+**2026-12-14:** Jack says email is sending. Invites are switched on for staging only so Ed can test a real one: see the gated item `docs/list/2026-12-14-gated-email-invites.md`.

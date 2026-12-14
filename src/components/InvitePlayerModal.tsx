@@ -36,6 +36,7 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/supabaseClient';
 import { logger } from '@/utils/logger';
 import { EMAIL_INVITES_ENABLED } from '@/config/featureFlags';
+import { sendInviteEmail } from '@/api/mutations/sendInvite';
 import { toast } from 'sonner';
 import { useInviteStatuses, usePlayerTeamCount } from '@/api/hooks';
 import { queryKeys } from '@/api/queryKeys';
@@ -237,21 +238,27 @@ export function InvitePlayerModal({
     setIsSendingInvite(true);
 
     try {
-      const { error: fnError } = await supabase.functions.invoke('send-invite', {
-        body: {
-          memberId: playerId,
-          email: email.trim(),
-          teamId,
-          invitedByMemberId: captainMemberId,
-          teamName: teamName || 'your team',
-          captainName: captainName || 'Your captain',
-          baseUrl: window.location.origin,
-        },
+      const outcome = await sendInviteEmail({
+        memberId: playerId,
+        email: email.trim(),
+        teamId,
+        invitedByMemberId: captainMemberId,
+        teamName: teamName || 'your team',
+        captainName: captainName || 'Your captain',
+        baseUrl: window.location.origin,
       });
 
-      if (fnError) {
-        logger.error('Failed to send email invite', { error: fnError.message });
+      if (outcome === 'failed') {
+        logger.error('Failed to send email invite', { memberId: playerId });
         toast.error('Failed to send invite email. Please try again.');
+        return;
+      }
+      if (outcome === 'saved-not-sent') {
+        // The link was saved but the email didn't go out: say so, keep the
+        // screen open so the operator can share the link another way.
+        logger.warn('Invite saved but email not sent', { memberId: playerId });
+        toast.error("The invite was saved, but the email didn't go out. Share the invite link instead.");
+        refetchInviteStatus();
         return;
       }
 
@@ -520,10 +527,8 @@ export function InvitePlayerModal({
                 )}
 
                 <div className="flex justify-between gap-2">
-                  {/* Email send is gated off — the edge function's sandbox
-                      sender can't reach real players (see EMAIL_INVITES_ENABLED).
-                      Hidden, not removed; "Invite Only" (token + manual link)
-                      and the share link below still work. */}
+                  {/* Email send: staging only until Ed has tested real
+                      delivery (see EMAIL_INVITES_ENABLED). */}
                   {EMAIL_INVITES_ENABLED && (
                     <Button
                       type="button"
