@@ -132,6 +132,19 @@ describe('apply_odd_league_drop()', () => {
     expect((await row('SELECT home_team_id, winner_team_id FROM matches WHERE id = $1', [f.played])))
       .toEqual({ home_team_id: f.dropped, winner_team_id: f.a }); // history kept
     expect(await abNow()).toEqual(abBefore); // excluded row untouched
+    // The BYE held only that week: no matches left → it's no longer an open spot.
+    expect(await row('SELECT count(*)::int AS n FROM teams WHERE id = $1', [f.bye])).toEqual({ n: 0 });
+  });
+
+  it('a BYE left with only past bye weeks is withdrawn, keeping that history', async () => {
+    const f = await buildFixture();
+    const past = (await row('SELECT season_week_id FROM matches WHERE id = $1', [f.played])).season_week_id;
+    const pastBye = await one(`INSERT INTO matches (season_id, season_week_id, match_number, home_team_id, away_team_id, status, winner_team_id)
+       VALUES ($1,$2,2,$3,$4,'completed',$3) RETURNING id`, [f.seasonId, past, f.b, f.bye]);
+    await apply(f, [{ matchId: f.byeMatch, homeTeamId: f.x, awayTeamId: f.y }], [], [f.dMatch]);
+    expect((await row('SELECT status FROM teams WHERE id = $1', [f.bye])).status).toBe('withdrawn');
+    expect(await row('SELECT away_team_id, winner_team_id FROM matches WHERE id = $1', [pastBye]))
+      .toEqual({ away_team_id: f.bye, winner_team_id: f.b });
   });
 
   it('moves a planned match onto the BYE (opponent will take the forfeit win)', async () => {
@@ -144,6 +157,8 @@ describe('apply_odd_league_drop()', () => {
     expect(m).toEqual({ home_team_id: f.bye, away_team_id: f.x });
     const teams = (await pool.query('SELECT team_id FROM match_lineups WHERE match_id = $1', [f.dMatch])).rows.map((r) => r.team_id).sort();
     expect(teams).toEqual([f.bye, f.x].sort());
+    // Still holds an upcoming week → still the open BYE.
+    expect((await row('SELECT status FROM teams WHERE id = $1', [f.bye])).status).toBe('bye');
   });
 
   it('rejects a stale plan (a lineup got locked) and changes nothing', async () => {

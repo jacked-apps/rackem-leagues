@@ -161,6 +161,23 @@ begin
   -- 4. Withdraw the dropped team (keeps its row and past results).
   update teams set status = 'withdrawn' where id = p_team_id;
 
+  -- 4b. The league is even now. If the BYE holds no upcoming weeks it is no
+  -- longer an open spot (Ed 2026-12-14: left as 'bye', Add Team would steer
+  -- the operator to "fill" a BYE with no matches). No matches at all → remove
+  -- it; past bye weeks only → withdraw it, keeping that history (withdrawn
+  -- teams are hidden from standings).
+  if not exists (
+    select 1 from matches
+    where (home_team_id = v_bye_id or away_team_id = v_bye_id)
+      and status = 'scheduled' and winner_team_id is null
+  ) then
+    if exists (select 1 from matches where home_team_id = v_bye_id or away_team_id = v_bye_id) then
+      update teams set status = 'withdrawn' where id = v_bye_id;
+    else
+      delete from teams where id = v_bye_id;
+    end if;
+  end if;
+
   -- 5. Re-deal tables for every week touched.
   perform assign_tables_for_week(w) from unnest(v_weeks) as w;
 
@@ -175,4 +192,5 @@ comment on function apply_odd_league_drop(uuid, uuid, jsonb, uuid[], uuid[]) is
 re-pairing plan (planOddLeagueDrop.ts) atomically: rewrite planned matches with
 new pairs (venue follows home; lineups follow their team), move planned matches
 onto the BYE, delete the dropped team''s other unplayed matches, withdraw it,
+retire a BYE left with no upcoming weeks (delete if matchless, else withdraw),
 re-deal tables. Rejects a stale or incomplete plan. Returns weeks touched.';

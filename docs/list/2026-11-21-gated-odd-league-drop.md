@@ -96,6 +96,11 @@ sweep_auto_forfeits hands the new team those wins. Standings must treat them as
 not counted (not a tie). Uses the "no winner" outcome in
 `docs/list/2026-12-13-lo-forfeit-outcomes.md`.
 
+Tested by Ed on local 2026-12-14: A, B, C, D, E, G and H (with the makeup
+checklist) all pass. G fix from that test: once the league is even, a BYE left
+with no upcoming weeks is retired (deleted if matchless, else withdrawn) so Add
+Team no longer offers to "fill" a BYE with no matches.
+
 H refined (Ed 2026-12-14): the LO picks, per past bye week, "allow makeup"
 (reopen it) or let it stand (opponent keeps the win; the new team carries the
 loss, which only leaves it behind in wins). Venue is not required here: a
