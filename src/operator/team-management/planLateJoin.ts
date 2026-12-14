@@ -10,11 +10,16 @@
  *   one side's place (it plays that week's "opponent"); the other side (the
  *   "sitter") gets the bye. Every team still plays once a week.
  *
- * Which match, and which side sits, is picked to keep the season fair (in
- * order): the new team meets the team it has met least; the sitter is the
- * team with the fewest byes so far; prefer splitting a pair that meets more
- * often (it loses a repeat); the new team gets the side (home/away) it has
- * had fewer of; then a coin flip.
+ * Fairness, as even as the schedule allows: every team sits about the same
+ * number of times, the new team meets every team about the same number of
+ * times, and its home/away games stay balanced. A greedy week-by-week pick
+ * was NOT enough (Ed's local test, 2026-12-14: one team sat 4 times, two
+ * others once), so this searches: it caps byes per team, meetings per
+ * opponent and home/away at the fair share (weeks ÷ teams, rounded up), tries
+ * choices week by week, and backs up when a week has no choice under the
+ * caps. If no plan fits, the caps loosen by one and it tries again.
+ * Among equal choices it prefers splitting a pair that meets more often (it
+ * loses a repeat), then a coin flip.
  */
 
 /** A season match, reduced to what the plan needs. */
@@ -39,6 +44,12 @@ export interface JoinPlan {
   byes: { weekId: string; teamId: string }[];
 }
 
+/** One way to fit the new team into a week. */
+interface Choice { m: JoinPlanMatch; sitter: string; opponent: string; sitterIsHome: boolean }
+
+/** Search steps per cap level before loosening the caps (keeps it instant). */
+const STEP_BUDGET = 50_000;
+
 /**
  * @param matches - Every match of the season
  * @param newTeamId - The team joining
@@ -50,56 +61,79 @@ export function planLateJoin(matches: JoinPlanMatch[], newTeamId: string, random
   const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
   const meets = new Map<string, number>();
   for (const m of real) meets.set(key(m.homeTeamId!, m.awayTeamId!), (meets.get(key(m.homeTeamId!, m.awayTeamId!)) ?? 0) + 1);
-  const newMet = new Map<string, number>();
-  const byeCount = new Map<string, number>();
-  let newHome = 0;
-  let newAway = 0;
 
-  const weeks = [...new Map([...real].sort((a, b) => a.weekDate.localeCompare(b.weekDate)).map((m) => [m.weekId, m.weekId])).keys()];
-  for (const weekId of weeks) {
+  // Weeks in date order: played ones are recorded, the rest need a choice.
+  const weekIds = [...new Map([...real].sort((a, b) => a.weekDate.localeCompare(b.weekDate)).map((m) => [m.weekId, m.weekId])).keys()];
+  const open: { weekId: string; choices: Choice[] }[] = [];
+  for (const weekId of weekIds) {
     const inWeek = real.filter((m) => m.weekId === weekId);
     if (inWeek.some((m) => m.started)) { plan.pastWeekIds.push(weekId); continue; }
-
-    // Every (match, which side sits) choice, scored; lowest wins.
-    let best: { m: JoinPlanMatch; sitterIsHome: boolean; score: number[] } | null = null;
-    for (const m of inWeek) {
-      for (const sitterIsHome of [true, false]) {
-        const sitter = sitterIsHome ? m.homeTeamId! : m.awayTeamId!;
-        const opponent = sitterIsHome ? m.awayTeamId! : m.homeTeamId!;
-        const score = [
-          newMet.get(opponent) ?? 0,
-          byeCount.get(sitter) ?? 0,
-          -(meets.get(key(m.homeTeamId!, m.awayTeamId!)) ?? 0),
-          sitterIsHome ? newHome - newAway : newAway - newHome, // new team takes the sitter's side
-          random(),
-        ];
-        if (!best || lexLess(score, best.score)) best = { m, sitterIsHome, score };
-      }
-    }
-    if (!best) continue;
-    const { m, sitterIsHome } = best;
-    const sitter = sitterIsHome ? m.homeTeamId! : m.awayTeamId!;
-    const opponent = sitterIsHome ? m.awayTeamId! : m.homeTeamId!;
-    plan.updates.push({
-      matchId: m.id,
-      weekId,
-      homeTeamId: sitterIsHome ? newTeamId : opponent,
-      awayTeamId: sitterIsHome ? opponent : newTeamId,
-    });
-    plan.byes.push({ weekId, teamId: sitter });
-    newMet.set(opponent, (newMet.get(opponent) ?? 0) + 1);
-    byeCount.set(sitter, (byeCount.get(sitter) ?? 0) + 1);
-    meets.set(key(m.homeTeamId!, m.awayTeamId!), (meets.get(key(m.homeTeamId!, m.awayTeamId!)) ?? 0) - 1);
-    if (sitterIsHome) newHome++;
-    else newAway++;
+    const choices = inWeek.flatMap((m) => [true, false].map((sitterIsHome) => ({
+      m, sitterIsHome,
+      sitter: sitterIsHome ? m.homeTeamId! : m.awayTeamId!,
+      opponent: sitterIsHome ? m.awayTeamId! : m.homeTeamId!,
+    })));
+    // Split pairs that meet most often first; coin flip among the rest.
+    const flip = new Map(choices.map((c) => [c, random()]));
+    choices.sort((a, b) => (meets.get(key(b.m.homeTeamId!, b.m.awayTeamId!)) ?? 0) - (meets.get(key(a.m.homeTeamId!, a.m.awayTeamId!)) ?? 0) || flip.get(a)! - flip.get(b)!);
+    open.push({ weekId, choices });
   }
+
+  const teamCount = new Set(real.flatMap((m) => [m.homeTeamId!, m.awayTeamId!])).size || 1;
+  const picks = search(open, teamCount);
+  picks.forEach((c, i) => {
+    const weekId = open[i].weekId;
+    plan.updates.push({
+      matchId: c.m.id,
+      weekId,
+      homeTeamId: c.sitterIsHome ? newTeamId : c.opponent,
+      awayTeamId: c.sitterIsHome ? c.opponent : newTeamId,
+    });
+    plan.byes.push({ weekId, teamId: c.sitter });
+  });
   return plan;
 }
 
-/** True when score a comes before score b (compare item by item). */
-function lexLess(a: number[], b: number[]): boolean {
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) return a[i] < b[i];
+/**
+ * One choice per open week, as even as possible (see file header). Loosens
+ * the caps until a plan fits; with caps at the number of weeks every choice
+ * is allowed, so it always ends with a plan.
+ */
+function search(open: { choices: Choice[] }[], teamCount: number): Choice[] {
+  const weeks = open.length;
+  for (let slack = 0; slack <= weeks; slack++) {
+    const capTeam = Math.ceil(weeks / teamCount) + slack;
+    const capSide = Math.ceil(weeks / 2) + slack;
+    const sat = new Map<string, number>();
+    const met = new Map<string, number>();
+    const side = { home: 0, away: 0 };
+    const picks: Choice[] = [];
+    let steps = 0;
+
+    const place = (i: number): boolean => {
+      if (i === weeks) return true;
+      if (++steps > STEP_BUDGET) return false;
+      // Least-used sitter and opponent first, so the even plan is found fast.
+      const ok = open[i].choices
+        .filter((c) => (sat.get(c.sitter) ?? 0) < capTeam && (met.get(c.opponent) ?? 0) < capTeam
+          && (c.sitterIsHome ? side.home : side.away) < capSide)
+        .map((c, order) => ({ c, order, load: (sat.get(c.sitter) ?? 0) + (met.get(c.opponent) ?? 0) }))
+        .sort((a, b) => a.load - b.load || a.order - b.order);
+      for (const { c } of ok) {
+        sat.set(c.sitter, (sat.get(c.sitter) ?? 0) + 1);
+        met.set(c.opponent, (met.get(c.opponent) ?? 0) + 1);
+        if (c.sitterIsHome) side.home++; else side.away++;
+        picks.push(c);
+        if (place(i + 1)) return true;
+        picks.pop();
+        sat.set(c.sitter, sat.get(c.sitter)! - 1);
+        met.set(c.opponent, met.get(c.opponent)! - 1);
+        if (c.sitterIsHome) side.home--; else side.away--;
+        if (steps > STEP_BUDGET) return false;
+      }
+      return false;
+    };
+    if (place(0)) return picks;
   }
-  return false;
+  return [];
 }
