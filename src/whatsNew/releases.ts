@@ -120,6 +120,86 @@ export const RELEASES: Release[] = [
   },
   // STAMP: new releases are inserted directly below this line. Keep it.
   {
+    version: '1.13.0',
+    date: '2026-12-13',
+    summary: 'A simpler About page, running your own league, a tidier menu, menu favorites, Find a League, the Player Pool, a readable scoreboard in dark mode, double taps, clearer public pages and operator application starts fresh for each account',
+    entries: [
+      {
+        text: 'The About page is easier to read: short, skimmable lists for players, league operators and tournaments instead of one long wall of features.',
+        kind: 'improvement',
+      },
+      {
+        text: 'Want to run your own league? "Become a League Operator" now sits at the bottom of the menu and on the Home page, and anyone can read it before signing up. If you\'re not on a team yet, My Teams now tells you how to get on one.',
+        kind: 'improvement',
+      },
+      {
+        text: 'The menu is tidier. My Teams and Messages sit at the top, your match right under them, and everything else is tucked into two groups, Extras and Info. Open one, pick a page, and the menu is tidy again when you get there.',
+        kind: 'improvement',
+      },
+      {
+        text: 'Tap the star next to any menu item to pin it into Favorites. Your favorites follow you between your phone and your computer.',
+        kind: 'feature',
+      },
+      {
+        text: 'Find a League on the Home page now works: search by organization, operator, venue, city or zip, and tap "Add me" to join that league\'s Player Pool. The league operator gets a message from you, with the nights and games you picked.',
+        kind: 'feature',
+      },
+      {
+        text: 'League operators have a Player Pool on Organization Settings: everyone who joined or has played for you, with an invite link and QR code to share, and a switch to stop new people finding you in search.',
+        kind: 'feature',
+        forOperators: true,
+      },
+      {
+        text: 'My Teams now groups your teams under the league organization that runs them. Tap the name to see the organization, or message its operators. My Teams also has a back arrow to the Home page.',
+        kind: 'improvement',
+      },
+      {
+        text: 'In dark mode, the scores and player rows on the scoreboard were nearly white on light team panels and hard to read. The panels now darken with the rest of the screen, so the numbers stand out again.',
+        kind: 'fix',
+      },
+      {
+        text: 'A quick double tap could send something twice: a game score, a Confirm or Deny, or a back arrow that went back two pages. Every button now ignores a second tap that comes right after the first, and Save Game, Confirm and Deny also stay locked until the save lands.',
+        kind: 'fix',
+      },
+      {
+        text: 'The Learn page now has a header with a back arrow, so you can always get back out (to Home if you\'re not signed in, or My Teams if you are). The Official Rules page now says what\'s on it: the CSI rulebook, searchable, plus your leagues\' house rules when you\'re signed in. Tapping Start Application on Become a League Operator before signing in now explains that you need an account first. Whether you sign in or create a new account, you land right back on the application when you\'re done. The pricing on Become a League Operator and the Pricing page now shows what the cost is as a share of the prize pool (about 2 to 4%), with two worked examples and the math one tap away.',
+        kind: 'fix',
+      },
+      {
+        text: 'If your connection drops while saving or locking a lineup, the app now says it couldn\'t reach the server, instead of wrongly saying you\'re not a member of the team.',
+        kind: 'fix',
+      },
+      {
+        text: 'A match no longer shows as live when only one team has locked its lineup, and a live scoreboard that can\'t load now says why instead of spinning.',
+        kind: 'fix',
+      },
+      {
+        text: 'Starting a league operator application on a computer someone else had used could open their half-finished application, on their step and with their answers. Saved progress now belongs to the account that saved it, so a new account always starts at step 1 with a blank form.',
+        kind: 'fix',
+      },
+      {
+        text: 'In dark mode the scoreboard\'s numbers and names turned nearly white on the light team panels and were hard to read. They\'re dark and readable now, on the tiebreaker score too.',
+        kind: 'fix',
+      },
+      {
+        text: 'The Verify Scores button at the end of a match now shows only to players on the two teams. Anyone else watching still sees whether each team has verified.',
+        kind: 'fix',
+      },
+      {
+        text: 'The home team\'s team bonus no longer applies in playoff matches, and the lineup screen now always shows the same bonus that sets the race.',
+        kind: 'fix',
+      },
+      {
+        text: 'When a match ended in a tie, one team could get stuck on the scoring screen instead of moving to the tiebreaker lineup, and refreshing didn\'t help. Both teams now go to the tiebreaker lineup.',
+        kind: 'fix',
+      },
+      {
+        text: 'Opening What\'s New from the menu left you on a page with no menu or bottom bar to get back. They\'re there now.',
+        kind: 'fix',
+      },
+    ],
+  },
+  {
     version: '1.12.0',
     date: '2026-10-31',
     summary: 'My Stats, fairer tiebreakers and standings, and a batch of fixes',
