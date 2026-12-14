@@ -189,6 +189,7 @@ export function TeamManagementContent({ leagueId, renderFooter }: TeamManagement
                 : null
             }
             onSuccess={teamLogic.handleTeamCreateSuccess}
+            onBeforeByeFill={teamLogic.beforeByeFill}
             onCancel={teamLogic.closeTeamEditor}
           />
         )}
@@ -202,6 +203,7 @@ export function TeamManagementContent({ leagueId, renderFooter }: TeamManagement
           />
         )}
         {ConfirmDialogComponent}
+        {teamLogic.byeMakeupChecklist}
       </div>
     </>
   );

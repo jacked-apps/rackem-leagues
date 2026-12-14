@@ -8,18 +8,24 @@
  *     whom) is unchanged and the opponent's lineup is untouched. Refused for a
  *     league that already has a BYE or has played a game.
  *
- *   finish_bye_fill (scenarios D + H): after the BYE row is filled in place
- *     (name, captain, venue, active), its settled bye weeks go back to
- *     unplayed, its home matches (past ones too) get its venue, and a match between two other
- *     teams keeps its result. Refused without a captain or while still a BYE.
+ *   fetchPastByeWeeks (the app's list for the makeup checklist): the BYE's
+ *     settled weeks only, oldest first, with the opponent and who won.
  *
- * Raw pg (RPCs called directly, no supabase-js writes → no jsdom pragma).
+ *   finish_bye_fill (scenarios D + H): after the BYE row is filled in place
+ *     (name, captain, venue, active), only the past bye weeks the operator
+ *     ticked reopen as makeups (with its venue); unticked ones stand; a match
+ *     between two other teams keeps its result even if its id is passed.
+ *     Refused without a captain or while still a BYE.
+ *
+ * Raw pg for setup + RPCs; fetchPastByeWeeks reads through supabase-js (no
+ * supabase-js writes → no jsdom pragma).
  * Run: `pnpm test:run src/__tests__/database/byeSwaps`
  */
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Pool } from 'pg';
 import { getPostgresPool, closePostgresPool } from '@/test/dbTestUtils';
+import { fetchPastByeWeeks } from '@/operator/team-management/pastByeWeeks';
 
 describe('BYE swaps for add and drop', () => {
   let pool: Pool;
@@ -165,31 +171,47 @@ describe('BYE swaps for add and drop', () => {
       pool.query(`UPDATE teams SET status = 'active', team_name = 'Newcomers', captain_id = $2, home_venue_id = $3 WHERE id = $1`,
         [f.bye, captain, f.newVenue]);
 
-    it('resets the settled bye week, gives home matches the venue, and leaves real results alone', async () => {
+    const finish = (f: Awaited<ReturnType<typeof fixture>>, ids: string[]) =>
+      pool.query<{ n: number }>('SELECT finish_bye_fill($1, $2) AS n', [f.bye, ids]).then((r) => r.rows[0].n);
+    const state = (id: string) =>
+      row('SELECT status, winner_team_id, scheduled_venue_id FROM matches WHERE id = $1', [id]);
+
+    it('the app lists only the settled bye weeks, oldest first, with who won', async () => {
       const f = await fixture();
-      await fill(f);
-      const reset = (await row('SELECT finish_bye_fill($1) AS n', [f.bye])).n;
-      expect(reset).toBe(2); // two past bye weeks
-
-      const p = await row('SELECT status, winner_team_id, home_team_id, away_team_id FROM matches WHERE id = $1', [f.pastBye]);
-      expect(p).toEqual({ status: 'scheduled', winner_team_id: null, home_team_id: f.y, away_team_id: f.bye });
-
-      expect((await row('SELECT scheduled_venue_id FROM matches WHERE id = $1', [f.nextBye])).scheduled_venue_id).toBe(f.newVenue);
-      const ph = await row('SELECT status, winner_team_id, scheduled_venue_id FROM matches WHERE id = $1', [f.pastByeHome]);
-      expect(ph).toEqual({ status: 'scheduled', winner_team_id: null, scheduled_venue_id: f.newVenue });
-
-      const ab = await row('SELECT status, winner_team_id FROM matches WHERE id = $1', [f.pastAB]);
-      expect(ab).toEqual({ status: 'completed', winner_team_id: f.a });
+      const weeks = await fetchPastByeWeeks(f.bye);
+      expect(weeks).toEqual([
+        { matchId: f.pastBye, date: '2026-02-01', opponentName: 'Y', opponentWon: true },
+        { matchId: f.pastByeHome, date: '2026-02-15', opponentName: 'Z', opponentWon: true },
+      ]); // not next week's bye, not A vs B
     });
 
-    it('never resets a match that has games recorded', async () => {
+    it('ticked weeks reopen as makeups (with the venue); upcoming home matches get the venue', async () => {
+      const f = await fixture();
+      await fill(f);
+      expect(await finish(f, [f.pastBye, f.pastByeHome])).toBe(2);
+      expect(await state(f.pastBye)).toMatchObject({ status: 'scheduled', winner_team_id: null });
+      expect(await state(f.pastByeHome)).toEqual({ status: 'scheduled', winner_team_id: null, scheduled_venue_id: f.newVenue });
+      expect((await state(f.nextBye)).scheduled_venue_id).toBe(f.newVenue);
+    });
+
+    it('unticked weeks stand: the opponent keeps the win, history untouched', async () => {
+      const f = await fixture();
+      await fill(f);
+      expect(await finish(f, [f.pastBye])).toBe(1);
+      expect(await state(f.pastBye)).toMatchObject({ status: 'scheduled', winner_team_id: null });
+      // Z's week stands, and as played history it keeps its (empty) venue.
+      expect(await state(f.pastByeHome)).toEqual({ status: 'completed', winner_team_id: f.z, scheduled_venue_id: null });
+    });
+
+    it('never reopens another teams match or one with games, whatever ids are passed', async () => {
       const f = await fixture();
       await fill(f);
       await pool.query(`INSERT INTO match_games (match_id, game_number, home_action, away_action, game_type, winner_team_id)
                         VALUES ($1, 1, 'breaks', 'racks', 'eight_ball', $2)`, [f.pastBye, f.y]);
       try {
-        expect((await row('SELECT finish_bye_fill($1) AS n', [f.bye])).n).toBe(1); // only the other past week
-        expect((await row('SELECT status FROM matches WHERE id = $1', [f.pastBye])).status).toBe('completed');
+        expect(await finish(f, [f.pastAB, f.pastBye])).toBe(0);
+        expect(await state(f.pastAB)).toMatchObject({ status: 'completed', winner_team_id: f.a });
+        expect(await state(f.pastBye)).toMatchObject({ status: 'completed', winner_team_id: f.y });
       } finally {
         await pool.query('DELETE FROM match_games WHERE match_id = $1', [f.pastBye]);
       }
@@ -197,10 +219,10 @@ describe('BYE swaps for add and drop', () => {
 
     it('refuses without a captain, and while the row is still the BYE', async () => {
       const f = await fixture();
-      await expect(pool.query('SELECT finish_bye_fill($1)', [f.bye])).rejects.toThrow(/Fill the BYE first/);
+      await expect(finish(f, [f.pastBye])).rejects.toThrow(/Fill the BYE first/);
       await fill(f, null);
-      await expect(pool.query('SELECT finish_bye_fill($1)', [f.bye])).rejects.toThrow(/captain/);
-      expect((await row('SELECT status FROM matches WHERE id = $1', [f.pastBye])).status).toBe('completed');
+      await expect(finish(f, [f.pastBye])).rejects.toThrow(/captain/);
+      expect((await state(f.pastBye)).status).toBe('completed');
     });
   });
 });

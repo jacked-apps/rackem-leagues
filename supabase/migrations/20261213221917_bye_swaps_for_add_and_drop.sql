@@ -15,10 +15,12 @@
 --   D. Add to an odd league before play (7 + BYE -> 8), and
 --   H. the same after play has started. Manage Teams already fills the BYE
 --      in place ("Fill": the editor gives the BYE row a name, captain,
---      players and venue and makes it active). finish_bye_fill does the rest:
---      ALL of that team's matches go back to unplayed, past ones included (a
---      settled bye week becomes a makeup the league operator settles), its
---      home matches get its venue, and tables are re-dealt.
+--      players and venue and makes it active). Before that save, the league
+--      operator ticks which past bye weeks to allow as makeups (Ed
+--      2026-12-14). finish_bye_fill does the rest: the ticked weeks go back
+--      to unplayed (the new team plays the team that had the night off); the
+--      unticked ones stand (the opponent keeps the win, the new team carries
+--      the loss); its upcoming home matches get its venue; tables re-dealt.
 --
 -- Not mirror images on purpose: a team that has played can't simply become
 -- the BYE (drop_team_mid_season keeps it, withdrawn, and adds a new BYE),
@@ -99,7 +101,7 @@ COMMENT ON FUNCTION public.drop_team_to_bye_preseason(uuid, uuid) IS
 -- ---------------------------------------------------------------------------
 -- D + H. Finish filling a BYE: the row is now a real team; fix its matches.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.finish_bye_fill(p_team_id uuid)
+CREATE OR REPLACE FUNCTION public.finish_bye_fill(p_team_id uuid, p_makeup_match_ids uuid[])
 RETURNS integer
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -126,10 +128,10 @@ BEGIN
     RAISE EXCEPTION 'Give the team a captain first';
   END IF;
 
-  -- Its matches were bye weeks: back to unplayed, past ones included (a
-  -- settled bye week, the opponent's win, becomes a makeup the league
-  -- operator settles). Only matches with no games recorded: a bye week never
-  -- has any, so a real result is never wiped.
+  -- The past bye weeks the operator ticked go back to unplayed: a makeup for
+  -- the new team against the team that had the night off. Unticked ones
+  -- stand. Only this team's settled, game-free matches: a bye week never has
+  -- games, so a real result is never wiped, whatever ids are passed.
   UPDATE matches m
   SET status = 'scheduled', winner_team_id = NULL, match_result = NULL,
       started_at = NULL, completed_at = NULL,
@@ -137,15 +139,18 @@ BEGIN
       home_points_earned = 0, away_points_earned = 0,
       results_confirmed_by_home = false, results_confirmed_by_away = false,
       home_team_verified_by = NULL, away_team_verified_by = NULL
-  WHERE (m.home_team_id = p_team_id OR m.away_team_id = p_team_id)
+  WHERE m.id = ANY(coalesce(p_makeup_match_ids, '{}'))
+    AND (m.home_team_id = p_team_id OR m.away_team_id = p_team_id)
     AND (m.winner_team_id IS NOT NULL OR m.status <> 'scheduled')
     AND NOT EXISTS (SELECT 1 FROM match_games g WHERE g.match_id = m.id);
   GET DIAGNOSTICS v_reset = ROW_COUNT;
 
-  -- Its home matches are played at its venue. The teams venue trigger already
-  -- moved the scheduled ones when Fill saved the venue; the past weeks just
-  -- reset above were settled then, so it skipped them.
-  UPDATE matches SET scheduled_venue_id = v_venue WHERE home_team_id = p_team_id;
+  -- Its unplayed home matches are played at its venue. The teams venue
+  -- trigger already moved the scheduled ones when Fill saved the venue; the
+  -- weeks just reopened above were settled then, so it skipped them. Weeks
+  -- that stand keep their history.
+  UPDATE matches SET scheduled_venue_id = v_venue
+  WHERE home_team_id = p_team_id AND status = 'scheduled';
 
   -- Those matches need tables now (they were skipped as bye weeks).
   SELECT array_agg(DISTINCT season_week_id) INTO v_weeks
@@ -155,8 +160,8 @@ BEGIN
 END;
 $$;
 
-COMMENT ON FUNCTION public.finish_bye_fill(uuid) IS
-'Scenarios D + H (Ed 2026-12-13): after Manage Teams fills the BYE in place (name, captain, players, venue, active), reset that team''s settled bye weeks to unplayed (makeups for the league operator to settle; never a match with games), give its home matches its venue, and re-deal tables. Schedule unchanged. Returns how many past weeks were reset.';
+COMMENT ON FUNCTION public.finish_bye_fill(uuid, uuid[]) IS
+'Scenarios D + H (Ed 2026-12-13/14): after Manage Teams fills the BYE in place (name, captain, players, venue, active), reopen the past bye weeks the operator ticked as makeups (only this team''s settled, game-free matches; unticked weeks stand), give its unplayed home matches its venue, and re-deal tables. Schedule unchanged. Returns how many weeks were reopened.';
 
 GRANT EXECUTE ON FUNCTION public.drop_team_to_bye_preseason(uuid, uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.finish_bye_fill(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.finish_bye_fill(uuid, uuid[]) TO authenticated;

@@ -70,6 +70,11 @@ interface TeamEditorModalProps {
   } | null;
   /** Called when team is successfully created/updated */
   onSuccess: () => void;
+  /**
+   * Filling a BYE: asked before saving, e.g. which past bye weeks become
+   * makeups. Resolve false to stay in the editor without saving.
+   */
+  onBeforeByeFill?: (teamId: string) => Promise<boolean>;
   /** Called when user cancels or closes modal */
   onCancel: () => void;
   /** Variant: 'operator' allows all edits, 'captain' restricts captain field */
@@ -97,6 +102,7 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
   allTeams,
   existingTeam,
   onSuccess,
+  onBeforeByeFill,
   onCancel,
   variant = 'operator',
 }) => {
@@ -323,6 +329,8 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
     setError(null);
 
     try {
+      // Filling a BYE: let the page ask its questions first (past bye weeks).
+      if (existingTeam?.status === 'bye' && onBeforeByeFill && !(await onBeforeByeFill(existingTeam.id))) return;
       const rosterPlayers = getAllPlayerIds();
 
       if (isEditing && existingTeam) {

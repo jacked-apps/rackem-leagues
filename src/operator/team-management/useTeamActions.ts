@@ -9,9 +9,10 @@
  *
  * Ed's rules (2026-12-13; docs/list/2026-11-21-gated-odd-league-drop.md):
  * - Filling the BYE ("Fill" on its card: the editor turns the BYE row into a
- *   real team) keeps the schedule; finishByeFill resets its past bye weeks to
- *   unplayed for the operator to settle and gives its home matches its venue
- *   (scenarios D before play, H after).
+ *   real team) keeps the schedule. Before the save, the operator ticks which
+ *   past bye weeks become makeups (ByeMakeupChecklist, Ed 2026-12-14); after
+ *   it, finishByeFill reopens those (the rest stand) and gives its upcoming
+ *   home matches its venue (scenarios D before play, H after).
  * - ADDING a separate team to an even league before any game is played
  *   changes the number of schedule spots (8 → 10), so the schedule is cleared
  *   and the operator builds a new one (scenario B). After play: not built yet
@@ -19,13 +20,14 @@
  * GATED with the odd-league drop: production keeps the old behavior.
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { logger } from '@/utils/logger';
 import { toast } from 'sonner';
 import { isProduction } from '@/config/environment';
 import { clearSchedule } from '@/utils/scheduleGenerator';
 import { fetchSeasonScheduleState, finishByeFill } from './preSeasonSchedule';
 import { useTeamDrop } from './useTeamDrop';
+import { useByeMakeupChoice } from './useByeMakeupChoice';
 import { useInvalidateSeasonSchedule } from '@/api/hooks/useInvalidateSeasonSchedule';
 import type { TeamWithQueryDetails } from '@/types/team';
 import type { ConfirmOptions } from '@/hooks/useConfirmDialog';
@@ -48,6 +50,22 @@ export function useTeamActions(
   const [expandedTeams, setExpandedTeams] = useState<Set<string>>(new Set());
   const { handleDeleteTeam } = useTeamDrop({ teams, refreshTeams, confirm, onScheduleCleared });
   const scheduleChanged = useInvalidateSeasonSchedule();
+  // Past bye weeks the operator ticked as makeups, chosen just before a fill is saved.
+  const { ask: askByeMakeups, checklist: byeMakeupChecklist } = useByeMakeupChoice();
+  const makeupIds = useRef<string[]>([]);
+
+  /** Before a BYE fill saves: pick makeups. False = operator backed out. */
+  const beforeByeFill = async (teamId: string): Promise<boolean> => {
+    try {
+      const ids = await askByeMakeups(teamId);
+      if (ids === null) return false;
+      makeupIds.current = ids;
+      return true;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+      return false;
+    }
+  };
 
   const openAddTeam = () => {
     setEditingTeam(null);
@@ -93,11 +111,12 @@ export function useTeamActions(
    */
   const finishFill = async (teamId: string, id: string) => {
     try {
-      const reset = await finishByeFill(teamId);
+      const reset = await finishByeFill(teamId, makeupIds.current);
+      makeupIds.current = [];
       await scheduleChanged(id);
       await refreshTeams();
       toast.success(reset > 0
-        ? `The new team takes the BYE's place. ${reset} past bye ${reset === 1 ? 'week is' : 'weeks are'} back to unplayed: each one is now a makeup to play or score.`
+        ? `The new team takes the BYE's place. ${reset} past bye ${reset === 1 ? 'week is' : 'weeks are'} now a makeup to play or score.`
         : "The new team takes the BYE's place. The schedule is unchanged.");
     } catch (err) {
       logger.error('Error finishing a BYE fill', { error: err instanceof Error ? err.message : String(err) });
@@ -145,6 +164,10 @@ export function useTeamActions(
     openEditTeam,
     closeTeamEditor,
     handleTeamCreateSuccess,
+    /** Passed to the team editor; undefined in production (gated). */
+    beforeByeFill: isProduction ? undefined : beforeByeFill,
+    /** Render in the page: the past-bye-weeks checklist when open. */
+    byeMakeupChecklist,
     handleDeleteTeam,
     toggleTeamExpansion,
     generateDefaultTeamName,

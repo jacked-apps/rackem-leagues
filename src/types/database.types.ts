@@ -4484,7 +4484,7 @@ export type Database = {
         Returns: undefined
       }
       finish_bye_fill: {
-        Args: { p_team_id: string }
+        Args: { p_makeup_match_ids: string[]; p_team_id: string }
         Returns: number
       }
       finalize_bracket_hopper: {

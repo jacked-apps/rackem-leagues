@@ -2,7 +2,7 @@
 summary: Drop a team from a league that already has a BYE (re-pairs the remaining weeks)
 kind: task
 added: 2026-11-21
-checked: 2026-12-13
+checked: 2026-12-14
 ---
 
 Two rules from Ed (2026-11-21), shipped together behind one gate:
@@ -96,6 +96,11 @@ sweep_auto_forfeits hands the new team those wins. Standings must treat them as
 not counted (not a tie). Uses the "no winner" outcome in
 `docs/list/2026-12-13-lo-forfeit-outcomes.md`.
 
+H refined (Ed 2026-12-14): the LO picks, per past bye week, "allow makeup"
+(reopen it) or let it stand (opponent keeps the win; the new team carries the
+loss, which only leaves it behind in wins). Venue is not required here: a
+captain must set it before reaching the lineup or schedule pages.
+
 Built 2026-12-13: A (`drop_team_to_bye_preseason`), D + H (Fill on the BYE's
 card, then `finish_bye_fill`). To build: F (decided above). To test: all, esp. G.
 
@@ -137,9 +142,11 @@ Before any week is played:
 - (A) even league (no BYE), remove a team → it becomes the BYE in place; the
   schedule is unchanged; its opponents now show a bye that week.
 - (B) even league, Add Team → schedule cleared, rebuild → exactly one BYE.
-After a few weeks (H): Fill the BYE → the past bye weeks are back to unplayed
-(opponents lose those wins until the operator scores them); upcoming weeks
-unchanged, with the new team's venue on its home matches. Then play a few weeks and drop a team: played weeks unchanged;
+After a few weeks (H): Fill the BYE → before it saves, a list of the past bye
+weeks, each with "Allow makeup" (all unticked). Ticked weeks reopen as makeups
+(that opponent loses the bye win until it's played or scored); unticked weeks
+stand (opponent keeps the win, the new team carries the loss). Upcoming weeks
+unchanged, with the new team's venue on its home matches. Back = nothing saved. Then play a few weeks and drop a team: played weeks unchanged;
 each remaining week every team plays once and nobody gets a bye from the drop;
 venues and tables follow the new home team; the dropped team is gone from
 standings with its old results kept.

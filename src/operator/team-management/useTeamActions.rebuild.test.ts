@@ -20,6 +20,8 @@ const finishFill = vi.fn().mockResolvedValue(2);
 const clear = vi.fn().mockResolvedValue({ success: true, matchesDeleted: 64 });
 vi.mock('@/utils/scheduleGenerator', () => ({ clearSchedule: (...a: unknown[]) => clear(...a) }));
 vi.mock('./useTeamDrop', () => ({ useTeamDrop: () => ({ handleDeleteTeam: vi.fn() }) }));
+const askMakeups = vi.fn();
+vi.mock('./useByeMakeupChoice', () => ({ useByeMakeupChoice: () => ({ ask: (...a: unknown[]) => askMakeups(...a), checklist: null }) }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 const scheduleChanged = vi.fn().mockResolvedValue(undefined);
 vi.mock('@/api/hooks/useInvalidateSeasonSchedule', () => ({ useInvalidateSeasonSchedule: () => scheduleChanged }));
@@ -56,10 +58,30 @@ describe('useTeamActions: schedule after adding a team', () => {
     const { result } = setup();
     act(() => result.current.openEditTeam({ id: 'bye', team_name: 'BYE', status: 'bye' } as any));
     await act(() => result.current.handleTeamCreateSuccess());
-    expect(finishFill).toHaveBeenCalledWith('bye');
+    expect(finishFill).toHaveBeenCalledWith('bye', []); // no weeks picked
     expect(scheduleChanged).toHaveBeenCalledWith('s1');
     expect(clear).not.toHaveBeenCalled();
     expect(onScheduleCleared).not.toHaveBeenCalled();
+  });
+
+  it('Fill mid-season → only the past bye weeks the operator ticked become makeups', async () => {
+    askMakeups.mockResolvedValue(['m1', 'm3']);
+    const { result } = setup();
+    act(() => result.current.openEditTeam({ id: 'bye', team_name: 'BYE', status: 'bye' } as any));
+    let go = false;
+    await act(async () => { go = await result.current.beforeByeFill!('bye'); });
+    expect(go).toBe(true);
+    expect(askMakeups).toHaveBeenCalledWith('bye');
+    await act(() => result.current.handleTeamCreateSuccess());
+    expect(finishFill).toHaveBeenCalledWith('bye', ['m1', 'm3']);
+  });
+
+  it('backing out of the past-bye-weeks list stops the save', async () => {
+    askMakeups.mockResolvedValue(null);
+    const { result } = setup();
+    let go = true;
+    await act(async () => { go = await result.current.beforeByeFill!('bye'); });
+    expect(go).toBe(false);
   });
 
   it('editing a normal team → schedule kept, nothing else runs', async () => {

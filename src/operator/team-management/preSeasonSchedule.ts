@@ -75,15 +75,16 @@ export async function dropTeamToByePreseason(teamId: string, seasonId: string): 
 
 /**
  * Scenarios D + H: after the BYE row is filled in place (name, captain,
- * players, venue; now active), its settled bye weeks go back to unplayed for
- * the league operator to settle, its home matches get its venue, and tables
- * are re-dealt. The schedule is unchanged.
+ * players, venue; now active), the past bye weeks the operator ticked go back
+ * to unplayed as makeups (the rest stand), its upcoming home matches get its
+ * venue, and tables are re-dealt. The schedule is unchanged.
  *
  * @param teamId - The team that was the BYE
- * @returns How many past bye weeks were reset to unplayed
+ * @param makeupMatchIds - Past bye weeks to reopen (from ByeMakeupChecklist)
+ * @returns How many past bye weeks were reopened
  */
-export async function finishByeFill(teamId: string): Promise<number> {
-  const { data, error } = await supabase.rpc('finish_bye_fill', { p_team_id: teamId });
+export async function finishByeFill(teamId: string, makeupMatchIds: string[]): Promise<number> {
+  const { data, error } = await supabase.rpc('finish_bye_fill', { p_team_id: teamId, p_makeup_match_ids: makeupMatchIds });
   if (error) throw new Error(error.message);
   return data ?? 0;
 }
