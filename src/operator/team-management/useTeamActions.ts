@@ -15,8 +15,9 @@
  *   home matches its venue (scenarios D before play, H after).
  * - ADDING a separate team to an even league before any game is played
  *   changes the number of schedule spots (8 → 10), so the schedule is cleared
- *   and the operator builds a new one (scenario B). After play: not built yet
- *   (scenario F).
+ *   and the operator builds a new one (scenario B). After play (scenario F),
+ *   applyLateJoin adds a BYE, records the played weeks as no win/no loss for
+ *   the new team, and splits one match per remaining week to fit it in.
  * GATED with the odd-league drop: production keeps the old behavior.
  */
 
@@ -28,6 +29,8 @@ import { clearSchedule } from '@/utils/scheduleGenerator';
 import { fetchSeasonScheduleState, finishByeFill } from './preSeasonSchedule';
 import { useTeamDrop } from './useTeamDrop';
 import { useByeMakeupChoice } from './useByeMakeupChoice';
+import { applyLateJoin } from './lateJoin';
+import { fetchSeasonByeTeamId } from './dropTeamOddLeague';
 import { useInvalidateSeasonSchedule } from '@/api/hooks/useInvalidateSeasonSchedule';
 import type { TeamWithQueryDetails } from '@/types/team';
 import type { ConfirmOptions } from '@/hooks/useConfirmDialog';
@@ -88,10 +91,20 @@ export function useTeamActions(
    * fresh one. (Editing a team, incl. "Fill" on the BYE, keeps the schedule:
    * Fill puts a real team into the BYE's slot, which stays perfect.)
    */
-  const rebuildAfterAdd = async (id: string) => {
+  const rebuildAfterAdd = async (id: string, newTeamId: string | null) => {
     try {
       const state = await fetchSeasonScheduleState(id);
-      if (!state.hasSchedule || state.started) return;
+      if (!state.hasSchedule) return;
+      if (state.started) {
+        // Scenario F: joining an even league mid-season (with a BYE, Add Team
+        // steers to filling it instead, so a BYE here means nothing to do).
+        if (!newTeamId || (await fetchSeasonByeTeamId(id))) return;
+        const r = await applyLateJoin(newTeamId, id);
+        await scheduleChanged(id);
+        await refreshTeams();
+        toast.success(`Team added to the schedule for the ${r.scheduledWeeks} remaining weeks. A BYE was added for the odd count.${r.missedWeeks > 0 ? ` The ${r.missedWeeks} weeks already played count as no win and no loss for the new team.` : ''}`);
+        return;
+      }
       const cleared = await clearSchedule(id);
       if (!cleared.success) throw new Error(cleared.error ?? 'Failed to clear the schedule');
       await scheduleChanged(id);
@@ -101,7 +114,7 @@ export function useTeamActions(
       logger.error('Error rebuilding schedule after adding a team', {
         error: err instanceof Error ? err.message : String(err),
       });
-      toast.error('Team added, but the old schedule could not be cleared. Rebuild it from the Schedule page.');
+      toast.error(`Team added, but the schedule could not be updated: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
@@ -124,7 +137,7 @@ export function useTeamActions(
     }
   };
 
-  const handleTeamCreateSuccess = async () => {
+  const handleTeamCreateSuccess = async (newTeamId?: string) => {
     const wasAdd = editingTeam === null;
     const filledByeId = editingTeam?.status === 'bye' ? editingTeam.id : null;
     setShowTeamEditor(false);
@@ -132,7 +145,7 @@ export function useTeamActions(
     await refreshTeams();
     if (isProduction || !seasonId) return;
     if (filledByeId) await finishFill(filledByeId, seasonId);
-    else if (wasAdd) await rebuildAfterAdd(seasonId);
+    else if (wasAdd) await rebuildAfterAdd(seasonId, newTeamId ?? null);
   };
 
   const toggleTeamExpansion = (teamId: string) => {

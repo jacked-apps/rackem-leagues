@@ -96,6 +96,11 @@ sweep_auto_forfeits hands the new team those wins. Standings must treat them as
 not counted (not a tie). Uses the "no winner" outcome in
 `docs/list/2026-12-13-lo-forfeit-outcomes.md`.
 
+F built 2026-12-14 (`planLateJoin` + `apply_late_join`): played weeks are
+saved as forfeited with no winner (standings count only completed matches,
+so no win and no loss); each remaining week one match is split so the new
+team plays and one team gets the bye. Needs Ed's test.
+
 Tested by Ed on local 2026-12-14: A, B, C, D, E, G and H (with the makeup
 checklist) all pass. G fix from that test: once the league is even, a BYE left
 with no upcoming weeks is retired (deleted if matchless, else withdrawn) so Add
@@ -107,7 +112,7 @@ loss, which only leaves it behind in wins). Venue is not required here: a
 captain must set it before reaching the lineup or schedule pages.
 
 Built 2026-12-13: A (`drop_team_to_bye_preseason`), D + H (Fill on the BYE's
-card, then `finish_bye_fill`). To build: F (decided above). To test: all, esp. G.
+card, then `finish_bye_fill`). All eight built. To test: F.
 
 Already true today: `drop_team_mid_season` (8 → 7 after play) moves the
 remaining matches + lineups to a BYE and withdraws the team, and standings

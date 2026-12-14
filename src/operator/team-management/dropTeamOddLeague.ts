@@ -38,7 +38,7 @@ export async function fetchSeasonByeTeamId(seasonId: string): Promise<string | n
  * (never changed) once it has any status but 'scheduled', a winner, or a
  * locked lineup: the same test the RPC applies.
  */
-async function fetchPlanMatches(seasonId: string): Promise<DropPlanMatch[]> {
+export async function fetchPlanMatches(seasonId: string): Promise<DropPlanMatch[]> {
   const { data, error } = await supabase
     .from('matches')
     .select('id, season_week_id, home_team_id, away_team_id, status, winner_team_id, season_weeks(scheduled_date), match_lineups!match_lineups_match_id_fkey(locked)')

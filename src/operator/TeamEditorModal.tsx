@@ -68,8 +68,8 @@ interface TeamEditorModalProps {
     /** Current status — when 'bye', saving with a captain fills it (→ 'active'). */
     status?: import('@/types/team').TeamStatus;
   } | null;
-  /** Called when team is successfully created/updated */
-  onSuccess: () => void;
+  /** Called when team is successfully created/updated (with the new team's id on create). */
+  onSuccess: (createdTeamId?: string) => void;
   /**
    * Filling a BYE: asked before saving, e.g. which past bye weeks become
    * makeups. Resolve false to stay in the editor without saving.
@@ -333,6 +333,7 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
       if (existingTeam?.status === 'bye' && onBeforeByeFill && !(await onBeforeByeFill(existingTeam.id))) return;
       const rosterPlayers = getAllPlayerIds();
 
+      let createdTeamId: string | undefined;
       if (isEditing && existingTeam) {
         // UPDATE existing team. Filling a bye: a save here always has a captain
         // (validation requires one), so a 'bye' row being saved is becoming a
@@ -350,7 +351,7 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
 
       } else {
         // CREATE new team
-        await createTeamMutation.mutateAsync({
+        const created = await createTeamMutation.mutateAsync({
           seasonId,
           leagueId,
           captainId,
@@ -359,10 +360,10 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
           homeVenueId: homeVenueId || null,
           rosterPlayerIds: rosterPlayers,
         });
-
+        createdTeamId = created.id;
       }
 
-      onSuccess();
+      onSuccess(createdTeamId);
     } catch (err) {
       logger.error('Error saving team', { error: err instanceof Error ? err.message : String(err) });
       setError(err instanceof Error ? err.message : 'Failed to save team');

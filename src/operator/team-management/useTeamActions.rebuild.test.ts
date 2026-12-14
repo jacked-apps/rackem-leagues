@@ -20,6 +20,10 @@ const finishFill = vi.fn().mockResolvedValue(2);
 const clear = vi.fn().mockResolvedValue({ success: true, matchesDeleted: 64 });
 vi.mock('@/utils/scheduleGenerator', () => ({ clearSchedule: (...a: unknown[]) => clear(...a) }));
 vi.mock('./useTeamDrop', () => ({ useTeamDrop: () => ({ handleDeleteTeam: vi.fn() }) }));
+const lateJoin = vi.fn().mockResolvedValue({ missedWeeks: 4, scheduledWeeks: 12 });
+vi.mock('./lateJoin', () => ({ applyLateJoin: (...a: unknown[]) => lateJoin(...a) }));
+const byeLookup = vi.fn().mockResolvedValue(null);
+vi.mock('./dropTeamOddLeague', () => ({ fetchSeasonByeTeamId: (...a: unknown[]) => byeLookup(...a) }));
 const askMakeups = vi.fn();
 vi.mock('./useByeMakeupChoice', () => ({ useByeMakeupChoice: () => ({ ask: (...a: unknown[]) => askMakeups(...a), checklist: null }) }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
@@ -45,11 +49,25 @@ describe('useTeamActions: schedule after adding a team', () => {
     expect(onScheduleCleared).toHaveBeenCalledWith('s1');
   });
 
-  it('adding once play has begun → schedule kept', async () => {
+  it('adding once play has begun (even league) → the new team joins the schedule, nothing cleared', async () => {
     scheduleState.mockResolvedValue({ hasSchedule: true, started: true });
+    byeLookup.mockResolvedValue(null);
     const { result } = setup();
     act(() => result.current.openAddTeam());
-    await act(() => result.current.handleTeamCreateSuccess());
+    await act(() => result.current.handleTeamCreateSuccess('new-1'));
+    expect(lateJoin).toHaveBeenCalledWith('new-1', 's1');
+    expect(scheduleChanged).toHaveBeenCalledWith('s1');
+    expect(clear).not.toHaveBeenCalled();
+    expect(onScheduleCleared).not.toHaveBeenCalled();
+  });
+
+  it('adding once play has begun with a BYE already there → schedule left alone', async () => {
+    scheduleState.mockResolvedValue({ hasSchedule: true, started: true });
+    byeLookup.mockResolvedValue('bye-1');
+    const { result } = setup();
+    act(() => result.current.openAddTeam());
+    await act(() => result.current.handleTeamCreateSuccess('new-1'));
+    expect(lateJoin).not.toHaveBeenCalled();
     expect(clear).not.toHaveBeenCalled();
   });
 
