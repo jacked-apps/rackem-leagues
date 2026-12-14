@@ -64,6 +64,9 @@ export const queryKeys = {
     /** All teams in a season */
     bySeason: (seasonId: string) => [...queryKeys.teams.all, 'season', seasonId] as const,
 
+    /** Every team name used in a season, withdrawn teams included (name checks) */
+    namesBySeason: (seasonId: string) => [...queryKeys.teams.all, 'season', seasonId, 'names'] as const,
+
     /** All teams a member is on */
     byMember: (memberId: string) => [...queryKeys.teams.all, 'member', memberId] as const,
 

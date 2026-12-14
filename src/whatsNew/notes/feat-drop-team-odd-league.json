@@ -1,0 +1,13 @@
+[
+  {
+    "text": "On Manage Teams you can now add or drop a team at any point in the season, with an odd or even number of teams: the schedule adjusts itself and played results stay put. Filling the bye mid-season lets you pick which past bye weeks become makeups.",
+    "kind": "feature",
+    "forOperators": true,
+    "headline": "add or drop a team any time"
+  },
+  {
+    "text": "Two teams in the same season can't share a name anymore, and the suggested name for a new team skips names already used.",
+    "kind": "fix",
+    "forOperators": true
+  }
+]

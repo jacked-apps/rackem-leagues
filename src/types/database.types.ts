@@ -4454,6 +4454,26 @@ export type Database = {
         Args: { p_accept: boolean; p_room_id: string }
         Returns: Json
       }
+      apply_late_join: {
+        Args: {
+          p_byes: Json
+          p_past_week_ids: string[]
+          p_season_id: string
+          p_team_id: string
+          p_updates: Json
+        }
+        Returns: string
+      }
+      apply_odd_league_drop: {
+        Args: {
+          p_delete_ids: string[]
+          p_rewire_ids: string[]
+          p_season_id: string
+          p_team_id: string
+          p_updates: Json
+        }
+        Returns: number
+      }
       approve_join_request: {
         Args: {
           p_action: string
@@ -4586,6 +4606,14 @@ export type Database = {
       drop_team_mid_season: {
         Args: { p_season_id: string; p_team_id: string }
         Returns: string
+      }
+      drop_team_to_bye_preseason: {
+        Args: { p_season_id: string; p_team_id: string }
+        Returns: undefined
+      }
+      finish_bye_fill: {
+        Args: { p_makeup_match_ids: string[]; p_team_id: string }
+        Returns: number
       }
       finalize_bracket_hopper: {
         Args: { p_bracket_id: string; p_include_waiting?: boolean }
