@@ -43,6 +43,7 @@ import { createPlaceholderMember } from '@/api/mutations/members';
 import { queryKeys } from '@/api/queryKeys';
 import { supabase } from '@/supabaseClient';
 import { EMAIL_INVITES_ENABLED } from '@/config/featureFlags';
+import { sendInviteEmail } from '@/api/mutations/sendInvite';
 import { toast } from 'sonner';
 import { logger } from '@/utils/logger';
 
@@ -101,16 +102,10 @@ export function CreatePlaceholderModal({
    * surfaced as a soft toast so the create-success path keeps moving.
    */
   const fireSendInvite = async (memberId: string, recipient: string) => {
-    // Email invites are gated off — the edge function's sandbox sender can't
-    // reach real players (see EMAIL_INVITES_ENABLED). Skip the (silently
-    // failing) send entirely; the placeholder + token are still created.
+    // Staging only until Ed has tested real delivery (EMAIL_INVITES_ENABLED).
     if (!EMAIL_INVITES_ENABLED) return;
     if (!teamId) return;
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const jwt = sessionData?.session?.access_token;
-      if (!jwt) return;
-
       let invitedBy = invitedByMemberId;
       if (!invitedBy) {
         const { data: { user } } = await supabase.auth.getUser();
@@ -125,28 +120,19 @@ export function CreatePlaceholderModal({
       }
       if (!invitedBy) return;
 
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-invite`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${jwt}`,
-          },
-          body: JSON.stringify({
-            memberId,
-            email: recipient,
-            teamId,
-            invitedByMemberId: invitedBy,
-            teamName,
-            captainName,
-            baseUrl: window.location.origin,
-          }),
-        },
-      );
-      if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-        logger.warn('send-invite returned non-2xx', { status: response.status, result });
+      const outcome = await sendInviteEmail({
+        memberId,
+        email: recipient,
+        teamId,
+        invitedByMemberId: invitedBy,
+        teamName: teamName ?? 'your team',
+        captainName: captainName ?? 'Your captain',
+        baseUrl: window.location.origin,
+      });
+      if (outcome === 'sent') toast.success(`Invite emailed to ${recipient}`);
+      else {
+        logger.warn('send-invite did not send the email', { outcome });
+        toast.error("The player was added, but the invite email didn't go out. Share the invite link instead.");
       }
     } catch (err) {
       logger.warn('send-invite call failed (non-fatal)', {

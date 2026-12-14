@@ -70,3 +70,4 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [LMS handicap calculator, a dev and staging tool](docs/list/2026-11-04-gated-lms-handicap-calculator.md)
 - [Room Race - a race to 5 as the room's second game](docs/list/2026-11-04-gated-room-race.md)
 - [Scoring Workshop, still in active development](docs/list/2026-11-04-gated-scoring-workshop.md)
+- [Email invites - a captain or operator emails a player their invite link (staging only)](docs/list/2026-12-14-gated-email-invites.md)
