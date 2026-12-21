@@ -27,6 +27,7 @@ import type { PartialMember } from '@/types/member';
 import { isPlaceholderMember, getPlayerDisplayName } from '@/types/member';
 import type { Venue, LeagueVenue } from '@/types/venue';
 import { logger } from '@/utils/logger';
+import { duplicateNameError, initialTeamName, reservedNameError } from './team-management/teamNameRules';
 
 interface TeamEditorModalProps {
   /** League ID for the team */
@@ -67,8 +68,15 @@ interface TeamEditorModalProps {
     /** Current status — when 'bye', saving with a captain fills it (→ 'active'). */
     status?: import('@/types/team').TeamStatus;
   } | null;
-  /** Called when team is successfully created/updated */
-  onSuccess: () => void;
+  /** Every team in the season (id + name, withdrawn included): a name already used is refused. */
+  takenTeamNames?: { id: string; name: string }[];
+  /** Called when team is successfully created/updated (with the new team's id on create). */
+  onSuccess: (createdTeamId?: string) => void;
+  /**
+   * Filling a BYE: asked before saving, e.g. which past bye weeks become
+   * makeups. Resolve false to stay in the editor without saving.
+   */
+  onBeforeByeFill?: (teamId: string) => Promise<boolean>;
   /** Called when user cancels or closes modal */
   onCancel: () => void;
   /** Variant: 'operator' allows all edits, 'captain' restricts captain field */
@@ -96,6 +104,8 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
   allTeams,
   existingTeam,
   onSuccess,
+  takenTeamNames = [],
+  onBeforeByeFill,
   onCancel,
   variant = 'operator',
 }) => {
@@ -145,7 +155,8 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
     ? assignedVenues[0].id
     : '';
 
-  const [teamName, setTeamName] = useState(existingTeam?.team_name || defaultTeamName);
+  // A BYE being filled starts with "Team N", not "BYE" (see teamNameRules).
+  const [teamName, setTeamName] = useState(initialTeamName(existingTeam?.team_name, defaultTeamName));
   const [captainId, setCaptainId] = useState(existingTeam?.captain_id || '');
   const [homeVenueId, setHomeVenueId] = useState(existingTeam?.home_venue_id || defaultVenueId);
   const [error, setError] = useState<string | null>(null);
@@ -294,6 +305,10 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
    */
   const validate = (): string | null => {
     if (!teamName.trim()) return 'Team name is required';
+    const reserved = reservedNameError(teamName);
+    if (reserved) return reserved;
+    const duplicate = duplicateNameError(teamName, takenTeamNames, existingTeam?.id);
+    if (duplicate) return duplicate;
 
     // Check for profanity if operator has filter enabled
     if (operatorProfanityFilterEnabled && containsProfanity(teamName)) {
@@ -319,8 +334,11 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
     setError(null);
 
     try {
+      // Filling a BYE: let the page ask its questions first (past bye weeks).
+      if (existingTeam?.status === 'bye' && onBeforeByeFill && !(await onBeforeByeFill(existingTeam.id))) return;
       const rosterPlayers = getAllPlayerIds();
 
+      let createdTeamId: string | undefined;
       if (isEditing && existingTeam) {
         // UPDATE existing team. Filling a bye: a save here always has a captain
         // (validation requires one), so a 'bye' row being saved is becoming a
@@ -338,7 +356,7 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
 
       } else {
         // CREATE new team
-        await createTeamMutation.mutateAsync({
+        const created = await createTeamMutation.mutateAsync({
           seasonId,
           leagueId,
           captainId,
@@ -347,10 +365,10 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
           homeVenueId: homeVenueId || null,
           rosterPlayerIds: rosterPlayers,
         });
-
+        createdTeamId = created.id;
       }
 
-      onSuccess();
+      onSuccess(createdTeamId);
     } catch (err) {
       logger.error('Error saving team', { error: err instanceof Error ? err.message : String(err) });
       setError(err instanceof Error ? err.message : 'Failed to save team');

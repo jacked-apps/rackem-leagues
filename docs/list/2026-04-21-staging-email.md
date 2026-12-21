@@ -2,7 +2,7 @@
 summary: Send app email through MXroute - production sign-in codes first, then email invites
 kind: task
 added: 2026-04-21
-checked: 2026-11-23
+checked: 2026-12-14
 owner: both
 ---
 
@@ -17,7 +17,7 @@ The DNS check passes all four records. A reset email reached Gmail's inbox from
 `noreply@rackemleagues.com` with SPF, DKIM and DMARC all PASS. Still to try: the
 code sign-in and the new-user welcome email (runbook Step 6, items 2-4).
 
-**Part 2: email invites: code BUILT, waiting on Jack.** `send-invite` now sends
+**Part 2: email invites: MERGED (#332) and released in v1.13.0 (2026-12-14); the locked send-test-email answers 403 on staging and production, so the new code is live. Waiting on Jack to confirm his test emails came back {"sent":true}; then Claude turns invites on, staging first.** `send-invite` now sends
 through the same mailbox (`supabase/functions/_shared/sendMail.ts`, SMTP on port
 465, which Supabase doesn't block), and only signed-in users can call it.
 `send-test-email` is locked with a secret. Tested locally against Mailpit.

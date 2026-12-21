@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- test fixtures use minimal `as any` shapes */
 /**
  * @fileoverview Tests for TeamsPanel — the main Teams section. The heavy TeamCard
- * child is mocked so we test the panel's own logic (Add Team guards, the bye
- * warning, the empty states, import visibility, and the action wiring).
+ * child is mocked so we test the panel's own logic (Add Team guards, the
+ * fill-the-BYE popup, the empty states, import visibility, the action wiring).
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -57,10 +57,27 @@ describe('TeamsPanel', () => {
     expect(base.onAddTeam).toHaveBeenCalled();
   });
 
-  it('open BYE → shows the bye warning and disables Add Team', () => {
-    render(<TeamsPanel {...base} hasBye teams={[{ id: 'b1', status: 'bye', team_name: 'BYE' } as any]} />);
-    expect(screen.getByText(/open BYE slot/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /add team/i })).toBeDisabled();
+  it('open BYE → Add Team opens the fill-the-BYE popup, which opens the BYE in the editor', () => {
+    const onEditTeam = vi.fn();
+    const bye = { id: 'b1', status: 'bye', team_name: 'BYE' } as any;
+    render(<TeamsPanel {...base} hasBye onEditTeam={onEditTeam} teams={[bye]} />);
+    fireEvent.click(screen.getByRole('button', { name: /add team/i }));
+    expect(base.onAddTeam).not.toHaveBeenCalled(); // no separate team
+    expect(screen.getByText('Fill your BYE instead')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /fill the bye/i }));
+    expect(onEditTeam).toHaveBeenCalledWith(bye);
+  });
+
+  it('the BYE is listed last and Add Team comes after it', () => {
+    render(<TeamsPanel {...base} hasBye teams={[
+      { id: 'b1', status: 'bye', team_name: 'BYE' } as any,
+      { id: 't1', status: 'active', team_name: 'Aces' } as any,
+    ]} />);
+    const bye = screen.getByTestId('team-b1');
+    const aces = screen.getByTestId('team-t1');
+    const add = screen.getByRole('button', { name: /add team/i });
+    expect(aces.compareDocumentPosition(bye) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(bye.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('at max teams → Add Team disabled', () => {

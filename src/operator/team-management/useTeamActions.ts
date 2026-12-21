@@ -1,36 +1,85 @@
 /**
  * @fileoverview useTeamActions — team-side logic for the Manage Teams surface:
- * the team-editor modal state (add/edit), delete (gated on the team having zero
- * matches), row expansion, and the default-name helper. Extracted from
+ * the team-editor modal state (add/edit), delete/drop (see useTeamDrop), row
+ * expansion, and the default-name helper. Extracted from
  * `src/operator/TeamManagement.tsx` as part of the content decomposition.
  *
  * `confirm` is passed in (the container owns `useConfirmDialog` so it can render
  * the dialog) — the hook calls it for the delete confirmation.
+ *
+ * Ed's rules (2026-12-13; docs/guides/team-add-drop-rules.md):
+ * - Filling the BYE ("Fill" on its card: the editor turns the BYE row into a
+ *   real team) keeps the schedule. Before the save, the operator ticks which
+ *   past bye weeks become makeups (ByeMakeupChecklist, Ed 2026-12-14); after
+ *   it, finishByeFill reopens those (the rest stand) and gives its upcoming
+ *   home matches its venue (scenarios D before play, H after).
+ * - ADDING a separate team to an even league before any game is played
+ *   changes the number of schedule spots (8 → 10), so the schedule is cleared
+ *   and the operator builds a new one (scenario B). After play (scenario F),
+ *   applyLateJoin adds a BYE, records the played weeks as no win/no loss for
+ *   the new team, and splits one match per remaining week to fit it in.
  */
 
-import { useState } from 'react';
-import { supabase } from '@/supabaseClient';
+import { useRef, useState } from 'react';
 import { logger } from '@/utils/logger';
 import { toast } from 'sonner';
-import { convertTeamToBye } from '@/api/mutations/teams';
+import { clearSchedule } from '@/utils/scheduleGenerator';
+import { fetchSeasonScheduleState, finishByeFill } from './preSeasonSchedule';
+import { useTeamDrop } from './useTeamDrop';
+import { useByeMakeupChoice } from './useByeMakeupChoice';
+import { applyLateJoin } from './lateJoin';
+import { fetchSeasonByeTeamId } from './dropTeamOddLeague';
+import { useSeasonTeamNames } from './seasonTeamNames';
+import { nextDefaultTeamName } from './teamNameRules';
+import { useInvalidateSeasonSchedule } from '@/api/hooks/useInvalidateSeasonSchedule';
 import type { TeamWithQueryDetails } from '@/types/team';
 import type { ConfirmOptions } from '@/hooks/useConfirmDialog';
+
+export interface TeamActionsOptions {
+  /** The season being managed (needed to rebuild its schedule after an add). */
+  seasonId?: string | null;
+  /** Called after the schedule was cleared (pre-season add/remove): go rebuild it. */
+  onScheduleCleared?: (seasonId: string) => void;
+}
 
 export function useTeamActions(
   teams: TeamWithQueryDetails[],
   refreshTeams: () => Promise<void> | void,
   confirm: (options: ConfirmOptions) => Promise<boolean>,
+  { seasonId, onScheduleCleared }: TeamActionsOptions = {},
 ) {
   const [showTeamEditor, setShowTeamEditor] = useState(false);
   const [editingTeam, setEditingTeam] = useState<TeamWithQueryDetails | null>(null);
   const [expandedTeams, setExpandedTeams] = useState<Set<string>>(new Set());
+  const { handleDeleteTeam } = useTeamDrop({ teams, refreshTeams, confirm, onScheduleCleared });
+  const scheduleChanged = useInvalidateSeasonSchedule();
+  // Every name used this season, withdrawn teams included (name checks).
+  const { data: seasonTeamNames = [], refetch: refetchTeamNames } = useSeasonTeamNames(seasonId);
+  // Past bye weeks the operator ticked as makeups, chosen just before a fill is saved.
+  const { ask: askByeMakeups, checklist: byeMakeupChecklist } = useByeMakeupChoice();
+  const makeupIds = useRef<string[]>([]);
+
+  /** Before a BYE fill saves: pick makeups. False = operator backed out. */
+  const beforeByeFill = async (teamId: string): Promise<boolean> => {
+    try {
+      const ids = await askByeMakeups(teamId);
+      if (ids === null) return false;
+      makeupIds.current = ids;
+      return true;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+      return false;
+    }
+  };
 
   const openAddTeam = () => {
+    void refetchTeamNames();
     setEditingTeam(null);
     setShowTeamEditor(true);
   };
 
   const openEditTeam = (team: TeamWithQueryDetails) => {
+    void refetchTeamNames();
     setEditingTeam(team);
     setShowTeamEditor(true);
   };
@@ -40,132 +89,67 @@ export function useTeamActions(
     setEditingTeam(null);
   };
 
-  const handleTeamCreateSuccess = async () => {
-    setShowTeamEditor(false);
-    setEditingTeam(null);
-    await refreshTeams();
+  /**
+   * A NEW team was added to a season whose schedule exists but hasn't started:
+   * that schedule no longer fits, so clear it and send the operator to build a
+   * fresh one. (Editing a team, incl. "Fill" on the BYE, keeps the schedule:
+   * Fill puts a real team into the BYE's slot, which stays perfect.)
+   */
+  const rebuildAfterAdd = async (id: string, newTeamId: string | null) => {
+    try {
+      const state = await fetchSeasonScheduleState(id);
+      if (!state.hasSchedule) return;
+      if (state.started) {
+        // Scenario F: joining an even league mid-season (with a BYE, Add Team
+        // steers to filling it instead, so a BYE here means nothing to do).
+        if (!newTeamId || (await fetchSeasonByeTeamId(id))) return;
+        const r = await applyLateJoin(newTeamId, id);
+        await scheduleChanged(id);
+        await refreshTeams();
+        toast.success(`Team added to the schedule for the ${r.scheduledWeeks} remaining weeks. A BYE was added for the odd count.${r.missedWeeks > 0 ? ` The ${r.missedWeeks} weeks already played count as no win and no loss for the new team.` : ''}`);
+        return;
+      }
+      const cleared = await clearSchedule(id);
+      if (!cleared.success) throw new Error(cleared.error ?? 'Failed to clear the schedule');
+      await scheduleChanged(id);
+      toast.success('Team added. The schedule was cleared so you can build a fresh one for the new team count.');
+      onScheduleCleared?.(id);
+    } catch (err) {
+      logger.error('Error rebuilding schedule after adding a team', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      toast.error(`Team added, but the schedule could not be updated: ${err instanceof Error ? err.message : String(err)}`);
+    }
   };
 
   /**
-   * Delete or DROP a team, depending on its schedule state:
-   *
-   * - No matches yet → genuine hard delete (typo / pre-schedule cleanup).
-   * - Schedule exists, no games played (pre-season) → repurpose the team's slot
-   *   as the BYE (`convertTeamToBye`), keeping the round-robin even with NO
-   *   reschedule.
-   * - Schedule exists, games played (mid-season) → withdraw the team (its past
-   *   results stay on the record) and replace it with a fresh BYE for every
-   *   remaining match, via the atomic `drop_team_mid_season` RPC.
-   *
-   * The DB FK is RESTRICT, so a raw delete of a team with matches would fail —
-   * the drop paths are the supported way to remove a scheduled team.
+   * The BYE was just filled in place: reset its settled bye weeks (makeups
+   * the operator settles) and give its home matches its venue + tables.
    */
-  const handleDeleteTeam = async (teamId: string) => {
-    const { count: matchCount, error: countError } = await supabase
-      .from('matches')
-      .select('id', { count: 'exact', head: true })
-      .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`);
-
-    if (countError) {
-      logger.error('Error counting team matches', { error: countError.message });
-      toast.error('Could not check team matches. Please try again.');
-      return;
-    }
-
-    // No schedule yet → genuine hard delete (typo / pre-schedule cleanup).
-    if ((matchCount ?? 0) === 0) {
-      const confirmed = await confirm({
-        title: 'Delete Team?',
-        message:
-          'This team has no matches yet. Deleting it will permanently remove the team and its roster. This cannot be undone.',
-        confirmText: 'Delete Team',
-        confirmVariant: 'destructive',
-      });
-      if (!confirmed) return;
-
-      try {
-        const { error } = await supabase.from('teams').delete().eq('id', teamId);
-        if (error) throw error;
-        await refreshTeams();
-      } catch (err) {
-        logger.error('Error deleting team', {
-          error: err instanceof Error ? err.message : String(err),
-        });
-        toast.error(err instanceof Error ? err.message : 'Failed to delete team');
-      }
-      return;
-    }
-
-    // Schedule exists → this is a "drop", not a delete. Split on whether any
-    // game has been played: pre-season repurposes the slot as a bye; mid-season
-    // withdraws + replaces remaining matches.
-    const { count: playedCount, error: playedError } = await supabase
-      .from('matches')
-      .select('id', { count: 'exact', head: true })
-      .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
-      .or('winner_team_id.not.is.null,status.in.(in_progress,awaiting_verification,completed,forfeited)');
-
-    if (playedError) {
-      logger.error('Error checking played matches', { error: playedError.message });
-      toast.error("Could not check the team's matches. Please try again.");
-      return;
-    }
-
-    const seasonForTeam = teams.find((t) => t.id === teamId)?.season_id;
-    if (!seasonForTeam) {
-      toast.error('Could not determine the season for this team.');
-      return;
-    }
-
-    // Mid-season (games already played) → withdraw the team (past results stay)
-    // and replace it with a fresh BYE for every remaining match. One atomic RPC.
-    if ((playedCount ?? 0) > 0) {
-      const confirmed = await confirm({
-        title: 'Drop this team mid-season?',
-        message:
-          'This team is withdrawn — its past results stay on the record — and a BYE replaces it for all its REMAINING matches, so its upcoming opponents get bye weeks. This cannot be undone.',
-        confirmText: 'Drop Team',
-        confirmVariant: 'destructive',
-      });
-      if (!confirmed) return;
-
-      try {
-        const { error: rpcError } = await supabase.rpc('drop_team_mid_season', {
-          p_team_id: teamId,
-          p_season_id: seasonForTeam,
-        });
-        if (rpcError) throw new Error(rpcError.message);
-        await refreshTeams();
-        toast.success('Team dropped — its remaining matches are now BYE weeks.');
-      } catch (err) {
-        logger.error('Error dropping team mid-season', {
-          error: err instanceof Error ? err.message : String(err),
-        });
-        toast.error(err instanceof Error ? err.message : 'Failed to drop team');
-      }
-      return;
-    }
-
-    // Pre-season (no games played) → repurpose the team's slot as the BYE.
-    const confirmed = await confirm({
-      title: 'Drop this team?',
-      message:
-        'This team becomes the BYE: its name and roster are cleared, its players are freed, and every team scheduled against it gets a bye week that week. The schedule is NOT regenerated. This cannot be undone.',
-      confirmText: 'Drop to BYE',
-      confirmVariant: 'destructive',
-    });
-    if (!confirmed) return;
-
+  const finishFill = async (teamId: string, id: string) => {
     try {
-      await convertTeamToBye({ teamId, seasonId: seasonForTeam });
+      const reset = await finishByeFill(teamId, makeupIds.current);
+      makeupIds.current = [];
+      await scheduleChanged(id);
       await refreshTeams();
-      toast.success('Team dropped — its schedule slot is now a BYE.');
+      toast.success(reset > 0
+        ? `The new team takes the BYE's place. ${reset} past bye ${reset === 1 ? 'week is' : 'weeks are'} now a makeup to play or score.`
+        : "The new team takes the BYE's place. The schedule is unchanged.");
     } catch (err) {
-      logger.error('Error converting team to bye', {
-        error: err instanceof Error ? err.message : String(err),
-      });
-      toast.error(err instanceof Error ? err.message : 'Failed to drop team');
+      logger.error('Error finishing a BYE fill', { error: err instanceof Error ? err.message : String(err) });
+      toast.error(`The team was saved, but its matches could not be updated: ${err instanceof Error ? err.message : String(err)}`);
     }
+  };
+
+  const handleTeamCreateSuccess = async (newTeamId?: string) => {
+    const wasAdd = editingTeam === null;
+    const filledByeId = editingTeam?.status === 'bye' ? editingTeam.id : null;
+    setShowTeamEditor(false);
+    setEditingTeam(null);
+    await refreshTeams();
+    if (!seasonId) return;
+    if (filledByeId) await finishFill(filledByeId, seasonId);
+    else if (wasAdd) await rebuildAfterAdd(seasonId, newTeamId ?? null);
   };
 
   const toggleTeamExpansion = (teamId: string) => {
@@ -177,7 +161,13 @@ export function useTeamActions(
     });
   };
 
-  const generateDefaultTeamName = (): string => `Team ${teams.length + 1}`;
+  /**
+   * The first "Team N" no team this season uses, withdrawn teams included
+   * (they still show in old match history). Counting teams instead (count + 1)
+   * collided after a drop.
+   */
+  const generateDefaultTeamName = (): string =>
+    nextDefaultTeamName([...teams.map((t) => t.team_name), ...seasonTeamNames.map((t) => t.name)]);
 
   return {
     showTeamEditor,
@@ -187,8 +177,14 @@ export function useTeamActions(
     openEditTeam,
     closeTeamEditor,
     handleTeamCreateSuccess,
+    /** Passed to the team editor: asks which past bye weeks become makeups. */
+    beforeByeFill,
+    /** Render in the page: the past-bye-weeks checklist when open. */
+    byeMakeupChecklist,
     handleDeleteTeam,
     toggleTeamExpansion,
     generateDefaultTeamName,
+    /** Every team (id + name) this season, for the editor's duplicate-name check. */
+    seasonTeamNames,
   };
 }
