@@ -19,7 +19,7 @@ describe('Home', () => {
     for (const link of screen.getAllByRole('link', { name: /sign in/i })) {
       expect(link).toHaveAttribute('href', '/login');
     }
-    expect(screen.getByRole('link', { name: /create account/i })).toHaveAttribute('href', '/register');
+    expect(screen.getByRole('link', { name: /create account/i })).toHaveAttribute('href', '/login?new=1');
     expect(screen.queryByText('Go to My Teams')).not.toBeInTheDocument();
   });
 

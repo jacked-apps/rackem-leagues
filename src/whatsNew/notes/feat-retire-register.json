@@ -1,0 +1,11 @@
+[
+  {
+    "text": "Creating an account is now the same as signing in: enter your email, type the code we send, and you're in. No password to make up. Old sign-up links still work and take you to the right place.",
+    "kind": "improvement"
+  },
+  {
+    "text": "The invite dialog's Share link and QR code are now the player's own invite link, the same one the email sends. Save their email first and the link appears.",
+    "kind": "improvement",
+    "forOperators": true
+  }
+]

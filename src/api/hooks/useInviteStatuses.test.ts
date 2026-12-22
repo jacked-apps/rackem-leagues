@@ -12,7 +12,7 @@ import { latestInviteStatusByMember } from './useInviteStatuses';
 
 const NOW = new Date('2026-12-22T12:00:00Z');
 const row = (member_id: string, status: string, expires_at: string, created_at = '2026-12-10T00:00:00Z') => ({
-  member_id, status, expires_at, created_at, email: `${member_id}@example.com`,
+  member_id, status, expires_at, created_at, email: `${member_id}@example.com`, token: `tok-${member_id}`,
 });
 
 describe('latestInviteStatusByMember', () => {

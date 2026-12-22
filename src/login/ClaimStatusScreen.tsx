@@ -81,7 +81,7 @@ export function ClaimStatusScreen({
           </Button>
         </div>
         <CardFooter className="mt-4 text-sm flex justify-around w-full">
-          <Link to="/register">Don't have an account? Register</Link>
+          <span className="text-muted-foreground">New here? The same button creates your account.</span>
         </CardFooter>
       </LoginCard>
     );

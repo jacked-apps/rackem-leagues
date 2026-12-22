@@ -48,6 +48,6 @@ describe('SignInFirstLink', () => {
     expect(screen.getByRole('link', { name: 'Sign in' }))
       .toHaveAttribute('href', '/login?redirect=%2Fleague-operator-application');
     expect(screen.getByRole('link', { name: 'Create account' }))
-      .toHaveAttribute('href', '/register?redirect=%2Fleague-operator-application');
+      .toHaveAttribute('href', '/login?new=1&redirect=%2Fleague-operator-application');
   });
 });

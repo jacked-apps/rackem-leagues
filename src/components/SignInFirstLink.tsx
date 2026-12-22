@@ -69,7 +69,7 @@ export function SignInFirstLink({ to, reason, children }: SignInFirstLinkProps) 
             <DialogClose asChild>
               <Button variant="ghost" loadingText="none">Not now</Button>
             </DialogClose>
-            <Link to={`/register?redirect=${encodeURIComponent(to)}`}>
+            <Link to={`/login?new=1&redirect=${encodeURIComponent(to)}`}>
               <Button variant="outline" loadingText="none" className="w-full">Create account</Button>
             </Link>
             <Link to={`/login?redirect=${encodeURIComponent(to)}`}>

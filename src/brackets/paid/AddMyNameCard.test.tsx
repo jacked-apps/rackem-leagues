@@ -60,10 +60,10 @@ describe('AddMyNameCard', () => {
     renderWithProviders(<AddMyNameCard onAdd={vi.fn()} redirectPath="/brackets/join/jt-1" />);
 
     expect(screen.getByText(/takes a minute/i)).toBeTruthy();
-    // Register can't return the player here yet, so it must not claim to.
+    // Creates the account by emailed code; the wording asks them to scan again, no trip back promised.
     expect(
       screen.getByRole('link', { name: /create an account/i }).getAttribute('href')
-    ).toBe('/register');
+    ).toBe('/login?new=1');
   });
 
   it('still offers guest entry, plainly', () => {
