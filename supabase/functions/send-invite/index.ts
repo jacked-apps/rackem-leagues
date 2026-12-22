@@ -29,6 +29,7 @@
  *
  * Request body:
  *   - memberId, email, teamId, invitedByMemberId, teamName, captainName, baseUrl
+ *   - oneTap (optional): true to put a one-time sign-in in the button
  *
  * Response:
  *   - { success: true, token_created: bool, email_sent: bool, inviteType: 'claim'|'register', one_tap: bool }
@@ -70,7 +71,7 @@ serve(async (req) => {
   }
 
   try {
-    const { memberId, email, teamId, invitedByMemberId, teamName, captainName, baseUrl } =
+    const { memberId, email, teamId, invitedByMemberId, teamName, captainName, baseUrl, oneTap } =
       await req.json();
 
     // Validate inputs — these are required to even attempt token creation.
@@ -169,12 +170,16 @@ serve(async (req) => {
     // the function; without a key the link still works (the claim page
     // emails a fresh sign-in).
     // =====================================================================
-    const generated = await withTimeout(
-      supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email: emailLower }),
-      5000
-    );
+    // Only when the app asks (oneTap; gated off in production until checked
+    // on staging, see src/config/featureFlags.ts ONE_TAP_INVITES_ENABLED).
+    const generated = oneTap === true
+      ? await withTimeout(
+          supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email: emailLower }),
+          5000
+        )
+      : null;
     const signIn = signInFromGeneratedLink(generated?.data?.properties);
-    if (!signIn) console.warn("No one-tap sign-in for invite:", generated?.error?.message ?? "timeout");
+    if (!signIn && oneTap === true) console.warn("No one-tap sign-in for invite:", generated?.error?.message ?? "timeout");
     // Wording only: someone who has signed in before gets "claim" copy. (An
     // invite re-sent to a person who never signed in is still "join".)
     const isExistingUser = !!generated?.data?.user?.last_sign_in_at;

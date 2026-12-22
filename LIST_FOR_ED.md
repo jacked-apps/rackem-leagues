@@ -73,3 +73,4 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Room Race - a race to 5 as the room's second game](docs/list/2026-11-04-gated-room-race.md)
 - [Scoring Workshop, still in active development](docs/list/2026-11-04-gated-scoring-workshop.md)
 - [Email invites - a captain or operator emails a player their invite link (staging only)](docs/list/2026-12-14-gated-email-invites.md)
+- [One-tap email invites - the email signs the player in; new players get their name prefilled, then Join](docs/list/2026-12-22-gated-one-tap-invites.md)

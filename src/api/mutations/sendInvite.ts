@@ -9,6 +9,7 @@
  * invite screen ignored it and always said "Invite sent".)
  */
 
+import { ONE_TAP_INVITES_ENABLED } from '@/config/featureFlags';
 import { supabase } from '@/supabaseClient';
 
 /** What the invite screen sends to `send-invite`. */
@@ -39,7 +40,10 @@ export type SendInviteOutcome = 'sent' | 'saved-not-sent' | 'failed';
  * @returns What happened, so the screen can say so honestly
  */
 export async function sendInviteEmail(params: SendInviteParams): Promise<SendInviteOutcome> {
-  const { data, error } = await supabase.functions.invoke('send-invite', { body: params });
+  // oneTap: put a one-time sign-in in the email's button (gated, see featureFlags).
+  const { data, error } = await supabase.functions.invoke('send-invite', {
+    body: { ...params, oneTap: ONE_TAP_INVITES_ENABLED },
+  });
   if (error) return 'failed';
   return (data as { email_sent?: boolean } | null)?.email_sent === true ? 'sent' : 'saved-not-sent';
 }

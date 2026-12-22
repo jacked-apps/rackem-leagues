@@ -6,7 +6,7 @@
  * in local dev, and can be force-enabled per environment via a Vite env var.
  */
 
-import { isStaging } from './environment';
+import { isProduction, isStaging } from './environment';
 
 /**
  * Passwordless one-door sign-in (email OTP code + social shortcuts).
@@ -34,6 +34,17 @@ export const PASSWORDLESS_SIGN_IN_ENABLED =
  * manual share-link) — those don't send email and work fine.
  */
 export const EMAIL_INVITES_ENABLED = import.meta.env.VITE_EMAIL_INVITES === 'true' || isStaging;
+
+/**
+ * One-tap email invites (onboarding overhaul 2.1): the invite email signs the
+ * player in, and /claim-player is the new front door (ClaimInvitePage) with
+ * the profile form prefilled. GATED: on everywhere but production until Ed
+ * checks it on staging (docs/list/2026-12-22-gated-one-tap-invites.md).
+ * Doors it covers: the /claim-player route (NavRoutes) and the one-tap key in
+ * the email (send-invite only makes it when the app sends oneTap: true, see
+ * sendInvite.ts). Un-gate together with EMAIL_INVITES_ENABLED going live.
+ */
+export const ONE_TAP_INVITES_ENABLED = import.meta.env.VITE_ONE_TAP_INVITES === 'true' || !isProduction;
 
 // Message push notifications shipped un-gated on 2026-09-05. The old
 // `PUSH_NOTIFICATIONS_ENABLED` flag existed because the client could subscribe
