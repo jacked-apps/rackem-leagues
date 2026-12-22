@@ -5,8 +5,8 @@
 -- Sources, checked 2026-12-22:
 --   BCA Pool League World Championships (CSI), Westgate Las Vegas:
 --     https://www.playcsipool.com/2027-bcapl-world-championships.html
---     2027 is the event page; 2028-2030 are its "Future dates" list.
---     Note BCA moved from May to late Feb / early Mar starting 2027.
+--     Note BCA moved from May to late Feb / early Mar for 2027. The page also
+--     lists 2028-2030 "future dates"; left out until each year is confirmed.
 --   APA World Pool Championships, Westgate Las Vegas:
 --     https://poolplayers.com/world-pool-championships/
 --     8-Ball Aug 3-8, 9-Ball Aug 10-14; the whole event is Aug 3-14.
@@ -17,8 +17,5 @@
 INSERT INTO championship_date_options (organization, year, start_date, end_date, dev_verified)
 VALUES
   ('BCA', 2027, '2027-02-23', '2027-03-06', true),
-  ('BCA', 2028, '2028-02-29', '2028-03-11', true),
-  ('BCA', 2029, '2029-02-27', '2029-03-10', true),
-  ('BCA', 2030, '2030-02-19', '2030-03-02', true),
   ('APA', 2027, '2027-08-03', '2027-08-14', true)
 ON CONFLICT DO NOTHING;
