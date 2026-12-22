@@ -102,7 +102,7 @@ export function CreatePlaceholderModal({
    * surfaced as a soft toast so the create-success path keeps moving.
    */
   const fireSendInvite = async (memberId: string, recipient: string) => {
-    // Staging only until Ed has tested real delivery (EMAIL_INVITES_ENABLED).
+    // Off in local dev only: no mailbox there (EMAIL_INVITES_ENABLED).
     if (!EMAIL_INVITES_ENABLED) return;
     if (!teamId) return;
     try {

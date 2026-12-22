@@ -14,7 +14,7 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 
 - [Add a way to remove a bye team (only "Fill" exists today)](docs/list/2026-06-09-remove-bye-team.md)
 - [Check on staging that schedule week numbers run 1 to N with no duplicates](docs/list/2026-06-30-staging-week-numbers-check.md)
-- [Send app email through MXroute - production sign-in codes first, then email invites](docs/list/2026-04-21-staging-email.md)
+- [Finish checking production email - the sign-in code and the new-user welcome email](docs/list/2026-04-21-staging-email.md)
 
 ## Later
 
@@ -72,4 +72,3 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [LMS handicap calculator, a dev and staging tool](docs/list/2026-11-04-gated-lms-handicap-calculator.md)
 - [Room Race - a race to 5 as the room's second game](docs/list/2026-11-04-gated-room-race.md)
 - [Scoring Workshop, still in active development](docs/list/2026-11-04-gated-scoring-workshop.md)
-- [Email invites - a captain or operator emails a player their invite link (staging only)](docs/list/2026-12-14-gated-email-invites.md)

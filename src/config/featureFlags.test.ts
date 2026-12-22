@@ -1,13 +1,13 @@
 /**
- * @fileoverview EMAIL_INVITES_ENABLED: on in staging only (off in production and
- * local dev) unless VITE_EMAIL_INVITES forces it (gated until Ed tests real delivery).
+ * @fileoverview EMAIL_INVITES_ENABLED: on in staging and production, off in
+ * local dev (no mailbox there) unless VITE_EMAIL_INVITES forces it.
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-async function flagWith(isStaging: boolean, forced?: string) {
+async function flagWith(isDevelopment: boolean, forced?: string) {
   vi.resetModules();
-  vi.doMock('./environment', () => ({ isStaging }));
+  vi.doMock('./environment', () => ({ isDevelopment }));
   if (forced !== undefined) vi.stubEnv('VITE_EMAIL_INVITES', forced);
   return (await import('./featureFlags')).EMAIL_INVITES_ENABLED;
 }
@@ -15,15 +15,15 @@ async function flagWith(isStaging: boolean, forced?: string) {
 describe('EMAIL_INVITES_ENABLED', () => {
   afterEach(() => { vi.unstubAllEnvs(); vi.doUnmock('./environment'); });
 
-  it('is on in staging', async () => {
-    expect(await flagWith(true, '')).toBe(true);
+  it('is on in staging and production', async () => {
+    expect(await flagWith(false, '')).toBe(true);
   });
 
-  it('is off everywhere else (production, local dev)', async () => {
-    expect(await flagWith(false, '')).toBe(false);
+  it('is off in local dev', async () => {
+    expect(await flagWith(true, '')).toBe(false);
   });
 
-  it('can still be forced on', async () => {
-    expect(await flagWith(false, 'true')).toBe(true);
+  it('can be forced on in local dev', async () => {
+    expect(await flagWith(true, 'true')).toBe(true);
   });
 });

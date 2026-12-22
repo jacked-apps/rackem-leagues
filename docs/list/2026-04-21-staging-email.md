@@ -1,8 +1,8 @@
 ---
-summary: Send app email through MXroute - production sign-in codes first, then email invites
+summary: Finish checking production email - the sign-in code and the new-user welcome email
 kind: task
 added: 2026-04-21
-checked: 2026-11-23
+checked: 2026-12-22
 owner: both
 ---
 
@@ -17,16 +17,6 @@ The DNS check passes all four records. A reset email reached Gmail's inbox from
 `noreply@rackemleagues.com` with SPF, DKIM and DMARC all PASS. Still to try: the
 code sign-in and the new-user welcome email (runbook Step 6, items 2-4).
 
-**Part 2: email invites: code BUILT, waiting on Jack.** `send-invite` now sends
-through the same mailbox (`supabase/functions/_shared/sendMail.ts`, SMTP on port
-465, which Supabase doesn't block), and only signed-in users can call it.
-`send-test-email` is locked with a secret. Tested locally against Mailpit.
-Jack's steps: `docs/ops/mxroute-app-email.md` (function secrets on staging and
-production, then one test email each).
+**Part 2: email invites: DONE 2026-12-22.** Ed sent himself a real invite from staging and it reached his Gmail inbox (not spam). Turned on for production in the email-invites-live PR; it reaches players with the next release, together with the send-invite CORS fix (#337).
 
-**After Jack's test passes (Claude):** turn on `EMAIL_INVITES_ENABLED`
-(`src/config/featureFlags.ts`), gated to non-production first. Make the invite
-screens say when the email didn't send (they ignore `email_sent` today). Invites
-by link or QR keep working meanwhile.
 
-**2026-12-14:** Jack says email is sending. Invites are switched on for staging only so Ed can test a real one: see the gated item `docs/list/2026-12-14-gated-email-invites.md`.
