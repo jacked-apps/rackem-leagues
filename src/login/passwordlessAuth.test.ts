@@ -47,6 +47,17 @@ describe('requestEmailCode', () => {
     });
   });
 
+  it("asks Supabase to point the email's button back at the page the code was asked for", async () => {
+    mockedAuth.signInWithOtp.mockResolvedValue({ data: {}, error: null });
+
+    await requestEmailCode('player@example.com', '/claim-player?claim=m1&token=t1');
+
+    expect(mockedAuth.signInWithOtp).toHaveBeenCalledWith({
+      email: 'player@example.com',
+      options: { emailRedirectTo: `${window.location.origin}/claim-player?claim=m1&token=t1` },
+    });
+  });
+
   it('throws on a blank email without calling Supabase', async () => {
     await expect(requestEmailCode('   ')).rejects.toThrow(/email/i);
     expect(mockedAuth.signInWithOtp).not.toHaveBeenCalled();

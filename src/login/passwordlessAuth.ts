@@ -23,16 +23,26 @@ import type { Session, User } from '@supabase/supabase-js';
  * Relies on the default `shouldCreateUser: true`, so a brand-new email creates
  * an account and an existing email logs in — the same call either way.
  *
+ * The email also has a "Sign me in" button (onboarding 2.1c) that opens
+ * /confirm (EmailConfirmation). `returnPath` rides along as Supabase's
+ * redirect, so that button lands the player back where they asked for the
+ * code (an invite, a join page). Supabase only keeps a redirect on its
+ * allow-list; otherwise the button lands on the site's home.
+ *
  * @param email - The address to send the code to.
+ * @param returnPath - Where the email's button should land, e.g. '/join/abc'.
  * @throws Error if the email is blank or Supabase rejects the request.
  */
-export async function requestEmailCode(email: string): Promise<void> {
+export async function requestEmailCode(email: string, returnPath?: string): Promise<void> {
   const trimmed = email.trim();
   if (!trimmed) {
     throw new Error('Please enter your email address.');
   }
 
-  const { error } = await supabase.auth.signInWithOtp({ email: trimmed });
+  const { error } = await supabase.auth.signInWithOtp({
+    email: trimmed,
+    options: returnPath ? { emailRedirectTo: `${window.location.origin}${returnPath}` } : undefined,
+  });
   if (error) {
     throw new Error(error.message);
   }
@@ -82,7 +92,9 @@ export async function verifyEmailCode(
  * link can't use it up.
  *
  * @param tokenHash - The `th` value from the link.
- * @param type - The `tt` value: 'signup' (account just created) or 'magiclink'.
+ * Also used by /confirm for the sign-in email's button (onboarding 2.1c).
+ *
+ * @param type - 'signup' (account just created) or 'magiclink'.
  * @returns The authenticated user and session.
  * @throws Error if the key is missing, already used or expired.
  */

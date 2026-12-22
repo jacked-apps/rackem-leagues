@@ -24,12 +24,15 @@ interface EmailCodeStepProps {
   onBack: () => void;
   /** Called with the authenticated user/session once the code verifies. */
   onAuthenticated: (result: { user: User | null; session: Session | null }) => void;
+  /** Where a resent email's "Sign me in" button should land (see requestEmailCode). */
+  returnPath?: string;
 }
 
 export const EmailCodeStep: React.FC<EmailCodeStepProps> = ({
   email,
   onBack,
   onAuthenticated,
+  returnPath,
 }) => {
   const [code, setCode] = useState('');
   const [verifying, setVerifying] = useState(false);
@@ -71,7 +74,7 @@ export const EmailCodeStep: React.FC<EmailCodeStepProps> = ({
     setResending(true);
     setMessage('');
     try {
-      await requestEmailCode(email);
+      await requestEmailCode(email, returnPath);
       setCooldown(RESEND_COOLDOWN_SECONDS);
       setMessage('New code sent — check your email.');
       setMessageIsError(false);

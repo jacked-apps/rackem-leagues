@@ -120,7 +120,7 @@ export const Login: React.FC = () => {
     setCodeLoading(true);
     setMessage('');
     try {
-      await requestEmailCode(email);
+      await requestEmailCode(email, redirectTarget);
       setStep('code');
     } catch (err) {
       setMessage(`Error: ${err instanceof Error ? err.message : 'Could not send a code.'}`);
@@ -145,6 +145,7 @@ export const Login: React.FC = () => {
           email={email}
           onBack={() => setStep('choose')}
           onAuthenticated={handleAuthenticated}
+          returnPath={redirectTarget}
         />
       </LoginCard>
     );
