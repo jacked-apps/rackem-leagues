@@ -11,7 +11,7 @@
  */
 
 import React from 'react';
-import { Mail, Clock } from 'lucide-react';
+import { Mail, Clock, UserX } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import type { InviteStatus } from '@/api/hooks/useInviteStatuses';
 
@@ -27,6 +27,8 @@ interface InviteStatusBadgeProps {
  *
  * - Pending invite: Green "Invite Sent" badge with mail icon
  * - Expired invite: Amber "Invite Expired" badge with clock icon
+ * - Declined invite (the person said "This isn't me"): "Declined" with a
+ *   crossed-out person icon
  * - No invite: Returns null (no badge displayed)
  */
 export const InviteStatusBadge: React.FC<InviteStatusBadgeProps> = ({
@@ -45,6 +47,19 @@ export const InviteStatusBadge: React.FC<InviteStatusBadgeProps> = ({
   // Cancelled invites don't need a badge
   if (status.status === 'cancelled') {
     return null;
+  }
+
+  // Declined: the person who got the invite said it isn't them.
+  if (status.status === 'rejected') {
+    return (
+      <Badge
+        variant="outline"
+        className={`bg-destructive/10 text-destructive border-destructive/40 text-[10px] px-1.5 py-0 ${className || ''}`}
+      >
+        <UserX className="h-3 w-3" />
+        Declined
+      </Badge>
+    );
   }
 
   // Expired invite

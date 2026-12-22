@@ -19,7 +19,7 @@
  * - Email is always saved to PP record when entered (identity anchor)
  * - PP with email can be on multiple teams
  */
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Check, Smartphone, AlertTriangle, ArrowLeft, Mail, Save, Pencil, RefreshCw, Key } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { DeviceHandoffForm, InviteSuccessView, ShareLinkSection } from './invite';
@@ -36,6 +36,8 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/supabaseClient';
 import { logger } from '@/utils/logger';
 import { EMAIL_INVITES_ENABLED } from '@/config/featureFlags';
+// The app's environment (set at build time), for the staging warning.
+import { isStaging } from '@/config/environment';
 import { sendInviteEmail } from '@/api/mutations/sendInvite';
 import { toast } from 'sonner';
 import { useInviteStatuses, usePlayerTeamCount } from '@/api/hooks';
@@ -43,25 +45,6 @@ import { queryKeys } from '@/api/queryKeys';
 
 /** Modes for the modal */
 type ModalMode = 'options' | 'handoff' | 'success';
-
-/**
- * Determine current environment based on hostname
- * Returns: 'local' | 'staging' | 'production'
- */
-function getEnvironment(): 'local' | 'staging' | 'production' {
-  const hostname = window.location.hostname;
-
-  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname.startsWith('192.168.')) {
-    return 'local';
-  }
-
-  // TODO: Update these with your actual domains
-  if (hostname.includes('staging') || hostname.includes('dev') || hostname.includes('test')) {
-    return 'staging';
-  }
-
-  return 'production';
-}
 
 interface InvitePlayerModalProps {
   /** Whether the modal is open */
@@ -108,6 +91,8 @@ export function InvitePlayerModal({
   const existingInvite = getInviteStatus(playerId);
   const hasExistingInvite = existingInvite !== null && existingInvite.status === 'pending';
   const hasExpiredInvite = existingInvite !== null && (existingInvite.status === 'expired' || existingInvite.isExpired);
+  // The person who got the last invite said "This isn't me".
+  const wasDeclined = existingInvite?.status === 'rejected';
 
   // Check if we have the required context for sending email invites
   // teamId and captainMemberId are required by the edge function
@@ -131,9 +116,6 @@ export function InvitePlayerModal({
   // Handoff success state - stores email for success view
   const [handoffEmail, setHandoffEmail] = useState('');
 
-  // Detect current environment (for staging warning)
-  const environment = useMemo(() => getEnvironment(), []);
-  const isStaging = environment === 'staging';
 
   // Generate the registration link
   const registrationLink = `${window.location.origin}/register?claim=${playerId}`;
@@ -493,6 +475,20 @@ export function InvitePlayerModal({
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
                       To send an email invite, open this player from Team Management.
+                    </p>
+                  </div>
+                )}
+
+                {/* Last invite was declined: say so, so the sender checks the address */}
+                {wasDeclined && existingInvite && (
+                  <div className="p-3 rounded-lg border bg-destructive/10 border-destructive/40">
+                    <div className="flex items-center gap-2 text-sm text-destructive">
+                      <AlertTriangle className="h-4 w-4" />
+                      <span>Invite declined</span>
+                    </div>
+                    <p className="text-xs mt-1">
+                      The person at {existingInvite.email ?? 'that address'} said this invite isn't them. Check the
+                      email address, or send it to a different one.
                     </p>
                   </div>
                 )}

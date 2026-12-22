@@ -6,7 +6,7 @@
  *
  * Required fields:
  * - firstName, lastName: Identity
- * - city, state: For fuzzy matching during PP merge detection
+ * - city, state: Where the player is from (stored; no placeholder matching uses it yet)
  *
  * Optional fields:
  * - nickname: Auto-generated if not provided
@@ -17,7 +17,7 @@ import { US_STATES } from '../constants/states';
 /**
  * Schema for the short profile form used during initial registration.
  * Collects minimal required information to create a member record
- * while enabling PP fuzzy matching.
+ * (name and location).
  */
 export const shortProfileSchema = z.object({
   firstName: z

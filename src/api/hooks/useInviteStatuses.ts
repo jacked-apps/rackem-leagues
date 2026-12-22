@@ -25,7 +25,7 @@ export interface InviteStatus {
   /** Member ID this status belongs to */
   memberId: string;
   /** Current invite status from database */
-  status: 'pending' | 'claimed' | 'expired' | 'cancelled';
+  status: 'pending' | 'claimed' | 'expired' | 'cancelled' | 'rejected';
   /** True if the invite has expired (based on expires_at) */
   isExpired: boolean;
   /** When the invite expires */
@@ -58,11 +58,34 @@ async function fetchInviteStatuses(memberIds: string[]): Promise<Map<string, Inv
     throw error;
   }
 
-  // Build a map with most recent invite per member
-  const statusMap = new Map<string, InviteStatus>();
-  const now = new Date();
+  return latestInviteStatusByMember(data || [], new Date());
+}
 
-  for (const invite of data || []) {
+/** One invite_tokens row as fetched above. */
+interface InviteRow {
+  member_id: string | null;
+  status: string;
+  expires_at: string | null;
+  created_at: string;
+  email: string;
+}
+
+/**
+ * Reduce invite rows (newest first) to each member's latest invite status.
+ *
+ * `isExpired` is only about a PENDING invite running past its date (or one
+ * marked expired). A declined ('rejected') or claimed invite is never
+ * "expired": before 2026-12-22 a declined invite fell through to the badge's
+ * default and showed as "Invited".
+ *
+ * @param rows - invite_tokens rows, newest first
+ * @param now - the current time
+ * @returns member id → latest invite status
+ */
+export function latestInviteStatusByMember(rows: InviteRow[], now: Date): Map<string, InviteStatus> {
+  const statusMap = new Map<string, InviteStatus>();
+
+  for (const invite of rows) {
     // Never null here (the query filters on member_id), but the column is
     // nullable in the generated type.
     if (!invite.member_id) continue;
@@ -72,7 +95,8 @@ async function fetchInviteStatuses(memberIds: string[]): Promise<Map<string, Inv
     }
 
     const expiresAt = invite.expires_at ? new Date(invite.expires_at) : null;
-    const isExpired = invite.status === 'expired' || (expiresAt !== null && expiresAt < now);
+    const isExpired =
+      invite.status === 'expired' || (invite.status === 'pending' && expiresAt !== null && expiresAt < now);
 
     statusMap.set(invite.member_id, {
       memberId: invite.member_id,

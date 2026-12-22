@@ -7,7 +7,7 @@
  * Collects only:
  * - First Name, Last Name (identity)
  * - Nickname (optional, auto-generated if empty)
- * - City, State (for PP fuzzy matching)
+ * - City, State (where they play from)
  *
  * Users can complete their full profile (phone, address, DOB) later in settings.
  */
@@ -26,8 +26,9 @@ import { nicknameInfo } from '../../constants/infoContent/profileInfoContent';
  * Short Profile Registration Form Component
  *
  * Provides a streamlined registration experience by collecting only
- * essential information. The city/state fields enable PP fuzzy matching
- * for users who may already exist as placeholder players.
+ * essential information. City/state are stored on the member; nothing matches
+ * them against placeholder players today (matching a joiner to their
+ * placeholder is onboarding-overhaul item 2.4).
  *
  * Features:
  * - Minimal required fields for quick registration

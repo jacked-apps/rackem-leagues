@@ -1373,7 +1373,7 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
 - `NonProdGate.tsx` - Shared route gate for GATED features (dev + staging render children; production redirects to `/`). Wrap the ROUTE and gate every DOOR with the same `!isProduction`; flip together when un-gating. Users: Handicap Calculator (`tools/calc`), Game Room (`rooms/**`). Promoted from `handicapCalculator/` in Game Room Unit 7 so deleting the calculator cannot take the room's gate with it
 - `InstallAppCard.tsx` - **Install the app** — platform-adaptive PWA install entry: Android/desktop fire the native install prompt; iPhone (Safari) + Android-without-a-captured-prompt open a step-by-step add-to-home-screen instructions modal. Renders nothing when already installed or unsupported. Self-contained (drop-in); used at the top of Player Settings. Tested in `InstallAppCard.test.tsx`.
 - `InvitePlayerModal.tsx` - **✅ Phase 8** Captain invite modal for placeholder players
-- `InviteStatusBadge.tsx` - **✅ Phase 9** Badge showing invite status on PP cards
+- `InviteStatusBadge.tsx` (+ `.test.tsx`) - **✅ Phase 9** Badge showing invite status on PP cards: Invited / Expired / Declined (in words, not colour alone)
 - `MatchCard.tsx` - Match card
 - `MemberCombobox.tsx` - Member selection combobox
 - `PaymentCardForm.tsx` - Low-level card-entry form ($0 mock verify → returns a tokenized `PaymentCardData`). Used inside `PaymentMethodSetup`.
@@ -1762,7 +1762,7 @@ High-level business logic services
 - `useCurrentMember.ts` - **✅ Current member hook** (replaces old version, 30min cache)
 - `useInstallApp.ts` - **PWA install capability** — captures the Android/desktop-Chrome `beforeinstallprompt` at **module scope** via `startInstallCapture()` (called from `main.tsx` at boot, since the event fires early + is single-use), detects iOS + already-installed (standalone), and exposes `{ isStandalone, canPromptInstall, platform, promptInstall }` via a subscribe/re-render. Backs `InstallAppCard`. Tested in `useInstallApp.test.ts`.
 - `usePendingInvites.ts` - **✅ Pending invites hook** (fetches placeholder player invites via get_my_pending_invites RPC)
-- `useInviteStatuses.ts` - **✅ Invite statuses hook** (batch fetch invite statuses for PP cards in TeamEditorModal)
+- `useInviteStatuses.ts` (+ `.test.ts`) - **✅ Invite statuses hook** (batch fetch invite statuses for PP cards in TeamEditorModal); `latestInviteStatusByMember` keeps a declined invite declined and marks only pending invites expired
 - `useTeamJoinView.ts` - **Onboarding cascade (Unit 2)** — TanStack hook backing `/join/:token`; loads the public join view (team + spots + caller's request state) via `getTeamJoinView`. Disabled until a token is present; 30s staleTime.
 - `useSubmitJoinRequest.ts` - **Onboarding cascade (Unit 3)** — mutation hook filing a join request via `submitJoinRequest`; invalidates the team's join view on success so the page flips to "waiting".
 - `usePlayerPool.ts` - **Player Pool** — query hooks (`useOrganizationPlayerPool`, `usePlayerPoolMembers`, `usePlayerPoolSearch` (2+ chars), `usePublicPlayerPool`) + write hooks (`useSetPlayerPoolOpen`, `useJoinPlayerPool`, `useLeavePlayerPool`, `useSetPoolMember`); every write invalidates `queryKeys.playerPool.all` so no page shows a stale pool

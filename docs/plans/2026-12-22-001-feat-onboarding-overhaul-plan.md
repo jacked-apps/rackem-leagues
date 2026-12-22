@@ -1,13 +1,13 @@
 ---
 title: Onboarding overhaul - every way into a team, made easy
-status: in progress (Phase 1)
+status: in progress (Phase 1 done; Phase 2 next)
 created: 2026-12-22
 deadline: as much as possible live before the January 2027 leagues start
 ---
 
 # Onboarding overhaul
 
-**Status:** planned 2026-12-22; Phase 1 in progress on `feat/onboarding-overhaul`. Each item below gets its
+**Status:** planned 2026-12-22; Phase 1 done on `feat/onboarding-overhaul`. Each item below gets its
 own status as it lands.
 
 ## Why
@@ -39,8 +39,8 @@ properly and tested.
 | 1.2 | My Teams' "no teams yet" card points players to **Find a League** (`/find`), not only Home. | done |
 | 1.3 | Remove stale "coming soon" text: the invite dialog's always-disabled **Message** button, and the Player Pool's "New leagues coming soon". | done |
 | 1.4 | A declined join request tells the player ("Not added this time", with Ask again) instead of just showing the Ask button again. | done |
-| 1.5 | An invite the player turned down ("This isn't me") shows as **Declined** to the captain/operator (today the badge doesn't know that status). | not started |
-| 1.6 | Clean-ups: the out-of-date league-finder list item (Find a League exists now), the misleading "fuzzy matching" comment in `CompleteProfileForm`, the domain TODO in `getEnvironment`. | not started |
+| 1.5 | An invite the player turned down ("This isn't me") shows as **Declined** to the captain/operator (today the badge doesn't know that status). | done |
+| 1.6 | Clean-ups: the out-of-date league-finder list item (Find a League exists now), the misleading "fuzzy matching" comment in `CompleteProfileForm`, the domain TODO in `getEnvironment`. | done |
 
 ### Phase 2 - most valuable / most problematic
 
