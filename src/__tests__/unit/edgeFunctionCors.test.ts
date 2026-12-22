@@ -20,7 +20,7 @@ describe('edge function CORS', () => {
 
   it('send-invite uses the shared headers, not its own list', () => {
     const src = readFileSync('supabase/functions/send-invite/index.ts', 'utf8');
-    expect(src).toContain('from "../_shared/cors.ts"');
+    expect(src).toMatch(/import \{ corsHeaders \} from "\.\.\/_shared\/cors\.ts"/);
     expect(src).not.toMatch(/Access-Control-Allow-Headers/);
   });
 });
