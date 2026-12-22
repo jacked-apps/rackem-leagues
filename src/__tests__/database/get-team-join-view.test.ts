@@ -15,6 +15,7 @@
  *   4. The RPC is callable pre-auth via the anon PostgREST client.
  *   5. viewer_request_status reflects the *caller's* live request — null with
  *      no JWT / no request, 'pending' when the signed-in caller has one.
+ *   6. a declined request is reported as rejected until the player asks again.
  *
  * Run: pnpm test:run src/__tests__/database/get-team-join-view
  */
@@ -163,6 +164,37 @@ describe('Onboarding cascade Unit 2 — get_team_join_view', () => {
       expect(after.rows[0].v.viewer_request_status).toBe('pending');
     } finally {
       // Roll back the simulated JWT + the inserted request — leaves no trace.
+      await client.query('ROLLBACK');
+      client.release();
+    }
+  });
+
+  // 6. A declined request is reported (Ed 2026-12-22), until the player asks again
+  it('reports a declined request as rejected; asking again makes it pending', async () => {
+    expect(userId && teamId && token).toBeTruthy();
+    const client = await getPostgresPool().connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: userId })]);
+      await client.query(
+        `INSERT INTO team_join_requests (team_id, requested_by_user_id, status, created_at)
+         VALUES ($1, $2, 'rejected', now() - interval '1 day')`,
+        [teamId, userId]
+      );
+      const declined = await client.query(`SELECT get_team_join_view($1) AS v`, [token]);
+      expect(declined.rows[0].v.viewer_request_status).toBe('rejected');
+
+      // A cancelled request is still not reported.
+      await client.query(`UPDATE team_join_requests SET status = 'cancelled' WHERE team_id = $1 AND requested_by_user_id = $2`, [teamId, userId]);
+      const cancelled = await client.query(`SELECT get_team_join_view($1) AS v`, [token]);
+      expect(cancelled.rows[0].v.viewer_request_status).toBeNull();
+
+      // Declined, then asks again: the newer pending request wins.
+      await client.query(`UPDATE team_join_requests SET status = 'rejected' WHERE team_id = $1 AND requested_by_user_id = $2`, [teamId, userId]);
+      await client.query(`INSERT INTO team_join_requests (team_id, requested_by_user_id) VALUES ($1, $2)`, [teamId, userId]);
+      const again = await client.query(`SELECT get_team_join_view($1) AS v`, [token]);
+      expect(again.rows[0].v.viewer_request_status).toBe('pending');
+    } finally {
       await client.query('ROLLBACK');
       client.release();
     }

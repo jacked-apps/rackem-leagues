@@ -111,6 +111,9 @@ export const queryKeys = {
     /** The public join view for a given token (Unit 2) */
     view: (token: string) => [...queryKeys.teamJoin.all, 'view', token] as const,
 
+    /** An email invite's details (claim page front door, onboarding 2.1) */
+    invite: (token: string) => [...queryKeys.teamJoin.all, 'invite', token] as const,
+
     /** The approver's pending-request feed across all approvable teams (Unit 5/6) */
     requests: () => [...queryKeys.teamJoin.all, 'requests'] as const,
 

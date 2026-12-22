@@ -18,19 +18,21 @@
  * that, anyone on the internet could send mail from our domain, and MXroute
  * suspends a mailbox that goes over 400 emails an hour.
  *
- * Two recipient flows:
- *   - Email belongs to an existing auth user → /claim-player
- *   - Email is new → /register
- *
- * If the user-lookup call fails locally (slow/unresponsive auth
- * service), we default to /claim-player because it handles both cases
- * (shows a login gate if not authenticated, then continues to claim).
+ * The email's button opens /claim-player and signs the player in with one
+ * tap (onboarding overhaul 2.1, Ed 2026-12-22): a Supabase one-time sign-in
+ * key from auth.admin.generateLink rides in the link (_shared/inviteLink.ts).
+ * generateLink creates the account for a new email. The wording (join vs
+ * claim) depends on whether they've signed in before.
+ * If generateLink fails, the link still opens the claim page, which then
+ * emails a fresh sign-in. baseUrl must be one of our sites, because the
+ * link carries a sign-in key.
  *
  * Request body:
  *   - memberId, email, teamId, invitedByMemberId, teamName, captainName, baseUrl
+ *   - oneTap (optional): true to put a one-time sign-in in the button
  *
  * Response:
- *   - { success: true, token_created: bool, email_sent: bool, inviteType: 'claim'|'register' }
+ *   - { success: true, token_created: bool, email_sent: bool, inviteType: 'claim'|'register', one_tap: bool }
  *   - Only returns a non-2xx status if token creation itself fails.
  */
 
@@ -38,6 +40,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendMail } from "../_shared/sendMail.ts";
 import { escapeHtml } from "../_shared/mailConfig.ts";
+import { buildInviteLink, isAllowedBaseUrl, signInFromGeneratedLink } from "../_shared/inviteLink.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -68,7 +71,7 @@ serve(async (req) => {
   }
 
   try {
-    const { memberId, email, teamId, invitedByMemberId, teamName, captainName, baseUrl } =
+    const { memberId, email, teamId, invitedByMemberId, teamName, captainName, baseUrl, oneTap } =
       await req.json();
 
     // Validate inputs — these are required to even attempt token creation.
@@ -78,6 +81,14 @@ serve(async (req) => {
           error: "Missing required fields",
           required: ["memberId", "email", "teamId", "invitedByMemberId", "baseUrl"],
         }),
+        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // The link will carry a sign-in key: only ever point it at our own sites.
+    if (!isAllowedBaseUrl(baseUrl)) {
+      return new Response(
+        JSON.stringify({ error: "Invites can only link to Rack'em Leagues sites" }),
         { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
@@ -152,27 +163,27 @@ serve(async (req) => {
     }
 
     // =====================================================================
-    // Step 2: best-effort: figure out if the recipient already has an
-    // account, so we can pick the right link type. 5-second cap so a slow
-    // or misconfigured local auth service doesn't hang the function.
+    // Step 2: best-effort one-tap sign-in for the email's button. generateLink
+    // creates the account if the email is new ('signup') or signs in the
+    // existing one ('magiclink'); we only take its one-time key, never send
+    // Supabase's own email. 5-second cap so a slow auth service can't hang
+    // the function; without a key the link still works (the claim page
+    // emails a fresh sign-in).
     // =====================================================================
-    const listUsersResult = await withTimeout(
-      supabaseAdmin.auth.admin.listUsers(),
-      5000
-    );
-
-    // Only the email is read; keep it optional since auth users may lack one.
-    const existingUsers: Array<{ email?: string | null } | null> = listUsersResult?.data?.users ?? [];
-    const isExistingUser = existingUsers.some(
-      (u) => u?.email?.toLowerCase?.() === emailLower
-    );
-
-    // If we couldn't determine, default to /claim-player (handles both
-    // authenticated and unauthenticated cases; /register does not).
-    const linkPath = listUsersResult === null || isExistingUser
-      ? "/claim-player"
-      : "/register";
-    const actionLink = `${baseUrl}${linkPath}?claim=${memberId}&token=${token}`;
+    // Only when the app asks (oneTap; gated off in production until checked
+    // on staging, see src/config/featureFlags.ts ONE_TAP_INVITES_ENABLED).
+    const generated = oneTap === true
+      ? await withTimeout(
+          supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email: emailLower }),
+          5000
+        )
+      : null;
+    const signIn = signInFromGeneratedLink(generated?.data?.properties);
+    if (!signIn && oneTap === true) console.warn("No one-tap sign-in for invite:", generated?.error?.message ?? "timeout");
+    // Wording only: someone who has signed in before gets "claim" copy. (An
+    // invite re-sent to a person who never signed in is still "join".)
+    const isExistingUser = !!generated?.data?.user?.last_sign_in_at;
+    const actionLink = buildInviteLink(baseUrl, memberId, token, signIn);
 
     // =====================================================================
     // Step 3: best-effort email delivery through MXroute. If the SMTP
@@ -202,6 +213,7 @@ serve(async (req) => {
         token_created: true,
         email_sent: emailSent,
         inviteType: isExistingUser ? "claim" : "register",
+        one_tap: signIn !== null,
       }),
       { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
@@ -265,7 +277,7 @@ function buildEmailHtml({
     <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
     <p style="font-size: 12px; color: #999; text-align: center;">
       This invite was sent via Rack'em Leagues. If you didn't expect this email, you can safely ignore it.
-      <br>This link expires in 7 days.
+      <br>This invite expires in 7 days.
     </p>
   </body>
 </html>`;

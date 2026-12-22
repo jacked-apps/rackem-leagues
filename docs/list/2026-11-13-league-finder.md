@@ -2,8 +2,16 @@
 summary: Build a league finder so a player with no team can find a league near them
 kind: task
 added: 2026-11-13
-checked: 2026-11-19
+checked: 2026-12-22
 ---
+
+**Update 2026-12-22:** the first version exists. **Find a League** (`/find`,
+PR #333) searches organizations with an open Player Pool, and a player can
+join a pool (`/pool/...`). My Teams' "no teams yet" card now leads there.
+Still not built: the search-by-city finder for leagues and teams, teams with
+space, and the captain's invite-only / accepting switch (steps 3-4 below).
+The onboarding overhaul (`docs/plans/2026-12-22-001-feat-onboarding-overhaul-plan.md`)
+covers getting from the pool onto a team (item 2.6).
 
 Ed, 2026-11-13: a new player who isn't on a team lands on My Teams with
 nothing to do. My Teams now sends them to the Home page for options, and

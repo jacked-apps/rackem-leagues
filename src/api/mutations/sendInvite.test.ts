@@ -6,6 +6,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const invoke = vi.fn();
+vi.mock('@/config/featureFlags', () => ({ ONE_TAP_INVITES_ENABLED: true }));
 vi.mock('@/supabaseClient', () => ({ supabase: { functions: { invoke: (...a: unknown[]) => invoke(...a) } } }));
 
 import { sendInviteEmail } from './sendInvite';
@@ -21,7 +22,8 @@ describe('sendInviteEmail', () => {
   it('says sent only when the function says the email went out', async () => {
     invoke.mockResolvedValue({ data: { success: true, email_sent: true }, error: null });
     expect(await sendInviteEmail(params)).toBe('sent');
-    expect(invoke).toHaveBeenCalledWith('send-invite', { body: params });
+    // oneTap passes the gate through, so the email gets a one-tap sign-in.
+    expect(invoke).toHaveBeenCalledWith('send-invite', { body: { ...params, oneTap: true } });
   });
 
   it('a saved invite whose email failed is not reported as sent', async () => {

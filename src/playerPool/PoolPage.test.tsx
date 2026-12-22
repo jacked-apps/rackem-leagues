@@ -109,10 +109,11 @@ describe('PoolPage', () => {
     expect(screen.getByText("Sam's Billiards, Mesa")).toBeTruthy();
     expect(screen.getByText('Join the Player Pool')).toBeTruthy();  });
 
-  it('says new leagues are coming when the organization has none yet', () => {
+  it('says no leagues are running (without promising any) when the organization has none', () => {
     pool = { ...BASE, leagues: [] };
     renderAt('/pool/pool-1');
-    expect(screen.getByText(/New leagues coming soon/)).toBeTruthy();
+    expect(screen.getByText(/No leagues running right now/)).toBeTruthy();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
   });
 
   it('adds a signed-in player to the pool with one tap, sending the link token', () => {

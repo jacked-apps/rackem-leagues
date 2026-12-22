@@ -40,7 +40,7 @@ The message looks like this:
 >
 > Tap this link to get on the roster: {link}
 >
-> You'll sign in with your email, fill out a quick profile, and tap "Add me."
+> You'll sign in with your email, fill out a quick profile, and tap "Ask to join this team."
 > Then **{your name}** can approve and you're on the team.
 
 ---
@@ -66,7 +66,7 @@ Now it's their turn — you just wait.
 
 Each player taps the link in your message and follows the instructions on their
 screen — they sign in with their email, fill out a few quick details, and tap a
-button that says **"Add me."** The app walks them through every step. You don't
+button that says **"Ask to join this team."** The app walks them through every step. You don't
 have to talk them through it.
 
 When a player finishes, the app sends **you** a little notice that they want to
@@ -118,7 +118,7 @@ don't end up with two of the same person on your roster.
   new one"* option — if you used that, the old link stops working. Send the new
   one.
 - **You don't see a request** → make sure the player finished all the way to
-  tapping **"Add me"** — signing in alone doesn't send the request.
+  tapping **"Ask to join this team"** — signing in alone doesn't send the request.
 - **Wrong person asked to join** → tap **Decline**.
 
 ---

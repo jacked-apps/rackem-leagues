@@ -4621,6 +4621,7 @@ export type Database = {
           captain_name: string
           error_message: string
           expires_at: string
+          invite_email: string
           is_valid: boolean
           member_id: string
           placeholder_first_name: string

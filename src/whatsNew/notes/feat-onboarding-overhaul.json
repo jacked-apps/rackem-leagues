@@ -1,0 +1,19 @@
+[
+  {
+    "text": "Email invites are now one tap: the button in the email signs you in, no password and no code. New players land on a short profile form with their name already filled in, then join the team.",
+    "kind": "improvement"
+  },
+  {
+    "text": "If a captain turns down your request to join their team, the join page now tells you, with a button to ask again. Before, it just showed the Ask button as if you'd never asked.",
+    "kind": "improvement"
+  },
+  {
+    "text": "Not on a team yet? My Teams now has a Find a League button to look for one near you.",
+    "kind": "improvement"
+  },
+  {
+    "text": "An email invite the player turned down (\"This isn't me\") now shows as Declined on the team, instead of still saying Invited.",
+    "kind": "fix",
+    "forOperators": true
+  }
+]

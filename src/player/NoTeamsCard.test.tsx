@@ -1,7 +1,7 @@
 /**
  * @fileoverview Tests for NoTeamsCard — My Teams' empty state must give a
- * member with no team a next step (how to get on a team, and the way to Home),
- * not just "you're not on any teams".
+ * member with no team a next step (how to get on a team, Find a League first,
+ * and the way to Home), not just "you're not on any teams".
  */
 
 import { describe, it, expect } from 'vitest';
@@ -19,5 +19,11 @@ describe('NoTeamsCard', () => {
     renderWithProviders(<NoTeamsCard />, { initialRoute: '/my-teams' });
     fireEvent.click(screen.getByRole('button', { name: /more options on the home page/i }));
     expect(window.location.pathname).toBe('/');
+  });
+
+  it('sends the member to Find a League first (Ed 2026-12-22)', () => {
+    renderWithProviders(<NoTeamsCard />, { initialRoute: '/my-teams' });
+    fireEvent.click(screen.getByRole('button', { name: /find a league/i }));
+    expect(window.location.pathname).toBe('/find');
   });
 });

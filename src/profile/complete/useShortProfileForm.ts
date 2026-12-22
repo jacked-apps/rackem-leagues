@@ -87,8 +87,10 @@ function formReducer(
  * // Set validation errors
  * dispatch({ type: 'SET_ERRORS', errors: { firstName: 'Required' } });
  */
-export const useShortProfileForm = () => {
-  const [state, dispatch] = useReducer(formReducer, initialState);
+export const useShortProfileForm = (initial?: Partial<Pick<ShortProfileFormState, 'firstName' | 'lastName'>>) => {
+  // An invited player starts with the name the captain typed on their
+  // placeholder (onboarding overhaul 2.1); they can still change it.
+  const [state, dispatch] = useReducer(formReducer, { ...initialState, ...initial });
 
   return { state, dispatch };
 };

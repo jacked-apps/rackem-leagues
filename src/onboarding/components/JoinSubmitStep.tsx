@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useSubmitJoinRequest } from '@/api/hooks/useSubmitJoinRequest';
 import type { TeamJoinView } from '@/api/queries/teamJoin';
 import type { JoinRequestReason } from '@/api/mutations/teamJoin';
+import { ASK_TO_JOIN_LABEL } from '../joinWording';
 
 interface JoinSubmitStepProps {
   token: string;
@@ -75,7 +76,7 @@ export const JoinSubmitStep: React.FC<JoinSubmitStepProps> = ({ token, view }) =
           disabled={submit.isPending}
           onClick={ask}
         >
-          Ask to join this team
+          {ASK_TO_JOIN_LABEL}
         </Button>
 
         {error && <p className="text-sm text-center text-destructive">{error}</p>}

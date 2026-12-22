@@ -73,3 +73,25 @@ export async function verifyEmailCode(
 
   return { user: data.user, session: data.session };
 }
+
+/**
+ * Sign in with the one-time key from an invite email's link (onboarding
+ * overhaul 2.1). The key is the `hashed_token` that send-invite got from
+ * `auth.admin.generateLink`; it works once. The claim page only calls this
+ * when the person presses Continue, so an email virus-scanner that opens the
+ * link can't use it up.
+ *
+ * @param tokenHash - The `th` value from the link.
+ * @param type - The `tt` value: 'signup' (account just created) or 'magiclink'.
+ * @returns The authenticated user and session.
+ * @throws Error if the key is missing, already used or expired.
+ */
+export async function signInWithEmailLink(
+  tokenHash: string,
+  type: 'signup' | 'magiclink',
+): Promise<{ user: User | null; session: Session | null }> {
+  if (!tokenHash) throw new Error('This sign-in link is incomplete.');
+  const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+  if (error) throw new Error(error.message);
+  return { user: data.user, session: data.session };
+}

@@ -341,7 +341,6 @@ export function PlayerNameLink({
         playerId={playerId}
         playerName={playerFullName || displayName}
         playerEmail={playerEmail}
-        playerUserId={memberData?.user_id}
         teamId={teamId}
         teamName={teamName}
         captainName={captainName}

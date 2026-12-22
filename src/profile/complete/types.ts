@@ -16,7 +16,7 @@ export interface ShortProfileFormState {
   lastName: string;
   nickname: string; // Optional - auto-generated if empty
 
-  // Location for PP fuzzy matching
+  // Where the player is from (stored on the member)
   city: string;
   state: string; // US state code (e.g., "CA", "NY")
 

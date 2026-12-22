@@ -27,7 +27,9 @@ import { RulesSkeleton } from '../rules/RulesSkeleton';
 import { RulesErrorBoundary } from '../rules/RulesErrorBoundary';
 import { Login } from '../login/Login';
 import { Register } from '../login/Register';
+import { ClaimInvitePage } from '../login/ClaimInvitePage';
 import { ClaimPlayer } from '../login/ClaimPlayer';
+import { ONE_TAP_INVITES_ENABLED } from '@/config/featureFlags';
 import { TeamJoinPage } from '../onboarding/TeamJoinPage';
 import { FindOrganizationPage } from '../playerPool/FindOrganizationPage';
 import { PoolPage } from '../playerPool/PoolPage';
@@ -196,7 +198,8 @@ export const router = createBrowserRouter([
       { path: 'privacy', element: <PrivacyPolicy /> },
       { path: 'login', element: <Login /> },
       { path: 'register', element: <Register /> },
-      { path: 'claim-player', element: <ClaimPlayer /> },
+      // Gated (ONE_TAP_INVITES_ENABLED): production keeps the old claim page.
+      { path: 'claim-player', element: ONE_TAP_INVITES_ENABLED ? <ClaimInvitePage /> : <ClaimPlayer /> },
       { path: 'join/:token', element: <TeamJoinPage /> },
       // Player Pool. Public: anyone can search; joining asks for sign-in on the pool page.
       { path: 'find', element: <FindOrganizationPage /> },
