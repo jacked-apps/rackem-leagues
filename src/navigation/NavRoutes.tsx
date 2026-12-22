@@ -27,7 +27,7 @@ import { RulesSkeleton } from '../rules/RulesSkeleton';
 import { RulesErrorBoundary } from '../rules/RulesErrorBoundary';
 import { Login } from '../login/Login';
 import { Register } from '../login/Register';
-import { ClaimPlayer } from '../login/ClaimPlayer';
+import { ClaimInvitePage } from '../login/ClaimInvitePage';
 import { TeamJoinPage } from '../onboarding/TeamJoinPage';
 import { FindOrganizationPage } from '../playerPool/FindOrganizationPage';
 import { PoolPage } from '../playerPool/PoolPage';
@@ -196,7 +196,7 @@ export const router = createBrowserRouter([
       { path: 'privacy', element: <PrivacyPolicy /> },
       { path: 'login', element: <Login /> },
       { path: 'register', element: <Register /> },
-      { path: 'claim-player', element: <ClaimPlayer /> },
+      { path: 'claim-player', element: <ClaimInvitePage /> },
       { path: 'join/:token', element: <TeamJoinPage /> },
       // Player Pool. Public: anyone can search; joining asks for sign-in on the pool page.
       { path: 'find', element: <FindOrganizationPage /> },

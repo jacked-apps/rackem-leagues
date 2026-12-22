@@ -33,12 +33,14 @@ interface InlineEmailSignInProps {
   returnPath: string;
   /** Called once signed in, e.g. to refetch the page's data as the new user. */
   onSignedIn?: () => void;
+  /** Email to start with, when the page already knows it (an invite). Still editable. */
+  initialEmail?: string;
 }
 
 /** Email → code sign-in card. */
-export const InlineEmailSignIn: React.FC<InlineEmailSignInProps> = ({ title, subtitle, returnPath, onSignedIn }) => {
+export const InlineEmailSignIn: React.FC<InlineEmailSignInProps> = ({ title, subtitle, returnPath, onSignedIn, initialEmail }) => {
   const { setUser, setIsLoggedIn } = useUser();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail ?? '');
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');

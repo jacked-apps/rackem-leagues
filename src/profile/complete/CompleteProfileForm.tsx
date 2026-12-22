@@ -43,12 +43,20 @@ interface CompleteProfileFormProps {
    * returns to the join page for the one-tap Join.
    */
   redirectTo?: string;
+  /** Names to start with: an invited player's placeholder name. Editable. */
+  initialFirstName?: string;
+  initialLastName?: string;
 }
 
 export const CompleteProfileForm: React.FC<CompleteProfileFormProps> = ({
   redirectTo,
+  initialFirstName,
+  initialLastName,
 }) => {
-  const { state, dispatch } = useShortProfileForm();
+  const { state, dispatch } = useShortProfileForm({
+    ...(initialFirstName ? { firstName: initialFirstName } : {}),
+    ...(initialLastName ? { lastName: initialLastName } : {}),
+  });
   // ProtectedRoute sends a profile-less member here with ?redirect=<where
   // they were going>; land them there after the profile is saved. The prop
   // still wins (join flow). useShortProfileSubmission re-checks it is safe.
