@@ -40,6 +40,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendMail } from "../_shared/sendMail.ts";
 import { escapeHtml } from "../_shared/mailConfig.ts";
+import { ensureInviteToken } from "../_shared/inviteToken.ts";
 import { buildInviteLink, isAllowedBaseUrl, signInFromGeneratedLink } from "../_shared/inviteLink.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 
@@ -121,46 +122,18 @@ serve(async (req) => {
     // Step 1: ENSURE the invite_token exists. This is the contract — if we
     // can't do this, we return an error. Everything after is best-effort.
     // =====================================================================
-    let token: string;
-
-    const { data: existingInvite } = await supabaseAdmin
-      .from("invite_tokens")
-      .select("token")
-      .eq("member_id", memberId)
-      .eq("email", emailLower)
-      .eq("status", "pending")
-      .maybeSingle();
-
-    if (existingInvite?.token) {
-      token = existingInvite.token;
-      console.log("Reusing existing invite token for member:", memberId);
-    } else {
-      const { data: newInvite, error: insertError } = await supabaseAdmin
-        .from("invite_tokens")
-        .insert({
-          member_id: memberId,
-          email: emailLower,
-          team_id: teamId,
-          invited_by_member_id: invitedByMemberId,
-          status: "pending",
-        })
-        .select("token")
-        .single();
-
-      if (insertError || !newInvite) {
-        console.error("Error creating invite token:", insertError);
-        return new Response(
-          JSON.stringify({
-            error: "Failed to create invite token",
-            details: insertError?.message ?? "unknown",
-          }),
-          { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
-        );
-      }
-
-      token = newInvite.token;
-      console.log("Created new invite token for member:", memberId);
+    // Reuses a pending token (refreshing its team, inviter and expiry; see
+    // _shared/inviteToken.ts) or makes a new one.
+    const ensured = await ensureInviteToken(supabaseAdmin, { memberId, email, teamId, invitedByMemberId });
+    if ("error" in ensured) {
+      console.error("Error creating invite token:", ensured.error);
+      return new Response(
+        JSON.stringify({ error: "Failed to create invite token", details: ensured.error }),
+        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
     }
+    const token = ensured.token;
+    console.log(ensured.reused ? "Reused invite token for member:" : "Created invite token for member:", memberId);
 
     // =====================================================================
     // Step 2: best-effort one-tap sign-in for the email's button. generateLink
