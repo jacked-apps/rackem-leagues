@@ -6,7 +6,7 @@
  * in local dev, and can be force-enabled per environment via a Vite env var.
  */
 
-import { isStaging } from './environment';
+import { isDevelopment } from './environment';
 
 /**
  * Passwordless one-door sign-in (email OTP code + social shortcuts).
@@ -24,16 +24,16 @@ export const PASSWORDLESS_SIGN_IN_ENABLED =
  * Email invites — the `send-invite` edge-function path that emails a player a
  * claim/register link, through our own MXroute mailbox (PR #332).
  *
- * GATED (docs/list/2026-12-14-gated-email-invites.md): on in staging only, until
- * Ed confirms a real invite arrives. Off in production, and off in local dev
- * (no mailbox settings there, so every send would fail).
- * `VITE_EMAIL_INVITES === 'true'` still forces it on. A failed send now says so
- * (sendInviteEmail reads `email_sent`) instead of claiming "Invite sent".
+ * LIVE in staging and production (Ed tested a real invite on staging
+ * 2026-12-22: it reached his Gmail inbox). Off in local dev only, because
+ * there are no mailbox settings there, so every send would fail.
+ * `VITE_EMAIL_INVITES === 'true'` forces it on locally (e.g. with Mailpit).
+ * A failed send says so (sendInviteEmail reads `email_sent`).
  *
  * NOTE: this does NOT gate the new join-link cascade or "Invite Only" (token +
  * manual share-link) — those don't send email and work fine.
  */
-export const EMAIL_INVITES_ENABLED = import.meta.env.VITE_EMAIL_INVITES === 'true' || isStaging;
+export const EMAIL_INVITES_ENABLED = import.meta.env.VITE_EMAIL_INVITES === 'true' || !isDevelopment;
 
 // Message push notifications shipped un-gated on 2026-09-05. The old
 // `PUSH_NOTIFICATIONS_ENABLED` flag existed because the client could subscribe

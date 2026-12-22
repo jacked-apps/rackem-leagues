@@ -178,18 +178,22 @@ export function InvitePlayerModal({
   /**
    * Save email to PP record
    * This enables multi-team capability and identity verification
+   *
+   * @param quiet - true when another action (Email, Invite Only) saves first:
+   *   that action shows its own message, so "Email saved" would stack on it.
+   * @returns whether the email was saved, so the caller can stop if not
    */
-  const handleSaveEmail = async () => {
+  const handleSaveEmail = async (quiet = false): Promise<boolean> => {
     if (!email.trim()) {
       toast.error('Please enter an email address');
-      return;
+      return false;
     }
 
     // Basic email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
       toast.error('Please enter a valid email address');
-      return;
+      return false;
     }
 
     setIsSavingEmail(true);
@@ -203,19 +207,20 @@ export function InvitePlayerModal({
       if (updateError) {
         logger.error('Failed to save email to PP', { error: updateError.message });
         toast.error('Failed to save email. Please try again.');
-        return;
+        return false;
       }
 
       setEmailSaved(true);
-      toast.success('Email saved');
+      if (!quiet) toast.success('Email saved');
 
       // Invalidate member queries so UI updates
       queryClient.invalidateQueries({ queryKey: ['members'] });
       queryClient.invalidateQueries({ queryKey: ['member', playerId] });
-
+      return true;
     } catch (err) {
       logger.error('Unexpected error saving email', { error: err });
       toast.error('An unexpected error occurred');
+      return false;
     } finally {
       setIsSavingEmail(false);
     }
@@ -230,10 +235,8 @@ export function InvitePlayerModal({
       return;
     }
 
-    // Save email first if not already saved
-    if (!emailSaved) {
-      await handleSaveEmail();
-    }
+    // Save email first if not already saved; stop if that failed (it says why).
+    if (!emailSaved && !(await handleSaveEmail(true))) return;
 
     setIsSendingInvite(true);
 
@@ -292,10 +295,8 @@ export function InvitePlayerModal({
       return;
     }
 
-    // Save email first if not already saved
-    if (!emailSaved) {
-      await handleSaveEmail();
-    }
+    // Save email first if not already saved; stop if that failed (it says why).
+    if (!emailSaved && !(await handleSaveEmail(true))) return;
 
     if (!hasTeamContext) {
       toast.error('Team context required to create invite token');
@@ -527,8 +528,7 @@ export function InvitePlayerModal({
                 )}
 
                 <div className="flex justify-between gap-2">
-                  {/* Email send: staging only until Ed has tested real
-                      delivery (see EMAIL_INVITES_ENABLED). */}
+                  {/* Email send: off in local dev only (see EMAIL_INVITES_ENABLED). */}
                   {EMAIL_INVITES_ENABLED && (
                     <Button
                       type="button"

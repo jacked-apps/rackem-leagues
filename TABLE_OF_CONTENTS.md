@@ -577,7 +577,7 @@ how to add a new test, demo recording, cleanup model).
 | `supabaseClient.test.ts` | Tests for the realtime survival heartbeat handler (worker + reconnect-on-dead-socket) |
 | `vite-env.d.ts` | Vite TypeScript definitions |
 | `config/environment.ts` | App environment detection (dev/staging/prod) + banner config |
-| `config/featureFlags.test.ts` | Proves `EMAIL_INVITES_ENABLED` is on in staging only (off in production and local dev), and still forceable with `VITE_EMAIL_INVITES` | Gated email invites |
+| `config/featureFlags.test.ts` | Proves `EMAIL_INVITES_ENABLED` is on in staging and production, off in local dev (no mailbox), and forceable locally with `VITE_EMAIL_INVITES` | Gated email invites |
 | `components/EnvironmentBanner.tsx` | Top-of-app banner labeling non-production builds |
 | `themes/palettes.ts` | **Custom colour schemes (GATED, non-production)** — the fourth theme choice beside Light/Dark/System: each scheme = one complete look built on one mode (`COLOUR_SCHEMES`); `applyScheme` sets `data-palette` on `<html>`, `ThemeToggle` switches the mode. Applied at boot from `main.tsx` |
 | `themes/palettes.css` | Imports the custom-scheme files into `index.css` |
