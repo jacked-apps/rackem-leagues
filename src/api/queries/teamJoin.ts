@@ -36,10 +36,11 @@ export interface TeamJoinView {
   spots: TeamJoinSpot[];
   /**
    * The signed-in caller's existing request status on this team, if any —
-   * 'pending' (already waiting) or 'approved' (already in). Null for an
-   * anonymous reader or someone with no request yet.
+   * 'pending' (already waiting), 'approved' (already in) or 'rejected' (their
+   * latest request was declined). Null for an anonymous reader or someone
+   * with no request yet.
    */
-  viewer_request_status: 'pending' | 'approved' | null;
+  viewer_request_status: 'pending' | 'approved' | 'rejected' | null;
 }
 
 /** Empty/invalid view, used when the token resolves to nothing. */

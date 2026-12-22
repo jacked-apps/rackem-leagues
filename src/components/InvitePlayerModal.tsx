@@ -20,7 +20,7 @@
  * - PP with email can be on multiple teams
  */
 import { useState, useMemo, useEffect } from 'react';
-import { Check, Smartphone, AlertTriangle, ArrowLeft, Mail, Save, MessageSquare, Pencil, RefreshCw, Key } from 'lucide-react';
+import { Check, Smartphone, AlertTriangle, ArrowLeft, Mail, Save, Pencil, RefreshCw, Key } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { DeviceHandoffForm, InviteSuccessView, ShareLinkSection } from './invite';
 import {
@@ -74,8 +74,6 @@ interface InvitePlayerModalProps {
   playerName: string;
   /** The player's current email (if already set on PP record) */
   playerEmail?: string | null;
-  /** The player's user_id if they are registered (null for placeholder players) */
-  playerUserId?: string | null;
   /** Team ID for invite context */
   teamId?: string;
   /** Team name for email content */
@@ -98,7 +96,6 @@ export function InvitePlayerModal({
   playerId,
   playerName,
   playerEmail: initialEmail,
-  playerUserId,
   teamId,
   teamName,
   captainName,
@@ -116,9 +113,6 @@ export function InvitePlayerModal({
   // teamId and captainMemberId are required by the edge function
   const hasTeamContext = !!teamId && !!captainMemberId;
 
-  // Check if the player is a registered user (has a user_id)
-  // In-app messaging is only available for registered users
-  const isRegisteredUser = !!playerUserId;
 
   // Modal mode state
   const [mode, setMode] = useState<ModalMode>('options');
@@ -552,16 +546,6 @@ export function InvitePlayerModal({
                       )}
                     </Button>
                   )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="gap-1 px-3"
-                    disabled={!email.trim() || !isRegisteredUser}
-                    title={!isRegisteredUser ? 'Only available for registered users' : 'Coming soon'}
-                  >
-                    <MessageSquare className="h-4 w-4" />
-                    Message
-                  </Button>
                   <Button
                     type="button"
                     variant="outline"

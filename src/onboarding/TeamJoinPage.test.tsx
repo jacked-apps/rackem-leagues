@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import type { TeamJoinView } from '@/api/queries/teamJoin';
 
@@ -120,6 +120,21 @@ describe('TeamJoinPage routing', () => {
     mockUseUser.mockReturnValue({ isLoggedIn: true });
     mockUseUserProfile.mockReturnValue({ member: { id: 'm1' }, loading: false });
     renderPage();
+    expect(screen.getByText('submit-step')).toBeInTheDocument();
+  });
+
+  it('a declined player is told, and Ask again leads back to the join step', () => {
+    mockUseTeamJoinView.mockReturnValue({
+      data: { ...FOUND, viewer_request_status: 'rejected' },
+      isLoading: false,
+      isError: false,
+    });
+    mockUseUser.mockReturnValue({ isLoggedIn: true });
+    mockUseUserProfile.mockReturnValue({ member: { id: 'm1' }, loading: false });
+    renderPage();
+    expect(screen.getByText('Not added this time')).toBeInTheDocument();
+    expect(screen.queryByText('submit-step')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask again' }));
     expect(screen.getByText('submit-step')).toBeInTheDocument();
   });
 });

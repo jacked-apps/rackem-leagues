@@ -7,6 +7,7 @@
  *   invalid/expired link        → invalid-link card
  *   already approved here        → "you're in" card → go to team
  *   already has a pending request→ "waiting" card
+ *   last request was declined    → "not added this time" card, with Ask again
  *   not signed in                → inline email-code sign-in (stays on /join)
  *   signed in, no profile yet     → the short profile form (returns here on done)
  *   signed in + registered        → the Join / claim step
@@ -43,6 +44,8 @@ export const TeamJoinPage: React.FC = () => {
   const { isLoggedIn } = useUser();
   const { member, loading: memberLoading } = useUserProfile();
   const { data: view, isLoading, isError } = useTeamJoinView(token);
+  // A declined player can choose to ask again (then the normal steps show).
+  const [askAgain, setAskAgain] = React.useState(false);
 
   // Loading the team behind the link.
   if (isLoading) {
@@ -89,6 +92,23 @@ export const TeamJoinPage: React.FC = () => {
         <JoinStatusCard
           title="You're on the list"
           message={`Your request to join ${view.team_name} is waiting for the captain to approve it. We'll let you know as soon as you're in.`}
+        />
+      </JoinShell>
+    );
+  }
+
+  // Last request was declined → say so, instead of acting as if they never asked.
+  if (view.viewer_request_status === 'rejected' && !askAgain) {
+    return (
+      <JoinShell>
+        <JoinStatusCard
+          title="Not added this time"
+          message={`The captain of ${view.team_name} didn't add you from your last request. If you think that's a mistake, check with the captain, or ask again.`}
+          action={
+            <Button loadingText="none" onClick={() => setAskAgain(true)}>
+              Ask again
+            </Button>
+          }
         />
       </JoinShell>
     );

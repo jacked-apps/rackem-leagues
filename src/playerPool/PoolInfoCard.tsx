@@ -24,7 +24,7 @@ export function PoolInfoCard({ pool }: { pool: PublicPlayerPool }) {
         <div>
           <p className="font-medium">Leagues</p>
           {pool.leagues.length === 0 ? (
-            <p className="text-muted-foreground">New leagues coming soon. Join the pool to be first in line.</p>
+            <p className="text-muted-foreground">No leagues running right now. Join the pool so the league operator knows you're interested.</p>
           ) : (
             <ul>
               {pool.leagues.map((l, i) => (

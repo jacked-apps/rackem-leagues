@@ -1,13 +1,13 @@
 ---
 title: Onboarding overhaul - every way into a team, made easy
-status: planned; not started
+status: in progress (Phase 1)
 created: 2026-12-22
 deadline: as much as possible live before the January 2027 leagues start
 ---
 
 # Onboarding overhaul
 
-**Status:** planned 2026-12-22. Nothing built yet. Each item below gets its
+**Status:** planned 2026-12-22; Phase 1 in progress on `feat/onboarding-overhaul`. Each item below gets its
 own status as it lands.
 
 ## Why
@@ -35,10 +35,10 @@ properly and tested.
 
 | # | Item | Status |
 |---|---|---|
-| 1.1 | Wording: the captain guide and the share message say tap "Add me" and "Copy invite message"; the buttons say "Ask to join this team" and "Invite message". Make them match. | not started |
-| 1.2 | My Teams' "no teams yet" card points players to **Find a League** (`/find`), not only Home. | not started |
-| 1.3 | Remove stale "coming soon" text: the invite dialog's always-disabled **Message** button, and the Player Pool's "New leagues coming soon". | not started |
-| 1.4 | A declined join request tells the player ("The captain didn't add you this time") instead of just showing the Ask button again. | not started |
+| 1.1 | Wording: the captain guide and the share message say tap "Add me" and "Copy invite message"; the buttons say "Ask to join this team" and "Invite message". Make them match. | done |
+| 1.2 | My Teams' "no teams yet" card points players to **Find a League** (`/find`), not only Home. | done |
+| 1.3 | Remove stale "coming soon" text: the invite dialog's always-disabled **Message** button, and the Player Pool's "New leagues coming soon". | done |
+| 1.4 | A declined join request tells the player ("Not added this time", with Ask again) instead of just showing the Ask button again. | done |
 | 1.5 | An invite the player turned down ("This isn't me") shows as **Declined** to the captain/operator (today the badge doesn't know that status). | not started |
 | 1.6 | Clean-ups: the out-of-date league-finder list item (Find a League exists now), the misleading "fuzzy matching" comment in `CompleteProfileForm`, the domain TODO in `getEnvironment`. | not started |
 
