@@ -42,6 +42,8 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Halve card padding on phones across the whole app, so lists show more per screen](docs/list/2026-12-08-mobile-card-padding.md)
 - [Mark where each search result matched on every search in the app, not just Find a League](docs/list/2026-12-08-search-highlight-everywhere.md)
 - [Want ads - players looking for a team, and teams looking for a player](docs/list/2026-12-09-want-ads.md)
+- [Email an invite from any screen - outside a team, it invites to the organization's Player Pool](docs/list/2026-12-22-invite-from-anywhere.md)
+- [See which teams a player is on, from their name or a player search](docs/list/2026-12-22-player-teams-lookup.md)
 
 ## Wish list
 

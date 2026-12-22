@@ -616,6 +616,7 @@ how to add a new test, demo recording, cleanup model).
 - `mutationSummary.test.ts` - The mutation report: "caught all", misses with file:line + change in words, untested lines flagged, accepted shown apart (never as caught), idle tests named
 - `checkEmailDns.test.ts` - The email DNS checker: a DKIM key split into 4 records fails (the live bug), a cut-off key fails, two SPF records fail, SPF without MXroute fails, MX host is named
 - `mailConfig.test.ts` - App-email settings: MXroute defaults (465 + TLS, sender = login), plain on the local test port, missing host/user/password skips email, team names with HTML are escaped
+- `edgeFunctionCors.test.ts` - send-invite allows the four headers supabase-js sends, from the shared list (the 2026-12-22 staging Email-button block).
 - `checkQueryTests.test.ts` - The query-test guard: the #277 shape (embed edited inside a select constant, no db test) fails; import-only coverage fails; empty waiver fails; `Array.from` isn't a query; diff parsing
 - `buildSeasonFixture.test.ts` - The fixture anonymiser: no uuid / date / unlisted column leaks; byes skipped; weeks ordered by date; stable fake team names; snapshot ids + timestamp dropped
 - `seasonReplay.test.ts` - **Season replay**: all 64 real matches of the 2026 Sunday 9-ball season re-scored through today's code must reproduce the stored games won + points, engine must agree with legacy, and stored lineups must give the stored targets (6 named exceptions, each must still differ). Fixture + exceptions are hash-pinned
@@ -2131,6 +2132,7 @@ Supabase local configuration and migrations
 | `supabase/templates/magic_link.html` | Sign-in code email (`{{ .Token }}`), used for passwordless sign-in; production pastes it into the dashboard Magic Link template |
 | `supabase/templates/confirmation.html` | New-user welcome email carrying BOTH the code (passwordless) and the `/confirm` link (password Register); production pastes it into the dashboard Confirm signup template |
 | `supabase/functions/_shared/mailConfig.ts` | App-email settings from function secrets (`SMTP_HOST/PORT/USER/PASS`, port 465 TLS by default) + `escapeHtml` for user text; no Deno imports so vitest tests it (`src/__tests__/unit/mailConfig.test.ts`) |
+| `supabase/functions/_shared/cors.ts` | CORS headers for functions the app calls with `supabase.functions.invoke`: allows every header supabase-js sends (incl. `x-client-info`, `apikey`), or the browser blocks the call | Used by send-invite |
 | `supabase/functions/_shared/sendMail.ts` | Sends one email through the MXroute mailbox via `npm:nodemailer`; never throws (returns `sent:false` + error). Used by `send-invite` and `send-test-email`; setup in `docs/ops/mxroute-app-email.md` |
 | `supabase/migrations/20251218000000_venue_table_counts_optional.sql` | Fix venue total_tables computed column for array columns |
 | `supabase/migrations/20260419000000_rules_page_events.sql` | `rules_page_events` table + RLS (anon INSERT, developer-only SELECT) |
