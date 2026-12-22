@@ -28,7 +28,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { supabase } from '@/supabaseClient';
 import { fargo5v5 } from '@/systems/fargo5v5';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import type { SystemOverrides } from '@/types/systemOverrides';
 
 /**

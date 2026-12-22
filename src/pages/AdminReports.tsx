@@ -46,7 +46,7 @@ import {
   TabsTrigger
 } from '@/components/ui/tabs';
 import { AlertCircle, Clock, CheckCircle, XCircle, ArrowUp, Shield } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 
 interface Report {

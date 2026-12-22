@@ -15,6 +15,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      // Ed 2026-12-22: messages were too quick to read. Normal ones stay
+      // 10 seconds (errors stay until closed, see src/lib/toast.ts), and
+      // several show as a full list instead of stacked on top of each other.
+      duration={10000}
+      expand
+      visibleToasts={6}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

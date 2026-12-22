@@ -14,7 +14,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Menu } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';

@@ -15,7 +15,7 @@
  * resolution happens at save time in useSaveTeamsV2.
  */
 
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { InfoButton } from '@/components/InfoButton';

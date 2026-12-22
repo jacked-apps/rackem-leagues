@@ -8,7 +8,7 @@
  * Designed for large touch targets on mobile.
  */
 
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { InfoButton } from '@/components/InfoButton';
 import { GlossaryInfoButton } from '@/components/GlossaryInfoButton';
 import type { GlossarySlug } from '@/glossary';

@@ -13,7 +13,7 @@
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useUser } from '@/context/useUser';
 import type { Member } from '@/types';
 import { useCurrentMember } from './useCurrentMember';

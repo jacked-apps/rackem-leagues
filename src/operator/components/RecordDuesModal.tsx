@@ -20,7 +20,7 @@ import { ConfirmDialog } from '@/components/shared';
 import { queryKeys } from '@/api/queryKeys';
 import { markMembershipPaid, updateMembershipPaidDate } from '@/api/queries/players';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface RecordDuesModalProps {
   /** Whether the modal is open */

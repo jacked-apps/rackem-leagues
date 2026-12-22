@@ -10,7 +10,7 @@ import { applySeasonLengthChange } from '@/utils/applySeasonLengthChange';
 vi.mock('@/utils/applySeasonLengthChange', () => ({
   applySeasonLengthChange: vi.fn(),
 }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const mockApply = vi.mocked(applySeasonLengthChange);
 

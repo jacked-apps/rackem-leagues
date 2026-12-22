@@ -23,7 +23,7 @@ import { useConversationMessages, useSendMessage, useUpdateLastRead, useConversa
 import { supabase } from '@/supabaseClient';
 import { ConfirmDialog } from '@/components/shared';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface MessageViewProps {
   conversationId: string;

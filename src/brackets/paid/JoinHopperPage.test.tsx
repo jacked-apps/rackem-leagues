@@ -40,7 +40,7 @@ vi.mock('../useBracketRealtime', () => ({
   useBracketRealtime: (...args: unknown[]) => mocks.realtime(...args),
 }));
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { JoinHopperPage } from './JoinHopperPage';
 

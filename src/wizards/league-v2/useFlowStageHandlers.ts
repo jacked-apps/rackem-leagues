@@ -6,7 +6,7 @@
  * for later stages.
  */
 
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { supabase } from '@/supabaseClient';
 import { buildLeagueTitle } from '@/utils/leagueUtils';
 import { parseLocalDate, formatLocalDate } from '@/utils/formatters';

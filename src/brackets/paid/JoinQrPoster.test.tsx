@@ -24,7 +24,7 @@ vi.mock('./qrExport', () => ({
   downloadQrPng: (...args: unknown[]) => mocks.downloadPng(...args),
 }));
 
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('@/lib/toast', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import { JoinQrPoster } from './JoinQrPoster';
 

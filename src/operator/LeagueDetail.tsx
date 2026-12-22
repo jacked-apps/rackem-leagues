@@ -27,7 +27,7 @@ import { Button } from '@/components/ui/button';
 import { DashboardCard } from '@/operator/components/DashboardCard';
 import { FinancesCard } from '@/operator/components/FinancesCard';
 import { Calendar, Settings, Users } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useIsWizard2League, useFlowStageDetection } from '@/api/hooks';
 import { useDeleteSeason } from '@/api/hooks/useSeasonMutations';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';

@@ -34,7 +34,7 @@ vi.mock('@/api/mutations/rooms', () => ({
 vi.mock('@/api/hooks/useCurrentMember', () => ({ useCurrentMember: () => ({ data: { id: 'm1' } }) }));
 vi.mock('./games/registry', () => ({ gameName: (k: string) => `Game ${k}` }));
 const toastError = vi.fn();
-vi.mock('sonner', () => ({ toast: { error: (m: string) => toastError(m), success: vi.fn() } }));
+vi.mock('@/lib/toast', () => ({ toast: { error: (m: string) => toastError(m), success: vi.fn() } }));
 
 import { RoomsIndexPage } from './RoomsIndexPage';
 

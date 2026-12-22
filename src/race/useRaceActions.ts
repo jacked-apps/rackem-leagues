@@ -13,7 +13,7 @@
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { supabase } from '@/supabaseClient';
 import { queryKeys } from '@/api/queryKeys';
 import { logger } from '@/utils/logger';

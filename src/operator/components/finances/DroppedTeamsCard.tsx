@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { UserX, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useSeasonFinanceEntries, useAddFinanceEntry, useDeleteFinanceEntry } from '@/api/hooks/useSeasonFinanceEntries';
 import { supabase } from '@/supabaseClient';
 import { useQuery } from '@tanstack/react-query';

@@ -17,7 +17,7 @@
 
 import { Link, useLocation } from 'react-router-dom';
 import { Radio } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useMyMatchSurfaces } from '@/api/hooks/useMyMatchSurfaces';
 
 /** Routes that highlight the My Match tab as active. */

@@ -16,7 +16,7 @@ vi.mock('@/api/hooks/useRooms', () => ({
   useLeaveRoom: () => ({ mutateAsync: mockLeave }),
 }));
 const toastError = vi.fn();
-vi.mock('sonner', () => ({ toast: { error: (m: string) => toastError(m), success: vi.fn() } }));
+vi.mock('@/lib/toast', () => ({ toast: { error: (m: string) => toastError(m), success: vi.fn() } }));
 
 import { RoomActions } from './RoomActions';
 

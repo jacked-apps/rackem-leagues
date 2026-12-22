@@ -14,7 +14,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/supabaseClient';
 import { queryKeys } from '../queryKeys';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 /**
  * Invite details for display in the organization invites list

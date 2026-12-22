@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { ScheduleReviewTable } from '@/components/season/ScheduleReviewTable';
 import { InfoButton } from '@/components/InfoButton';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { applyBlackoutReflow, restoreScheduleSnapshot, type ScheduleSnapshot } from '@/utils/scheduleReflowApply';
 import type { ReflowAction } from '@/utils/scheduleReflow';

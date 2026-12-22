@@ -39,7 +39,7 @@ import { EMAIL_INVITES_ENABLED } from '@/config/featureFlags';
 // The app's environment (set at build time), for the staging warning.
 import { isStaging } from '@/config/environment';
 import { sendInviteEmail } from '@/api/mutations/sendInvite';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useInviteStatuses, usePlayerTeamCount } from '@/api/hooks';
 import { queryKeys } from '@/api/queryKeys';
 
@@ -154,18 +154,22 @@ export function InvitePlayerModal({
   /**
    * Save email to PP record
    * This enables multi-team capability and identity verification
+   *
+   * @param quiet - true when another action (Email, Invite Only) saves first:
+   *   that action shows its own message, so "Email saved" would stack on it.
+   * @returns whether the email was saved, so the caller can stop if not
    */
-  const handleSaveEmail = async () => {
+  const handleSaveEmail = async (quiet = false): Promise<boolean> => {
     if (!email.trim()) {
       toast.error('Please enter an email address');
-      return;
+      return false;
     }
 
     // Basic email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
       toast.error('Please enter a valid email address');
-      return;
+      return false;
     }
 
     setIsSavingEmail(true);
@@ -178,20 +182,21 @@ export function InvitePlayerModal({
 
       if (updateError) {
         logger.error('Failed to save email to PP', { error: updateError.message });
-        toast.error('Failed to save email. Please try again.');
-        return;
+        toast.error('Failed to save email. Please try again.', { errorCode: 'INV-01', detail: updateError.message });
+        return false;
       }
 
       setEmailSaved(true);
-      toast.success('Email saved');
+      if (!quiet) toast.success('Email saved');
 
       // Invalidate member queries so UI updates
       queryClient.invalidateQueries({ queryKey: ['members'] });
       queryClient.invalidateQueries({ queryKey: ['member', playerId] });
-
+      return true;
     } catch (err) {
       logger.error('Unexpected error saving email', { error: err });
-      toast.error('An unexpected error occurred');
+      toast.error('An unexpected error occurred', { errorCode: 'INV-02', detail: err });
+      return false;
     } finally {
       setIsSavingEmail(false);
     }
@@ -206,10 +211,8 @@ export function InvitePlayerModal({
       return;
     }
 
-    // Save email first if not already saved
-    if (!emailSaved) {
-      await handleSaveEmail();
-    }
+    // Save email first if not already saved; stop if that failed (it says why).
+    if (!emailSaved && !(await handleSaveEmail(true))) return;
 
     setIsSendingInvite(true);
 
@@ -226,14 +229,14 @@ export function InvitePlayerModal({
 
       if (outcome === 'failed') {
         logger.error('Failed to send email invite', { memberId: playerId });
-        toast.error('Failed to send invite email. Please try again.');
+        toast.error('Failed to send invite email. Please try again.', { errorCode: 'INV-03', detail: outcome });
         return;
       }
       if (outcome === 'saved-not-sent') {
         // The link was saved but the email didn't go out: say so, keep the
         // screen open so the operator can share the link another way.
         logger.warn('Invite saved but email not sent', { memberId: playerId });
-        toast.error("The invite was saved, but the email didn't go out. Share the invite link instead.");
+        toast.error("The invite was saved, but the email didn't go out. Share the invite link instead.", { errorCode: 'INV-04', detail: outcome });
         refetchInviteStatus();
         return;
       }
@@ -251,7 +254,7 @@ export function InvitePlayerModal({
 
     } catch (err) {
       logger.error('Unexpected error sending email invite', { error: err });
-      toast.error('An unexpected error occurred');
+      toast.error('An unexpected error occurred', { errorCode: 'INV-05', detail: err });
     } finally {
       setIsSendingInvite(false);
     }
@@ -268,10 +271,8 @@ export function InvitePlayerModal({
       return;
     }
 
-    // Save email first if not already saved
-    if (!emailSaved) {
-      await handleSaveEmail();
-    }
+    // Save email first if not already saved; stop if that failed (it says why).
+    if (!emailSaved && !(await handleSaveEmail(true))) return;
 
     if (!hasTeamContext) {
       toast.error('Team context required to create invite token');
@@ -300,7 +301,7 @@ export function InvitePlayerModal({
           toast.error('An invite token already exists for this player');
         } else {
           logger.error('Failed to create invite token', { error: insertError.message });
-          toast.error('Failed to create invite token. Please try again.');
+          toast.error('Failed to create invite token. Please try again.', { errorCode: 'INV-06', detail: insertError.message });
         }
         return;
       }
@@ -320,7 +321,7 @@ export function InvitePlayerModal({
 
     } catch (err) {
       logger.error('Unexpected error creating invite token', { error: err });
-      toast.error('An unexpected error occurred');
+      toast.error('An unexpected error occurred', { errorCode: 'INV-07', detail: err });
     } finally {
       setIsCreatingToken(false);
     }
@@ -361,7 +362,7 @@ export function InvitePlayerModal({
               <div className="space-y-6 py-2">
               {/* Email Section - Top Priority */}
               <div className="space-y-3 p-4 bg-muted rounded-lg border">
-                <Label className="text-sm font-medium">Player's Email</Label>
+                <Label htmlFor="invite-player-email" className="text-sm font-medium">Player's Email</Label>
 
                 {/* Display mode - email already exists on PP */}
                 {!isEditingEmail && emailSaved && email ? (
@@ -413,6 +414,7 @@ export function InvitePlayerModal({
                     </p>
                     <div className="flex gap-2">
                       <Input
+                        id="invite-player-email"
                         type="email"
                         placeholder="player@example.com"
                         value={email}
@@ -529,7 +531,14 @@ export function InvitePlayerModal({
                       isLoading={isSendingInvite}
                       loadingText="..."
                     >
-                      {hasExistingInvite || hasExpiredInvite ? (
+                      {/* Not saved yet: this button saves the address too, so say so
+                          (Ed 2026-12-22). */}
+                      {!emailSaved ? (
+                        <>
+                          <Mail className="h-4 w-4" />
+                          Save &amp; Email
+                        </>
+                      ) : hasExistingInvite || hasExpiredInvite ? (
                         <>
                           <RefreshCw className="h-4 w-4" />
                           <span className="hidden sm:inline">Resend</span> Email

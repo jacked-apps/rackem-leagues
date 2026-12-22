@@ -17,7 +17,7 @@ vi.mock('@/components/PageHeader', () => ({
 }));
 
 const toastCalls: Array<{ kind: string; args: unknown[] }> = [];
-vi.mock('sonner', () => ({
+vi.mock('@/lib/toast', () => ({
   toast: Object.assign(
     (...args: unknown[]) => toastCalls.push({ kind: 'default', args }),
     {

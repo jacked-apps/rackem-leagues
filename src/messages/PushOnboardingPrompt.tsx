@@ -33,7 +33,7 @@ import { Button } from '@/components/ui/button';
 import { queryKeys } from '@/api/queryKeys';
 import { usePushSubscription } from '@/api/hooks/usePushSubscription';
 import { setMemberPushEnabled } from '@/api/mutations/pushSubscriptions';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { logger } from '@/utils/logger';
 
 interface PushOnboardingPromptProps {

@@ -25,7 +25,7 @@ vi.mock('@/api/mutations/autoConversations', () => ({
   createTeamChat: (...args: unknown[]) => mockCreateTeamChat(...args),
 }));
 
-vi.mock('sonner', () => ({
+vi.mock('@/lib/toast', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 

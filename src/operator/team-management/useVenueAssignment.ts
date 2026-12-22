@@ -11,7 +11,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/supabaseClient';
 import { queryKeys } from '@/api/queryKeys';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import type { Venue, LeagueVenue } from '@/types/venue';
 
 export function useVenueAssignment(

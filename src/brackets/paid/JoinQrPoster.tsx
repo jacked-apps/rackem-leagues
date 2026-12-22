@@ -24,7 +24,7 @@ import { useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { Printer, Download } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { useBracket } from '@/api/hooks/useBrackets';
 import { hasPremiumFeature } from './premiumFeatures';

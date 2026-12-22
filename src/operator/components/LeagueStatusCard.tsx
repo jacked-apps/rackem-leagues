@@ -14,7 +14,7 @@ import { LeagueProgressBar } from './LeagueProgressBar';
 import { deriveSetupProgress } from './leagueSetupProgress';
 import { useRemoveSeason } from '@/api/hooks/useSeasonMutations';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import type { League } from '@/types/league';
 import type { Season } from '@/types/season';
 import { logger } from '@/utils/logger';

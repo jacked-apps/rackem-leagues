@@ -20,7 +20,7 @@ vi.mock('./useRoomCoinFlip', () => ({
   useCallRoomCoin: () => ({ mutateAsync: mockCall }),
   useThrowRoomCoin: () => ({ mutateAsync: mockThrow }),
 }));
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('@/lib/toast', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import { RoomCoinFlip } from './RoomCoinFlip';
 

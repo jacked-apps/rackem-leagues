@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { useUpdateOrganizationProfanityFilter } from '@/api/hooks/useOrganizationMutations';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface UseOperatorProfanityToggleReturn {
   /** Toggle profanity filter on/off */

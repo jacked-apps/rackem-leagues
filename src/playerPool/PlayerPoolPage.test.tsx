@@ -18,7 +18,7 @@ const toastError = vi.fn();
 let orgPool: { poolId: string; isOpen: boolean; joinToken: string } | null;
 let members: PlayerPoolMember[];
 
-vi.mock('sonner', () => ({ toast: { success: (m: string) => toastSuccess(m), error: (m: string) => toastError(m) } }));
+vi.mock('@/lib/toast', () => ({ toast: { success: (m: string) => toastSuccess(m), error: (m: string) => toastError(m) } }));
 vi.mock('@/components/PageHeader', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 vi.mock('@/api/hooks/usePlayerPool', () => ({
   useOrganizationPlayerPool: () => ({ data: orgPool, isLoading: false, isError: false }),

@@ -44,7 +44,7 @@ vi.mock('@/api/hooks/usePaymentMethods', () => ({
   useSaveDefaultPaymentMethod: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { CreateBracketFlow } from './CreateBracketFlow';
 

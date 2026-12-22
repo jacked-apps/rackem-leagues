@@ -1,0 +1,15 @@
+[
+  {
+    "text": "Messages at the top of the screen now stay up for 10 seconds, and several show as a list instead of piling on top of each other.",
+    "kind": "improvement"
+  },
+  {
+    "text": "Error messages now stay until you close them, and have a Copy button. If something goes wrong, copy it and send it to us. It tells us exactly what happened.",
+    "kind": "improvement"
+  },
+  {
+    "text": "In the invite dialog, the button reads \"Save & Email\" until the email address is saved, and an invite is never sent if saving the address failed.",
+    "kind": "fix",
+    "forOperators": true
+  }
+]
