@@ -1,0 +1,11 @@
+[
+  {
+    "text": "An invite opened from its email now names the team and who invited you. Before, some invites just said \"invited you to their team\".",
+    "kind": "fix"
+  },
+  {
+    "text": "Re-sending an invite now gives it a fresh 7 days, so the new email's link works even if the first one had run out.",
+    "kind": "fix",
+    "forOperators": true
+  }
+]
