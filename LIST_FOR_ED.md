@@ -7,7 +7,7 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 
 ## Now
 
-- [Player Pool: players find the LO's organization and join its pool (before the January leagues)](docs/plans/2026-12-01-001-feat-player-pool-plan.md)
+- [Onboarding overhaul: every way into a team made easy, before the January leagues](docs/plans/2026-12-22-001-feat-onboarding-overhaul-plan.md)
 
 
 ## Next
