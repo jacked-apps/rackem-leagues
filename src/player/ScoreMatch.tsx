@@ -78,7 +78,7 @@ import { ScoringSettingsMenu } from '@/components/scoring/ScoringSettingsMenu';
 import { getTeamStats, getPlayerStats as getPlayerStatsUtil } from '@/types';
 import { getCalculator } from '@/systems/calculators';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { MatchPhaseGuard } from '@/player/match/MatchPhaseGuard';
 
 function ScoreMatchBody() {

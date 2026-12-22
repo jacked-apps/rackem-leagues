@@ -12,7 +12,7 @@
  * The request lives on the room's link row, so the room's channel carries it
  * to the other phone; this panel only reads `requestedBy`.
  */
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { roomRaceRefusalCopy } from './roomRaceRefusalCopy';
 import { useAnswerRoomRaceRematch, useRequestRoomRaceRematch } from './useRoomRace';

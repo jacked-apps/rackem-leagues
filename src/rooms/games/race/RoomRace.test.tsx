@@ -34,7 +34,7 @@ vi.mock('@/race/ScoreRace', () => ({
     </div>
   ),
 }));
-vi.mock('sonner', () => ({ toast: { error: (m: string) => toastError(m), success: vi.fn() } }));
+vi.mock('@/lib/toast', () => ({ toast: { error: (m: string) => toastError(m), success: vi.fn() } }));
 
 import { RoomRace } from './RoomRace';
 

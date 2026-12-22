@@ -41,7 +41,7 @@ import {
 import { resolveDeepLinkTarget } from '@/utils/messages/resolveDeepLinkTarget';
 import { cn } from '@/lib/utils';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 export function Messages() {
   const navigate = useNavigate();

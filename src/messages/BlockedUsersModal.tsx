@@ -18,7 +18,7 @@ import { Modal, LoadingState, EmptyState } from '@/components/shared';
 import { useBlockedUsersDetails, useUnblockUser } from '@/api/hooks';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface BlockedUser {
   blocked_id: string;

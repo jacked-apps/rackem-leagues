@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { updateMatch } from '@/api/mutations/matches';
 import { queryKeys } from '@/api/queryKeys';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface TableNumberBarProps {
   /** Match ID for updating the table number */

@@ -21,7 +21,7 @@ import { populateMatchSnapshotIfNeeded, updateMatchRunningTotals } from '@/api/q
 import { appendConfirmation, type ConfirmationResult } from '@/api/mutations/appendConfirmation';
 import { resultsDiffer } from '@/utils/match/deriveDissents';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 /**
  * Map a scored game row (or the snapshot being confirmed/vacated) to the

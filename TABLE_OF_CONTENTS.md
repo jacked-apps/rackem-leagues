@@ -618,6 +618,7 @@ how to add a new test, demo recording, cleanup model).
 - `checkEmailDns.test.ts` - The email DNS checker: a DKIM key split into 4 records fails (the live bug), a cut-off key fails, two SPF records fail, SPF without MXroute fails, MX host is named
 - `mailConfig.test.ts` - App-email settings: MXroute defaults (465 + TLS, sender = login), plain on the local test port, missing host/user/password skips email, team names with HTML are escaped
 - `edgeFunctionCors.test.ts` - send-invite allows the four headers supabase-js sends, from the shared list (the 2026-12-22 staging Email-button block).
+- `errorCodes.test.ts` - Error codes: each used code is listed, used once, and every listed code is in use; no toast imported straight from sonner
 - `inviteLink.test.ts` - The invite email link: only our own sites (it carries a one-time sign-in key), opens /claim-player with the invite and key.
 - `checkQueryTests.test.ts` - The query-test guard: the #277 shape (embed edited inside a select constant, no db test) fails; import-only coverage fails; empty waiver fails; `Array.from` isn't a query; diff parsing
 - `buildSeasonFixture.test.ts` - The fixture anonymiser: no uuid / date / unlisted column leaks; byes skipped; weeks ordered by date; stable fake team names; snapshot ids + timestamp dropped
@@ -1029,6 +1030,7 @@ LO-authored rules layered on top of the CSI rulebook. Org-wide rules cascade int
 | `button.tsx` | **ALL buttons** (never use `<button>`). Built-in double-tap lock: a second tap on the same button within `DOUBLE_TAP_WINDOW_MS` is ignored (steppers opt out with `allowRapidClicks`); an async `onClick` also locks until it settles. Tests: `__tests__/button.loading.test.tsx`, `__tests__/button.doubleTap.test.tsx` |
 | `input.tsx` | **ALL text inputs** (never use `<input>`) |
 | `label.tsx` | **ALL form labels** (never use `<label>`) |
+| `sonner.tsx` | The Toaster (mounted once in App): messages stay 10 seconds and list without overlapping. Send toasts with `toast` from `@/lib/toast`. Test: `sonner.test.tsx` |
 | `select.tsx` | **ALL dropdowns** (never use `<select>`) |
 | `card.tsx` | Card containers |
 | `dialog.tsx` | Modal dialogs |
@@ -1377,6 +1379,7 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
 - `NonProdGate.tsx` - Shared route gate for GATED features (dev + staging render children; production redirects to `/`). Wrap the ROUTE and gate every DOOR with the same `!isProduction`; flip together when un-gating. Users: Handicap Calculator (`tools/calc`), Game Room (`rooms/**`). Promoted from `handicapCalculator/` in Game Room Unit 7 so deleting the calculator cannot take the room's gate with it
 - `InstallAppCard.tsx` - **Install the app** — platform-adaptive PWA install entry: Android/desktop fire the native install prompt; iPhone (Safari) + Android-without-a-captured-prompt open a step-by-step add-to-home-screen instructions modal. Renders nothing when already installed or unsupported. Self-contained (drop-in); used at the top of Player Settings. Tested in `InstallAppCard.test.tsx`.
 - `InvitePlayerModal.tsx` - **✅ Phase 8** Captain invite modal for placeholder players
+- `InvitePlayerModal.test.tsx` - The Email button reads "Save & Email" until the address is saved; a failed save sends nothing; a good save then sends
 - `InviteStatusBadge.tsx` (+ `.test.tsx`) - **✅ Phase 9** Badge showing invite status on PP cards: Invited / Expired / Declined (in words, not colour alone)
 - `MatchCard.tsx` - Match card
 - `MemberCombobox.tsx` - Member selection combobox
@@ -2091,6 +2094,9 @@ React context providers
 ### 🔧 Library (`/lib/`)
 
 - `utils.ts` - General utility functions (shadcn/ui utilities)
+- `toast.ts` - The app's toast messages (import `toast` from here, not sonner): errors stay until closed, show their code and have a Copy button that copies a report for us
+- `toast.test.ts` - Errors stay + show the code; Copy copies code/message/detail/page/time/version and keeps the message open; other toasts pass through
+- `errorCodes.ts` - Every error code (INV-01...) with a note on what failed and what to check; each code used at one place
 
 ---
 

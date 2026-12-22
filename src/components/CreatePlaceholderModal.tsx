@@ -44,7 +44,7 @@ import { queryKeys } from '@/api/queryKeys';
 import { supabase } from '@/supabaseClient';
 import { EMAIL_INVITES_ENABLED } from '@/config/featureFlags';
 import { sendInviteEmail } from '@/api/mutations/sendInvite';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { logger } from '@/utils/logger';
 
 interface CreatePlaceholderModalProps {
@@ -132,7 +132,7 @@ export function CreatePlaceholderModal({
       if (outcome === 'sent') toast.success(`Invite emailed to ${recipient}`);
       else {
         logger.warn('send-invite did not send the email', { outcome });
-        toast.error("The player was added, but the invite email didn't go out. Share the invite link instead.");
+        toast.error("The player was added, but the invite email didn't go out. Share the invite link instead.", { errorCode: 'INV-08', detail: outcome });
       }
     } catch (err) {
       logger.warn('send-invite call failed (non-fatal)', {
@@ -175,7 +175,7 @@ export function CreatePlaceholderModal({
       logger.error('Failed to create placeholder member', {
         error: error instanceof Error ? error.message : String(error),
       });
-      toast.error('Failed to create placeholder. Please try again.');
+      toast.error('Failed to create placeholder. Please try again.', { errorCode: 'INV-09', detail: error });
     },
   });
 

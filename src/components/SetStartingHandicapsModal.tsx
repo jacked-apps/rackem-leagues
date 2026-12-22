@@ -29,7 +29,7 @@
 
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { queryKeys } from '@/api/queryKeys';
 import { updatePlayerStartingHandicaps } from '@/api/queries/players';
 import { logger } from '@/utils/logger';

@@ -11,7 +11,7 @@ import userEvent from '@testing-library/user-event';
 
 import { HouseRuleForm } from '@/rules/HouseRuleForm';
 
-vi.mock('sonner', () => ({
+vi.mock('@/lib/toast', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 

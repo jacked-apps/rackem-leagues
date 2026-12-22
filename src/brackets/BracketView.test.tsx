@@ -32,7 +32,7 @@ vi.mock('@/api/hooks/useBrackets', () => ({
 }));
 
 vi.mock('./useBracketRealtime', () => ({ useBracketRealtime: vi.fn() }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 import { BracketView } from './BracketView';
 

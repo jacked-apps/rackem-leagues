@@ -52,7 +52,7 @@ vi.mock('@/api/hooks/useBrackets', () => {
 // covered where it matters (JoinHopperPage asserts it watches the hopper).
 vi.mock('../useBracketRealtime', () => ({ useBracketRealtime: vi.fn() }));
 
-vi.mock('sonner', () => ({
+vi.mock('@/lib/toast', () => ({
   toast: { success: vi.fn(), error: mocks.toastError, info: vi.fn() },
 }));
 

@@ -30,7 +30,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Users, AlertCircle } from 'lucide-react';
 import { InfoButton } from '@/components/InfoButton';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useUser } from '@/context/useUser';
 import { UnmergePlayerDialog } from '@/operator/components/UnmergePlayerDialog';
 import { fetchOrgPlaceholders, type OrgPlaceholderRow } from './orgPlaceholders';

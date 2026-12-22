@@ -31,7 +31,7 @@ import { useUserProfile } from '@/api/hooks';
 import { useCreateOrganization } from '@/api/hooks/useOrganizationMutations';
 import { generateMockPaymentData } from '@/types/operator';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 /**
  * League Operator Application Form Component

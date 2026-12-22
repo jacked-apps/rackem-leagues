@@ -9,7 +9,7 @@
  * Custom card shows a "longer setup" warning toast on selection.
  */
 
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useCallback } from 'react';
 import { CardSelector } from '@/wizards/shared';
 import type { WizardStepProps } from '@/wizards/shared';

@@ -11,7 +11,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { useParams, useNavigate, useBlocker } from 'react-router-dom';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useSavePlayoffConfiguration } from '@/api/mutations/playoffConfigurations';
 import {
   usePlayoffConfigurations,

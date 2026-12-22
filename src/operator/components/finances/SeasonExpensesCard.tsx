@@ -18,7 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Trash2, Receipt, Gift } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useSeasonFinanceEntries, useAddFinanceEntry, useDeleteFinanceEntry } from '@/api/hooks/useSeasonFinanceEntries';
 import { LoadingState } from '@/components/shared';
 

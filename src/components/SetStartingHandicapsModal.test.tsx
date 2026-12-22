@@ -12,7 +12,7 @@ const { toastMock, updateMock } = vi.hoisted(() => ({
   toastMock: { success: vi.fn(), error: vi.fn() } as { success: Mock; error: Mock },
   updateMock: vi.fn(),
 }));
-vi.mock('sonner', () => ({ toast: toastMock }));
+vi.mock('@/lib/toast', () => ({ toast: toastMock }));
 vi.mock('@/api/queries/players', () => ({
   updatePlayerStartingHandicaps: (...args: unknown[]) => updateMock(...args),
 }));

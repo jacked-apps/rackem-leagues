@@ -16,7 +16,7 @@ import { computeFargoGamesWonThresholds } from '@/utils/handicap/fargoGamesWonTh
 import { generatePairings, type GameGeneration } from '@/systems/pairings';
 import { computeGameCount } from '@/systems/team-geometry';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import type { MatchPhase } from '@/api/queries/matches';
 import type { Lineup, MatchWithLeagueSettings } from '@/types/match';
 import type { Tables } from '@/types/database.types';

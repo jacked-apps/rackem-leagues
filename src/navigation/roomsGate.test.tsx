@@ -59,7 +59,7 @@ vi.mock('@/api/hooks/useMyMatchSurfaces', () => ({
     tier: 4, destinationMatchId: null, showLiveDot: false, drawerItems: [], isHydrating: false, isError: false,
   }),
 }));
-vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
+vi.mock('@/lib/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 
 import { NonProdGate } from '@/components/NonProdGate';
 import { ProtectedRoute } from '@/components/ProtectedRoute';

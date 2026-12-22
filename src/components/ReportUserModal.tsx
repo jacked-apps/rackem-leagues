@@ -32,7 +32,7 @@ import type { ReportCategory } from '@/utils/reportingQueries';
 import { Modal } from '@/components/shared';
 import { logger } from '@/utils/logger';
 import type { Json } from '@/types/database.types';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface ReportUserModalProps {
   reportedUserId: string;

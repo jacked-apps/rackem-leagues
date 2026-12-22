@@ -15,7 +15,7 @@
  * row points at its phone row, which lives as long as the room does.
  */
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { CoinFlip } from '@/components/coinflip/CoinFlip';
 import type { Call, Participant } from '@/components/coinflip/types';
 import type { GamePlayProps } from '../types';

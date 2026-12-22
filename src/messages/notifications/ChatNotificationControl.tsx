@@ -12,7 +12,7 @@
  * @see docs/plans/2026-09-04-001-feat-notification-controls-plan.md
  */
 
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useCurrentMember } from '@/api/hooks';
 import {
   useNotificationKindPrefs,

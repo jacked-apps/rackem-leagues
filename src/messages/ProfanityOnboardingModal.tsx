@@ -31,7 +31,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useMarkProfanityOnboardingComplete } from '@/api/hooks';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { logger } from '@/utils/logger';
 
 interface ProfanityOnboardingModalProps {

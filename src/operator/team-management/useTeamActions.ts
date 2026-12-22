@@ -11,7 +11,7 @@
 import { useState } from 'react';
 import { supabase } from '@/supabaseClient';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { convertTeamToBye } from '@/api/mutations/teams';
 import type { TeamWithQueryDetails } from '@/types/team';
 import type { ConfirmOptions } from '@/hooks/useConfirmDialog';

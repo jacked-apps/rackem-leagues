@@ -21,7 +21,7 @@ const { toastMock } = vi.hoisted(() => {
   fn.error = vi.fn();
   return { toastMock: fn };
 });
-vi.mock('sonner', () => ({ toast: toastMock }));
+vi.mock('@/lib/toast', () => ({ toast: toastMock }));
 
 import { MyMatchTab } from './MyMatchTab';
 

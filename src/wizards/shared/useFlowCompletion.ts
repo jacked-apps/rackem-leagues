@@ -7,7 +7,7 @@
  */
 
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import type { FlowContext } from './flowTypes';
 import type { useWizardFlowState } from './useWizardFlowState';
 import type { StageHandlers } from './WizardFlowShell';

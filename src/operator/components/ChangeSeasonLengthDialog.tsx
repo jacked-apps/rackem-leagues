@@ -13,7 +13,7 @@
  * @see docs/plans/2026-06-11-002-feat-change-season-length-plan.md — Unit 4
  */
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import {
   Dialog,
   DialogContent,

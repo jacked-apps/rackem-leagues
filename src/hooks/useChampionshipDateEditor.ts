@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { supabase } from '@/supabaseClient';
 import type { ChampionshipPreference } from './useChampionshipPreferences';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface UseChampionshipDateEditorReturn {
   /** Is currently in edit mode? */

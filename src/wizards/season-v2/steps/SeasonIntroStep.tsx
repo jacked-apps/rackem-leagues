@@ -7,7 +7,7 @@
  */
 
 import { useEffect } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { getDayOfWeekName } from '@/utils/formatters';
 import { Button } from '@/components/ui/button';
 import type { WizardStepProps } from '@/wizards/shared';

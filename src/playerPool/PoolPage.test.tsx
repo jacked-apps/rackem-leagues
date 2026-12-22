@@ -28,7 +28,7 @@ vi.mock('@/components/PageHeader', () => ({
   PageHeader: ({ title, backTo, backLabel }: { title: string; backTo: string; backLabel: string }) =>
     <header><h1>{title}</h1><a href={backTo}>{backLabel}</a></header>,
 }));
-vi.mock('sonner', () => ({ toast: { success: (m: string) => toastSuccess(m), error: (m: string) => toastError(m) } }));
+vi.mock('@/lib/toast', () => ({ toast: { success: (m: string) => toastSuccess(m), error: (m: string) => toastError(m) } }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
 vi.mock('@/context/useUser', () => ({ useUser: () => ({ isLoggedIn: loggedIn }) }));
 vi.mock('@/api/hooks/useUserProfile', () => ({ useUserProfile: () => ({ member, loading: false }) }));

@@ -21,7 +21,7 @@ import { useBlockedUsers } from '@/api/hooks';
 import { Modal, LoadingState, EmptyState } from '@/components/shared';
 import type { MemberForMessaging } from '@/types';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface NewMessageModalProps {
   onClose: () => void;

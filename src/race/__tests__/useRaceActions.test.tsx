@@ -11,13 +11,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { supabase } from '@/supabaseClient';
 import { queryKeys } from '@/api/queryKeys';
 import { useRaceActions } from '../useRaceActions';
 
 vi.mock('@/supabaseClient', () => ({ supabase: { rpc: vi.fn() } }));
-vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
+vi.mock('@/lib/toast', () => ({ toast: { error: vi.fn() } }));
 
 function setup(nameOf?: (side: 'home' | 'away') => string | undefined) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });

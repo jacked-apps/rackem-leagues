@@ -21,7 +21,7 @@ vi.mock('@/components/PageHeader', () => ({
 
 // Capture toasts so we can assert R9c emits the not-found message.
 const toastError = vi.fn();
-vi.mock('sonner', () => ({
+vi.mock('@/lib/toast', () => ({
   toast: {
     success: vi.fn(),
     error: (...args: unknown[]) => toastError(...args),

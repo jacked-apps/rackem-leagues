@@ -23,7 +23,7 @@ import {
   MapPin, Trophy, BookOpen, Briefcase, GraduationCap, Info, Users, ArrowRight, LogIn, UserPlus,
 } from 'lucide-react';
 import { ShareAppCard } from '@/components/ShareAppCard';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 /**
  * Feature card for the public home page

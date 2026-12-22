@@ -23,7 +23,7 @@
 import { supabase } from '@/supabaseClient';
 import { useUpdateMatch, useUpdateMatchLineup } from '@/api/hooks';
 import { logger } from '@/utils/logger';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { computeLineupCompleteness } from '@/utils/lineup';
 import type { MatchWithLeagueSettings } from '@/types/match';
 import type { TablesUpdate } from '@/types/database.types';

@@ -70,7 +70,7 @@ import { shouldUseTeamBonus } from '@/utils/calculateHandicapThresholds';
 import { getTeamHandicapBonus } from '@/utils/getTeamHandicapBonus';
 import { logger } from '@/utils/logger';
 import { supabase } from '@/supabaseClient';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 // Synthetic dropdown values — parsed in handlePlayerChange to pick the right
 // sentinel UUID. The sentinel itself encodes the sub type going forward.

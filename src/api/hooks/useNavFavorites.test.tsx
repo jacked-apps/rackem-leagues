@@ -21,7 +21,7 @@ vi.mock('@/context/useUser', () => ({ useUser: () => ({ user: { id: 'u1' } }) })
 vi.mock('../mutations/members', () => ({
   updateNavFavorites: (...args: unknown[]) => mockUpdate(...args),
 }));
-vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => mockToastError(...a) } }));
+vi.mock('@/lib/toast', () => ({ toast: { error: (...a: unknown[]) => mockToastError(...a) } }));
 // Read the member from the cache only — the test owns what's in it.
 vi.mock('./useCurrentMember', () => ({
   useCurrentMember: () =>

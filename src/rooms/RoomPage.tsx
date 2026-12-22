@@ -22,7 +22,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import type { Json } from '@/types/database.types';
 import type { RoomPhone } from '@/api/queries/rooms';

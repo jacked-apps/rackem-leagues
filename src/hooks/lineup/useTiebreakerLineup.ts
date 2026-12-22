@@ -18,7 +18,7 @@
  */
 
 import { useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { queryKeys } from '@/api/queryKeys';
 import type { MatchTiebreaker, TiebreakerLineupRow } from '@/api/queries/tiebreakers';
 import {
