@@ -29,7 +29,7 @@ interface InlineEmailSignInProps {
   title: string;
   /** Optional line under the title (league name, city...). */
   subtitle?: string | null;
-  /** Where "More sign-in options" should come back to. */
+  /** Where "More sign-in options" and the email's "Sign me in" button come back to. */
   returnPath: string;
   /** Called once signed in, e.g. to refetch the page's data as the new user. */
   onSignedIn?: () => void;
@@ -50,7 +50,7 @@ export const InlineEmailSignIn: React.FC<InlineEmailSignInProps> = ({ title, sub
     setSending(true);
     setError('');
     try {
-      await requestEmailCode(email);
+      await requestEmailCode(email, returnPath);
       setStep('code');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send a code.');
@@ -75,7 +75,7 @@ export const InlineEmailSignIn: React.FC<InlineEmailSignInProps> = ({ title, sub
       </CardHeader>
       <CardContent>
         {step === 'code' ? (
-          <EmailCodeStep email={email} onBack={() => setStep('email')} onAuthenticated={onAuthenticated} />
+          <EmailCodeStep email={email} onBack={() => setStep('email')} onAuthenticated={onAuthenticated} returnPath={returnPath} />
         ) : (
           <>
             {/* Ed, 2026-12-08: say plainly that this IS registration, just quick,

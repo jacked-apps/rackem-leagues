@@ -879,7 +879,8 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `claimPlayerTypes.ts` - Shared types for the claim flow (ClaimState, InviteDetails, TeamInfo, PlaceholderExtras, MergeStats).
 - `ForgotPassword.tsx` - Password recovery
 - `ResetPassword.tsx` - Password reset
-- `EmailConfirmation.tsx` - Email confirmation
+- `EmailConfirmation.tsx` - `/confirm`: where the sign-in emails' **Sign me in** buttons land (welcome `type=signup`, everyday `type=magiclink`); signs in only on Continue (scanner-safe), then goes to `next` (same site only) or My Teams; a used link offers a new code.
+- `EmailConfirmation.test.tsx` - /confirm: no sign-in until Continue; lands on `next` or My Teams; used link → "Email me a new code" keeping the destination; unknown type is refused.
 - `LoginCard.tsx` - Login card component
 - `InlineEmailSignIn.tsx` - Sign in without leaving the page: email → emailed code in one card, worded as "quick registration" for new people (info button lists the steps); "More sign-in options" returns to `returnPath`. Shared by the team join link (`JoinSignInStep`) and the Player Pool page
 - `InlineEmailSignIn.test.tsx` - Tests: the quick-registration wording and its info button steps

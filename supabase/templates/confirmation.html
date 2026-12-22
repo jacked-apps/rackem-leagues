@@ -5,9 +5,11 @@
   user this template instead of Magic Link, for BOTH ways in:
     - passwordless sign-in (signInWithOtp): the user types the CODE on the
       sign-in screen (src/login/EmailCodeStep.tsx)
-    - password Register (signUp): the user taps the LINK, which lands on /confirm
-      (src/login/EmailConfirmation.tsx reads ?token=<hash>&type=signup)
-  One email serves both, so neither flow dead-ends.
+    - or taps the BUTTON, which lands on /confirm (src/login/EmailConfirmation.tsx
+      reads ?token=<hash>&type=signup&next=<where they were>, signs in on Continue)
+  The password sign-up page was retired 2026-12-22 (onboarding 2.1b).
+  {{ .RedirectTo }} = where they asked for the code (Supabase URL-escapes it in
+  the link).
 
   LOCAL template (wired via config.toml `content_path`). Production's "Confirm
   signup" template is set in the Supabase dashboard; paste this whole file there
@@ -49,10 +51,10 @@
         </tr>
         <tr>
           <td align="center" style="padding:24px 32px 0;">
-            <p style="font-size:15px;color:#555;margin:0 0 12px;">Or confirm your email with this button:</p>
-            <a href="{{ .SiteURL }}/confirm?token={{ .TokenHash }}&type=signup"
+            <p style="font-size:15px;color:#555;margin:0 0 12px;">Or, on this device, tap:</p>
+            <a href="{{ .SiteURL }}/confirm?token={{ .TokenHash }}&type=signup&next={{ .RedirectTo }}"
                style="display:inline-block;background:#0a3a47;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:12px 24px;border-radius:8px;">
-              Confirm my email
+              Sign me in
             </a>
           </td>
         </tr>

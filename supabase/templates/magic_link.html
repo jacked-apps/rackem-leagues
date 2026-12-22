@@ -1,11 +1,18 @@
 <!--
-  Passwordless sign-in email — branded, CODE-ONLY (no magic link).
+  Passwordless sign-in email — branded, CODE + BUTTON (onboarding 2.1c,
+  Ed 2026-12-22). Type the code where you asked for it, or tap the button on
+  the device you read email on. Both are the same one-time key. The button
+  opens /confirm (src/login/EmailConfirmation.tsx), which only signs in when
+  the person taps Continue, so email scanners can't use the key up.
 
   LOCAL template (wired via config.toml `content_path`). The hosted/prod project's
   "Magic Link" template is configured separately in the Supabase dashboard and
   should mirror this HTML (with the logo pointed at the production asset URL).
 
-  {{ .Token }}   = the 6-digit sign-in code.
+  {{ .Token }}     = the 6-digit sign-in code.
+  {{ .TokenHash }} = the same key, for the button.
+  {{ .RedirectTo }} = where they asked for the code; Supabase URL-escapes it
+                     in the link (checked locally 2026-12-22).
   {{ .SiteURL }} = the configured site_url, so the logo resolves per environment.
 
   Email HTML note: clients (Gmail/Outlook) ignore modern CSS, so this uses
@@ -39,9 +46,18 @@
           </td>
         </tr>
         <tr>
+          <td align="center" style="padding:24px 32px 0;">
+            <p style="font-size:15px;color:#555;margin:0 0 12px;">Or, on this device, tap:</p>
+            <a href="{{ .SiteURL }}/confirm?token={{ .TokenHash }}&type=magiclink&next={{ .RedirectTo }}"
+               style="display:inline-block;background:#0a3a47;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:12px 24px;border-radius:8px;">
+              Sign me in
+            </a>
+          </td>
+        </tr>
+        <tr>
           <td style="padding:24px 32px 0;">
             <p style="font-size:13px;color:#888;text-align:center;margin:0;">
-              This code expires in 1 hour. If you didn't try to sign in, you can ignore this email.
+              This code and button expire in 1 hour. If you didn't try to sign in, you can ignore this email.
             </p>
           </td>
         </tr>

@@ -85,10 +85,16 @@ need to roll back.
 | **Magic Link** | `Your Rack'em sign-in code` | `supabase/templates/magic_link.html` |
 | **Confirm signup** | `Welcome to Rack'em - confirm your email` | `supabase/templates/confirmation.html` |
 
-Brand-new users get *Confirm signup* instead of *Magic Link*, so it carries both
-the code (for the sign-in screen) and a confirm button (for the password Register
-flow, which lands on `/confirm`). Also check **Authentication → URL Configuration
-→ Site URL** is the live site's address, since the logo and button use it.
+Both emails carry the code AND a **Sign me in** button (onboarding 2.1c,
+2026-12-22): the button opens `/confirm`, which signs in when the person taps
+Continue and then returns them to the page they asked for the code on.
+Brand-new users get *Confirm signup* instead of *Magic Link*. Re-paste both
+files whenever they change in the repo (staging too: same two templates).
+
+Also check **Authentication → URL Configuration**: **Site URL** is the live
+site's address (the logo and button use it), and **Redirect URLs** includes
+`https://<site>/**`. Without that, the button still signs in but lands on My
+Teams instead of the page they started on.
 
 ## Step 6 — Test, in this order
 

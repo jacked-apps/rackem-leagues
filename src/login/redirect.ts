@@ -37,3 +37,30 @@ export function getSafeRedirectPath(raw: string | null | undefined): string | nu
 
   return decoded;
 }
+
+/**
+ * The in-app path from the sign-in email's `next` (onboarding 2.1c).
+ *
+ * Supabase hands the email template the redirect as a FULL address
+ * (`http://site/claim-player?claim=…`), or the site's home when no redirect
+ * was asked for. Only an address on this same site counts; its path goes
+ * through getSafeRedirectPath. The bare home page means "no destination", so
+ * the caller can use its default (My Teams).
+ *
+ * @param raw - the `next` value from the link (already URL-decoded by the router).
+ * @param origin - this site's origin, e.g. window.location.origin.
+ * @returns the path to go to, or null for "use the default".
+ */
+export function pathFromEmailRedirect(raw: string | null | undefined, origin: string): string | null {
+  if (!raw) return null;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null; // not a full address
+  }
+  if (url.origin !== origin) return null;
+  const path = `${url.pathname}${url.search}${url.hash}`;
+  if (path === '/') return null;
+  return getSafeRedirectPath(path);
+}

@@ -98,7 +98,7 @@ describe('Login (one-door, passwordless)', () => {
     fireEvent.click(screen.getByRole('button', { name: /email me a code/i }));
 
     await waitFor(() =>
-      expect(mockedRequestEmailCode).toHaveBeenCalledWith('player@example.com'),
+      expect(mockedRequestEmailCode).toHaveBeenCalledWith('player@example.com', '/my-teams'),
     );
     expect(await screen.findByLabelText('Enter the code')).toBeInTheDocument();
     expect(screen.getByText(/player@example.com/)).toBeInTheDocument();
