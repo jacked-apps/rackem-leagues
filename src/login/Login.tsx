@@ -51,6 +51,9 @@ export const Login: React.FC = () => {
     getSafeRedirectPath((location.state as { redirect?: string } | null)?.redirect) ??
     getSafeRedirectPath(searchParams.get('redirect')) ??
     '/my-teams';
+  // "Create account" buttons send ?new=1: same code sign-in (it creates the
+  // account), worded for someone who's new.
+  const isNew = searchParams.get('new') === '1';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -263,7 +266,12 @@ export const Login: React.FC = () => {
   );
 
   return (
-    <LoginCard title="Sign in to Rack'em" description="No password needed — we'll email you a code">
+    <LoginCard
+      title={isNew ? 'Create your Rack\'em account' : "Sign in to Rack'em"}
+      description={isNew
+        ? "Enter your email and we'll send you a code. No password needed."
+        : "No password needed — we'll email you a code"}
+    >
       {googleButton}
       {facebookButton}
 
@@ -307,16 +315,8 @@ export const Login: React.FC = () => {
       )}
 
       <CardFooter className="mt-4 text-sm flex justify-around w-full">
-        {/* Keep where they were headed if they choose to sign up instead. */}
-        <Link
-          to={
-            redirectTarget === '/my-teams'
-              ? '/register'
-              : `/register?redirect=${encodeURIComponent(redirectTarget)}`
-          }
-        >
-          Register
-        </Link>
+        {/* No Register link: the emailed code creates the account (the old
+            password sign-up page is retired, see RegisterRedirect). */}
         <Link to="/forgot-password">Forgot Password?</Link>
       </CardFooter>
       {/* Not a dead end: a visitor who isn't ready to sign in can look around

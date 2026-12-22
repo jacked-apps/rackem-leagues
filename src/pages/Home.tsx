@@ -139,7 +139,7 @@ export const Home: React.FC = () => {
                 Sign in
               </Button>
             </Link>
-            <Link to="/register" className="block">
+            <Link to="/login?new=1" className="block">
               <Button
                 size="lg"
                 variant="outline"

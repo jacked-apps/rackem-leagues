@@ -34,13 +34,15 @@ export interface InviteStatus {
   createdAt: string;
   /** Email the invite was sent to */
   email: string;
+  /** The invite's key, for the player's personal invite link (/claim-player?claim=…&token=…) */
+  token: string;
 }
 
 /**
  * Fetch invite statuses for multiple members
  * Gets the most recent invite for each member_id
  */
-async function fetchInviteStatuses(memberIds: string[]): Promise<Map<string, InviteStatus>> {
+export async function fetchInviteStatuses(memberIds: string[]): Promise<Map<string, InviteStatus>> {
   if (memberIds.length === 0) {
     return new Map();
   }
@@ -49,7 +51,7 @@ async function fetchInviteStatuses(memberIds: string[]): Promise<Map<string, Inv
   // We'll pick the most recent one per member
   const { data, error } = await supabase
     .from('invite_tokens')
-    .select('member_id, status, expires_at, created_at, email')
+    .select('member_id, status, expires_at, created_at, email, token')
     .in('member_id', memberIds)
     .order('created_at', { ascending: false });
 
@@ -68,6 +70,7 @@ interface InviteRow {
   expires_at: string | null;
   created_at: string;
   email: string;
+  token: string;
 }
 
 /**
@@ -105,6 +108,7 @@ export function latestInviteStatusByMember(rows: InviteRow[], now: Date): Map<st
       expiresAt: invite.expires_at,
       createdAt: invite.created_at,
       email: invite.email,
+      token: invite.token,
     });
   }
 

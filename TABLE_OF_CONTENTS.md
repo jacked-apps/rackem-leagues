@@ -659,6 +659,7 @@ how to add a new test, demo recording, cleanup model).
 - `team-join-cascade.test.ts` - **Onboarding cascade / Unit 1** — schema verification for `20260529000001`: `teams.join_token` (uuid, NOT NULL, unique, backfilled distinct) + `team_join_requests` lifecycle table, status CHECK, both partial-unique guards (per-user dedup, per-spot race). 9 tests.
 - `get-team-join-view.test.ts` - **Onboarding cascade / Unit 2** — exercises the `get_team_join_view` RPC: valid token → team/league/spots with open-vs-taken flags, unknown token → `{found:false}`, names-only projection (no contact-info leak), anon pre-auth callability, and `viewer_request_status` via a tx-scoped `request.jwt.claims`. 6 tests.
 - `inviteToken.db.test.ts` - `ensureInviteToken` on the local DB: reusing a placeholder's auto-made invite fills in team, inviter and a fresh 7-day expiry; otherwise a new invite; other players' invites untouched.
+- `inviteStatuses.db.test.ts` - `fetchInviteStatuses` on the local DB: each player's newest invite with its token (the invite dialog's personal Share link), other players left out.
 - `inviteDetails.db.test.ts` - `fetchInviteDetails` on the local DB: a valid invite returns the placeholder name and the address it went to; a used or unknown invite returns a reason and no email.
 - `request-team-join.test.ts` - **Onboarding cascade / Unit 3** — exercises the `request_team_join` RPC guard matrix (not_authenticated / invalid_token / no_member / already_member / full / invalid_claim / spot_taken) + happy self-add, happy claim, idempotent already_pending. Each case runs under a tx-scoped JWT and rolls back. 11 tests.
 - `playerPool.db.test.ts` - **Player Pool / U1** — builds two orgs per case in a rolled-back tx: new org gets an open pool; type/owner mismatch refused; misspelled search finds an open pool, not a closed one; link join = invited, search join = prospect; signed-out and closed-without-link refused; staff list has previous player + joiner but not the other org's player; non-staff gets `found:false`; hide + note creates a previous row, joining again un-hides; only the org's running leagues are kept, games saved; the "I joined" message is from the player to the LO with only the answers given, sent once (not on a changed answer, again after leave + rejoin); two LOs share one group chat; running leagues listed in calendar order. 14 tests
@@ -868,8 +869,9 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 
 #### Auth Pages (`/login/`)
 - `Login.tsx` - Login page
-- `Register.tsx` - Registration page
-- `signupRemembersPath.test.tsx` - Creating an account remembers where you were headed (`?redirect` through Register, its email/Google links, Login ↔ Register and Complete Profile; unsafe values dropped)
+- `RegisterRedirect.tsx` - `/register` kept only for old links: an invite (`claim` + `token`) goes to /claim-player, anything else to sign-in worded for a new account (`/login?new=1`, keeps `?redirect`). The password sign-up page is retired (onboarding 2.1b).
+- `registerForwardPath.ts` - The forwarding rule RegisterRedirect uses (tested in `signupRemembersPath.test.tsx`).
+- `signupRemembersPath.test.tsx` - Creating an account remembers where you were headed (`/login?new=1&redirect`, Google return, old `/register` links forwarded, a token-less claim is not honoured, Complete Profile; unsafe values dropped).
 - `ClaimPlayer.tsx` - Claim placeholder player for existing authenticated users (orchestration + the interactive screen)
 - `ClaimInvitePage.tsx` - /claim-player front door for email invites (onboarding 2.1): greeting + Continue (one-tap sign-in), fallback sign-in with the email filled in, profile form with placeholder names, then ClaimPlayer
 - `ClaimInvitePage.test.tsx` - Continue-only sign-in (scanner-safe), used-link fallback, used invite, prefilled names, member goes to claim

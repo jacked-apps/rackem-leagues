@@ -137,7 +137,7 @@ export const ForgotPassword: React.FC = () => {
       </form>
       <CardFooter className="mt-4 text-sm flex justify-around w-full">
         <Link to="/login">Back to Login</Link>
-        <Link to="/register">Create Account</Link>
+        <Link to="/login?new=1">Create Account</Link>
       </CardFooter>
     </LoginCard>
   );

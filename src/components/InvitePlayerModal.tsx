@@ -117,8 +117,14 @@ export function InvitePlayerModal({
   const [handoffEmail, setHandoffEmail] = useState('');
 
 
-  // Generate the registration link
-  const registrationLink = `${window.location.origin}/register?claim=${playerId}`;
+  // The player's personal invite link: the same invite page the email opens
+  // (without the email's one-tap sign-in). It needs a live invite, made by
+  // Email or Invite Only. Before 2026-12-22 this was /register?claim=…, which
+  // let anyone with the link take over the placeholder (no invite needed).
+  const personalInviteLink =
+    existingInvite?.status === 'pending' && !existingInvite.isExpired
+      ? `${window.location.origin}/claim-player?${new URLSearchParams({ claim: playerId, token: existingInvite.token })}`
+      : null;
 
   // Fetch team count for display (how many teams this PP is on)
   const { teamCount } = usePlayerTeamCount(playerId, open);
@@ -192,6 +198,9 @@ export function InvitePlayerModal({
       // Invalidate member queries so UI updates
       queryClient.invalidateQueries({ queryKey: ['members'] });
       queryClient.invalidateQueries({ queryKey: ['member', playerId] });
+      // Saving a placeholder's email makes its invite (database trigger), so
+      // its personal link can show straight away.
+      refetchInviteStatus();
       return true;
     } catch (err) {
       logger.error('Unexpected error saving email', { error: err });
@@ -306,7 +315,7 @@ export function InvitePlayerModal({
         return;
       }
 
-      toast.success('Invite token created! Share the registration link with the player.');
+      toast.success('Invite created. Share their link below.');
       logger.info('Invite token created (no email sent)', {
         memberId: playerId,
         email: email.trim(),
@@ -610,10 +619,17 @@ export function InvitePlayerModal({
               </div>
 
               {/* Option 3 & 4: Share Link & QR Code */}
-              <ShareLinkSection
-                registrationLink={registrationLink}
-                isStaging={isStaging}
-              />
+              {personalInviteLink ? (
+                <ShareLinkSection
+                  registrationLink={personalInviteLink}
+                  isStaging={isStaging}
+                />
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Save their email first. Their personal link and QR code then show
+                  here.
+                </p>
+              )}
               </div>
             </div>
           </>

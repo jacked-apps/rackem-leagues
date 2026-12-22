@@ -29,7 +29,6 @@ const ALLOWED_FILES: Record<string, string> = {
   'src/components/icons/': 'pool-ball colours are the real ball colours',
   'src/components/coinflip/Coin.tsx': 'the coin face is gold — the colour is the coin',
   'src/login/Login.tsx': 'Google sign-in button uses Google brand colours',
-  'src/login/Register.tsx': 'Google sign-in button uses Google brand colours',
   'src/brackets/paid/JoinQrPoster.tsx': 'printed poster — fixed black on white',
   'src/brackets/paid/qrExport.ts': 'exported QR image — fixed black on white',
   'src/rooms/InviteSheet.tsx': 'on-screen room QR — fixed black on white so any phone camera reads it',

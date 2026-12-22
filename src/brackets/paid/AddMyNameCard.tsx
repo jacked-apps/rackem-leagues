@@ -79,14 +79,12 @@ export function AddMyNameCard({ onAdd, redirectPath }: AddMyNameCardProps) {
             set up, or just add your name below for tonight.
           </p>
           {/*
-            No ?redirect here, unlike Sign in: Register doesn't navigate on
-            success (it shows a confirmation state, and its OAuth handoff returns
-            to the app root), so promising a trip straight back would be a lie.
-            Wording sets that expectation instead. Giving Register the same
-            redirect support Login has is a separate piece of work.
+            Sign-in with an emailed code creates the account (?new=1 words it
+            for a newcomer). No ?redirect: the wording asks them to scan the
+            code again once set up, so it doesn't promise a trip back.
           */}
           <Button asChild variant="outline" size="sm" className="mt-2" loadingText="none">
-            <Link to="/register">Create an account</Link>
+            <Link to="/login?new=1">Create an account</Link>
           </Button>
         </div>
 

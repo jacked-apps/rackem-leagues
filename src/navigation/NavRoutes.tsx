@@ -26,7 +26,7 @@ import { Home } from '../pages/Home';
 import { RulesSkeleton } from '../rules/RulesSkeleton';
 import { RulesErrorBoundary } from '../rules/RulesErrorBoundary';
 import { Login } from '../login/Login';
-import { Register } from '../login/Register';
+import { RegisterRedirect } from '../login/RegisterRedirect';
 import { ClaimInvitePage } from '../login/ClaimInvitePage';
 import { ClaimPlayer } from '../login/ClaimPlayer';
 import { ONE_TAP_INVITES_ENABLED } from '@/config/featureFlags';
@@ -197,7 +197,8 @@ export const router = createBrowserRouter([
       // === Public Routes ===
       { path: 'privacy', element: <PrivacyPolicy /> },
       { path: 'login', element: <Login /> },
-      { path: 'register', element: <Register /> },
+      // Old sign-up page: forwards old links (see RegisterRedirect).
+      { path: 'register', element: <RegisterRedirect /> },
       // Gated (ONE_TAP_INVITES_ENABLED): production keeps the old claim page.
       { path: 'claim-player', element: ONE_TAP_INVITES_ENABLED ? <ClaimInvitePage /> : <ClaimPlayer /> },
       { path: 'join/:token', element: <TeamJoinPage /> },

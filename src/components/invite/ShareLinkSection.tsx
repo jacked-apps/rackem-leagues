@@ -114,7 +114,7 @@ export const ShareLinkSection: React.FC<ShareLinkSectionProps> = ({
       {/* Share Link */}
       <div className="space-y-3">
         <Label className="text-sm font-medium">
-          {shareMessage ? 'Or just the link' : 'Share Registration Link'}
+          {shareMessage ? 'Or just the link' : 'Share link'}
         </Label>
         <p className="text-xs text-muted-foreground">
           Copy the link to share via text, social media, or other messaging apps.
@@ -178,7 +178,7 @@ export const ShareLinkSection: React.FC<ShareLinkSectionProps> = ({
         {showQrCode && (
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              Have the player scan this code with their phone to register.
+              Have them scan this code with their phone to open the link.
             </p>
             <div className="flex justify-center p-4 bg-card rounded-lg border">
               <QRCodeSVG
