@@ -96,6 +96,15 @@ export interface ApproverJoinRequest {
   captain_is_placeholder: boolean;
   /** Whether the team has any unclaimed placeholder (drives Replace + Add guard). */
   has_open_placeholders: boolean;
+  /**
+   * Onboarding 2.4: the open spot (no account yet) this player most likely
+   * is, picked by the database (`join_request_suggested_spot`): the spot they
+   * chose, else the same email, else the only spot with their name. Null when
+   * nothing matches (or two spots share the name).
+   */
+  suggested_member_id?: string | null;
+  suggested_reason?: 'chosen' | 'email' | 'name' | null;
+  suggested_name?: string | null;
   created_at: string;
 }
 

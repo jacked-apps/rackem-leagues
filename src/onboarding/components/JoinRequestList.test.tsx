@@ -319,4 +319,62 @@ describe('JoinRequestList', () => {
       expect.anything(),
     );
   });
+
+describe('best match (onboarding 2.4)', () => {
+  const matched = {
+    ...baseReq,
+    has_open_placeholders: true,
+    suggested_member_id: 'p2',
+    suggested_reason: 'name' as const,
+    suggested_name: 'Jordan Quick',
+  };
+  const roster = [
+    member({ member_id: 'p1', display_name: 'Someone Else', claimable: true }),
+    member({ member_id: 'p2', display_name: 'Jordan Quick', claimable: true }),
+  ];
+
+  it('the summary says who they look like, and why', () => {
+    mockUseRequests.mockReturnValue({ data: [matched], isLoading: false });
+    render(<JoinRequestList />);
+    expect(screen.getByText(/on this team \(same name\)/)).toHaveTextContent('Looks like Jordan Quick on this team (same name)');
+  });
+
+  it('expanded, it offers "Connect them to <spot>" first, and that connects to that spot', () => {
+    mockUseRequests.mockReturnValue({ data: [matched], isLoading: false });
+    mockUseRoster.mockReturnValue({ data: roster, isLoading: false, isError: false });
+    render(<JoinRequestList />);
+    expandCard();
+
+    const connect = screen.getByRole('button', { name: 'Connect them to Jordan Quick' });
+    const other = screen.getByRole('button', { name: /Someone Else/ });
+    expect(connect.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The matched spot isn't listed a second time among the others.
+    expect(screen.queryByRole('button', { name: 'Jordan Quick' })).toBeNull();
+
+    fireEvent.click(connect);
+    fireEvent.click(screen.getByRole('button', { name: 'Add to team' }));
+    expect(mockMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ requestId: 'r1', action: 'replace', claimedMemberId: 'p2' }),
+      expect.anything(),
+    );
+  });
+
+  it('"just add as new" warns it may make a duplicate of the match', () => {
+    mockUseRequests.mockReturnValue({ data: [matched], isLoading: false });
+    mockUseRoster.mockReturnValue({ data: roster, isLoading: false, isError: false });
+    render(<JoinRequestList />);
+    expandCard();
+    fireEvent.click(screen.getByRole('button', { name: /just add them as new/ }));
+    expect(screen.getByText(/Jordan Quick will stay on the team as a separate player, so this may make a duplicate/)).toBeInTheDocument();
+  });
+
+  it('no match: no "Looks like", no Connect button', () => {
+    mockUseRequests.mockReturnValue({ data: [{ ...baseReq, has_open_placeholders: true }], isLoading: false });
+    mockUseRoster.mockReturnValue({ data: roster, isLoading: false, isError: false });
+    render(<JoinRequestList />);
+    expandCard();
+    expect(screen.queryByText(/Looks like/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Connect them to/ })).toBeNull();
+  });
+});
 });
