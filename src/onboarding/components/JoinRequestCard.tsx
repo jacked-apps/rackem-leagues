@@ -23,6 +23,11 @@
  *
  * The roster is fetched per-card and only on expand, so the collapsed list stays
  * light for an LO with many teams.
+ *
+ * Best match (onboarding 2.4, Ed 2026-12-22): when the database finds the open
+ * spot this player most likely is (the spot they chose, the same email, or the
+ * only spot with their name), the card says so on the summary and offers
+ * "Connect them to <spot>" first, so the approver doesn't make a duplicate.
  */
 
 import React, { useState } from 'react';
@@ -44,6 +49,13 @@ import type {
   ApproverJoinRequest,
   TeamRosterMember,
 } from '@/api/queries/teamJoin';
+
+/** Why a spot was picked as the best match, in the approver's words. */
+const MATCH_REASON: Record<'chosen' | 'email' | 'name', string> = {
+  chosen: 'they picked this spot',
+  email: 'same email',
+  name: 'same name',
+};
 
 interface JoinRequestCardProps {
   req: ApproverJoinRequest;
@@ -71,7 +83,9 @@ export const JoinRequestCard: React.FC<JoinRequestCardProps> = ({
     isError: rosterError,
   } = useTeamRosterForApprover(expanded ? req.team_id : undefined);
 
-  const connectTargets = roster?.filter((m) => m.claimable) ?? [];
+  // The best match, once the roster is here (it's listed first, then the rest).
+  const bestMatch = roster?.find((m) => m.claimable && m.member_id === req.suggested_member_id) ?? null;
+  const connectTargets = roster?.filter((m) => m.claimable && m !== bestMatch) ?? [];
   const registeredMembers = roster?.filter((m) => !m.claimable) ?? [];
 
   // Is there any open spot this person might fill? Derived from the FEED (not the
@@ -109,6 +123,12 @@ export const JoinRequestCard: React.FC<JoinRequestCardProps> = ({
               }`}
             />
           </div>
+          {req.suggested_name && (
+            <p className="mt-1 text-sm">
+              Looks like <span className="font-medium">{req.suggested_name}</span> on this team
+              {req.suggested_reason ? ` (${MATCH_REASON[req.suggested_reason]})` : ''}
+            </p>
+          )}
           {req.captain_is_placeholder && (
             <span className="mt-2 inline-block rounded-full bg-highlight/15 px-2 py-0.5 text-xs font-medium text-highlight">
               Captain spot still open
@@ -130,11 +150,25 @@ export const JoinRequestCard: React.FC<JoinRequestCardProps> = ({
 
             {!rosterLoading && roster && (
               <>
+                {bestMatch && (
+                  <div className="space-y-1">
+                    <p className="text-sm">
+                      Best match: {bestMatch.display_name}
+                      {bestMatch.is_captain ? ' (captain spot)' : ''}
+                      {req.suggested_reason ? `, ${MATCH_REASON[req.suggested_reason]}` : ''}.
+                    </p>
+                    <Button className="w-full" loadingText="none" disabled={busy} onClick={() => setConfirmMerge(bestMatch)}>
+                      Connect them to {bestMatch.display_name}
+                    </Button>
+                  </div>
+                )}
+
                 {connectTargets.length > 0 && (
                   <>
                     <p className="text-sm">
-                      Is this one of your players? Tap their name to connect them and
-                      keep their stats.
+                      {bestMatch
+                        ? 'Someone else? Tap their name instead.'
+                        : 'Is this one of your players? Tap their name to connect them and keep their stats.'}
                     </p>
                     {connectTargets.map((m) => (
                       <Button
@@ -273,7 +307,11 @@ export const JoinRequestCard: React.FC<JoinRequestCardProps> = ({
               {req.captain_is_placeholder
                 ? ', and the captain spot will stay unfilled'
                 : ''}
-              . Add them as a brand-new player instead?
+              .{' '}
+              {req.suggested_name
+                ? `${req.suggested_name} will stay on the team as a separate player, so this may make a duplicate. `
+                : ''}
+              Add them as a brand-new player instead?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

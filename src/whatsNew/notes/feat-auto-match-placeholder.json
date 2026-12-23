@@ -1,0 +1,6 @@
+[
+  {
+    "text": "Join requests: when the player is already on the team's roster (same name or email, or the spot they picked), the request says \"Looks like ... on this team\" and offers to connect them to that spot first, so you don't end up with the same player twice.",
+    "kind": "improvement"
+  }
+]
