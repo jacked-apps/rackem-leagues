@@ -18,6 +18,11 @@ export interface InviteSummary {
   captainName: string | null;
   /** The address the invite was sent to. */
   email: string | null;
+  /**
+   * The organization (the team's, else the placeholder's own). An invite with
+   * no team is to the organization (onboarding 2.5): the page names it.
+   */
+  organizationName: string | null;
 }
 
 /**
@@ -30,7 +35,7 @@ export async function fetchInviteDetails(token: string): Promise<InviteSummary> 
   const { data, error } = await supabase.rpc('get_invite_details', { p_token: token });
   if (error) throw new Error(error.message);
   const row = data?.[0];
-  if (!row) return { isValid: false, errorMessage: 'Invalid invite link', firstName: null, lastName: null, teamName: null, captainName: null, email: null };
+  if (!row) return { isValid: false, errorMessage: 'Invalid invite link', firstName: null, lastName: null, teamName: null, captainName: null, email: null, organizationName: null };
   return {
     isValid: row.is_valid,
     errorMessage: row.error_message,
@@ -39,5 +44,6 @@ export async function fetchInviteDetails(token: string): Promise<InviteSummary> 
     teamName: row.team_name,
     captainName: row.captain_name,
     email: row.invite_email,
+    organizationName: row.organization_name,
   };
 }

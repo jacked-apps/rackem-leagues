@@ -28,7 +28,10 @@
  * link carries a sign-in key.
  *
  * Request body:
- *   - memberId, email, teamId, invitedByMemberId, teamName, captainName, baseUrl
+ *   - memberId, email, invitedByMemberId, captainName (the sender's name), baseUrl
+ *   - teamId + teamName: from a team. Without them (onboarding 2.5) the invite
+ *     is to the placeholder's ORGANIZATION: the email names it, and accepting
+ *     puts the player in its Player Pool (claim-placeholder).
  *   - oneTap (optional): true to put a one-time sign-in in the button
  *
  * Response:
@@ -39,7 +42,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendMail } from "../_shared/sendMail.ts";
-import { escapeHtml } from "../_shared/mailConfig.ts";
+import { buildInviteEmail } from "../_shared/inviteEmail.ts";
+import { findInviteOrganization } from "../_shared/inviteOrganization.ts";
 import { ensureInviteToken } from "../_shared/inviteToken.ts";
 import { buildInviteLink, isAllowedBaseUrl, signInFromGeneratedLink } from "../_shared/inviteLink.ts";
 import { corsHeaders } from "../_shared/cors.ts";
@@ -76,11 +80,12 @@ serve(async (req) => {
       await req.json();
 
     // Validate inputs — these are required to even attempt token creation.
-    if (!memberId || !email || !teamId || !invitedByMemberId || !baseUrl) {
+    // teamId is optional: without it the invite is to the organization.
+    if (!memberId || !email || !invitedByMemberId || !baseUrl) {
       return new Response(
         JSON.stringify({
           error: "Missing required fields",
-          required: ["memberId", "email", "teamId", "invitedByMemberId", "baseUrl"],
+          required: ["memberId", "email", "invitedByMemberId", "baseUrl"],
         }),
         { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
@@ -118,13 +123,23 @@ serve(async (req) => {
 
     const emailLower = email.toLowerCase();
 
+    // No team: the invite is to the placeholder's organization. Without one
+    // there is nothing to invite them to, so say so before making a token.
+    const organization = teamId ? null : await findInviteOrganization(supabaseAdmin, memberId);
+    if (!teamId && !organization) {
+      return new Response(
+        JSON.stringify({ error: "This player isn't part of an organization yet. Invite them from their team." }),
+        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
     // =====================================================================
     // Step 1: ENSURE the invite_token exists. This is the contract — if we
     // can't do this, we return an error. Everything after is best-effort.
     // =====================================================================
     // Reuses a pending token (refreshing its team, inviter and expiry; see
     // _shared/inviteToken.ts) or makes a new one.
-    const ensured = await ensureInviteToken(supabaseAdmin, { memberId, email, teamId, invitedByMemberId });
+    const ensured = await ensureInviteToken(supabaseAdmin, { memberId, email, teamId: teamId || null, invitedByMemberId });
     if ("error" in ensured) {
       console.error("Error creating invite token:", ensured.error);
       return new Response(
@@ -163,15 +178,12 @@ serve(async (req) => {
     // secrets aren't set or the send fails, we return success for the token
     // part and a clear email_sent=false flag for the caller.
     // =====================================================================
-    const emailSubject = isExistingUser
-      ? `Claim your player history on ${teamName || "Rack'em Leagues"}`
-      : `You've been invited to ${teamName || "Rack'em Leagues"}`;
-
-    const emailHtml = buildEmailHtml({
+    const { subject: emailSubject, html: emailHtml } = buildInviteEmail({
       isExistingUser,
       actionLink,
-      captainName,
-      teamName,
+      inviterName: captainName,
+      teamName: teamId ? teamName : null,
+      organizationName: organization?.name ?? null,
     });
 
     const sendResult = await sendMail({ to: email, subject: emailSubject, html: emailHtml });
@@ -198,60 +210,3 @@ serve(async (req) => {
     );
   }
 });
-
-interface EmailTemplateParams {
-  isExistingUser: boolean;
-  actionLink: string;
-  captainName?: string | null;
-  teamName?: string | null;
-}
-
-/**
- * Build the HTML email body. Separated for readability — the two flows
- * (existing-user claim, new-user register) differ only in copy.
- */
-function buildEmailHtml({
-  isExistingUser,
-  actionLink,
-  captainName,
-  teamName,
-}: EmailTemplateParams): string {
-  // User-typed names go into HTML sent from our domain: escape them first.
-  captainName = captainName ? escapeHtml(captainName) : captainName;
-  teamName = teamName ? escapeHtml(teamName) : teamName;
-  const title = isExistingUser ? "Claim Your Player History" : "Join Your Team";
-  const headline = isExistingUser
-    ? `${captainName ? `<strong>${captainName}</strong> has` : "Your team captain has"}
-       linked you to <strong>${teamName || "their team"}</strong> on Rack'em Leagues.`
-    : `${captainName ? `<strong>${captainName}</strong> has` : "Your team captain has"}
-       invited you to <strong>${teamName || "their team"}</strong> on Rack'em Leagues.`;
-  const subText = isExistingUser
-    ? "We noticed you already have an account! Click the button below to claim your player history and join the team:"
-    : "Click below to create your account and join the team:";
-  const buttonText = isExistingUser ? "Claim Player History" : "Join the Team";
-
-  return `<!DOCTYPE html>
-<html>
-  <head><meta charset="utf-8"><title>${title}</title></head>
-  <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-    <div style="text-align: center; margin-bottom: 30px;">
-      <h1 style="color: #1a1a1a;">${title}</h1>
-    </div>
-    <p style="font-size: 16px;">${headline}</p>
-    <p style="font-size: 16px;">${subText}</p>
-    <div style="text-align: center; margin: 30px 0;">
-      <a href="${actionLink}"
-         style="display: inline-block; background-color: #2563eb; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
-        ${buttonText}
-      </a>
-    </div>
-    <p style="font-size: 14px; color: #666;">Or copy and paste this link into your browser:</p>
-    <p style="font-size: 14px; color: #2563eb; word-break: break-all;">${actionLink}</p>
-    <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
-    <p style="font-size: 12px; color: #999; text-align: center;">
-      This invite was sent via Rack'em Leagues. If you didn't expect this email, you can safely ignore it.
-      <br>This invite expires in 7 days.
-    </p>
-  </body>
-</html>`;
-}

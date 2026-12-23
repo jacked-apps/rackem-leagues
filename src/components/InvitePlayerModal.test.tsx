@@ -7,6 +7,9 @@
  * Its Share link / QR is the player's personal invite link, and only once
  * there is a live invite (2026-12-22): the old /register?claim= link let
  * anyone with it take over the placeholder.
+ *
+ * Onboarding 2.5: from outside a team the Email button still works. It
+ * invites the player to the organization (Player Pool), sent by me.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -24,6 +27,10 @@ vi.mock('@/config/featureFlags', () => ({ EMAIL_INVITES_ENABLED: true }));
 vi.mock('@/api/hooks', () => ({
   useInviteStatuses: () => ({ getInviteStatus: () => mockInvite, refetch: vi.fn() }),
   usePlayerTeamCount: () => ({ teamCount: 1 }),
+  useMemberId: () => 'me',
+}));
+vi.mock('@/api/hooks/useUserProfile', () => ({
+  useUserProfile: () => ({ member: { id: 'me', first_name: 'Lee', last_name: 'Operator' } }),
 }));
 vi.mock('@/lib/toast', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
@@ -74,6 +81,46 @@ describe('InvitePlayerModal Email button', () => {
     fireEvent.change(screen.getByLabelText("Player's Email"), { target: { value: 'robert@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: /Save & Email/ }));
     await waitFor(() => expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ memberId: 'p1', email: 'robert@example.com' })));
+  });
+});
+
+describe('InvitePlayerModal from outside a team', () => {
+  function renderNoTeam() {
+    return render(
+      <QueryClientProvider client={new QueryClient()}>
+        <InvitePlayerModal open onOpenChange={() => {}} playerId="p1" playerName="Test Newguy" />
+      </QueryClientProvider>,
+    );
+  }
+
+  it('says it invites them to the organization, and Email is not grayed out', () => {
+    renderNoTeam();
+    fireEvent.change(screen.getByLabelText("Player's Email"), { target: { value: 'robert@example.com' } });
+    expect(screen.getByText(/this invites them to your organization/)).toBeInTheDocument();
+    expect(screen.queryByText(/must be sent from a team/)).toBeNull();
+    expect(screen.getByRole('button', { name: /Save & Email/ })).toBeEnabled();
+  });
+
+  it('sends with no team, from me', async () => {
+    mockEq.mockResolvedValue({ error: null });
+    mockSend.mockResolvedValue('sent');
+    renderNoTeam();
+    fireEvent.change(screen.getByLabelText("Player's Email"), { target: { value: 'robert@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save & Email/ }));
+    await waitFor(() => expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({
+      memberId: 'p1', teamId: undefined, teamName: undefined, invitedByMemberId: 'me', captainName: 'Lee Operator',
+    })));
+  });
+
+  it('from a team it still sends the team and its captain', async () => {
+    mockEq.mockResolvedValue({ error: null });
+    mockSend.mockResolvedValue('sent');
+    renderDialog();
+    fireEvent.change(screen.getByLabelText("Player's Email"), { target: { value: 'robert@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save & Email/ }));
+    await waitFor(() => expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({
+      teamId: 't1', teamName: 'Pocket Pounderz', invitedByMemberId: 'c1', captainName: 'Diego Velasquez',
+    })));
   });
 });
 

@@ -21,7 +21,8 @@ export const INVITE_LIFETIME_DAYS = 7;
 export interface InviteTokenRequest {
   memberId: string;
   email: string;
-  teamId: string;
+  /** Null for an invite from outside a team (onboarding 2.5): it invites to the organization. */
+  teamId: string | null;
   invitedByMemberId: string;
 }
 

@@ -39,8 +39,10 @@ import { EMAIL_INVITES_ENABLED } from '@/config/featureFlags';
 // The app's environment (set at build time), for the staging warning.
 import { isStaging } from '@/config/environment';
 import { sendInviteEmail } from '@/api/mutations/sendInvite';
+import { createInviteToken } from '@/api/mutations/createInviteToken';
 import { toast } from '@/lib/toast';
-import { useInviteStatuses, usePlayerTeamCount } from '@/api/hooks';
+import { useInviteStatuses, usePlayerTeamCount, useMemberId } from '@/api/hooks';
+import { useUserProfile } from '@/api/hooks/useUserProfile';
 import { queryKeys } from '@/api/queryKeys';
 
 /** Modes for the modal */
@@ -94,9 +96,15 @@ export function InvitePlayerModal({
   // The person who got the last invite said "This isn't me".
   const wasDeclined = existingInvite?.status === 'rejected';
 
-  // Check if we have the required context for sending email invites
-  // teamId and captainMemberId are required by the edge function
-  const hasTeamContext = !!teamId && !!captainMemberId;
+  // Onboarding 2.5 (Ed 2026-12-22): email invites work from any screen. From
+  // a team (teamId), it invites them to that team. From anywhere else, it
+  // invites them to the placeholder's organization: they join its Player Pool
+  // and keep their history. The sender is the captain when known, else me.
+  const myMemberId = useMemberId();
+  const { member: me } = useUserProfile();
+  const inviterId = captainMemberId ?? myMemberId ?? undefined;
+  const inviterName = captainName ?? (me ? `${me.first_name} ${me.last_name}`.trim() : undefined);
+  const isOrganizationInvite = !teamId;
 
 
   // Modal mode state
@@ -230,9 +238,9 @@ export function InvitePlayerModal({
         memberId: playerId,
         email: email.trim(),
         teamId,
-        invitedByMemberId: captainMemberId,
-        teamName: teamName || 'your team',
-        captainName: captainName || 'Your captain',
+        invitedByMemberId: inviterId,
+        teamName: teamId ? teamName || 'your team' : undefined,
+        captainName: inviterName || (teamId ? 'Your captain' : 'Your league operator'),
         baseUrl: window.location.origin,
       });
 
@@ -283,28 +291,24 @@ export function InvitePlayerModal({
     // Save email first if not already saved; stop if that failed (it says why).
     if (!emailSaved && !(await handleSaveEmail(true))) return;
 
-    if (!hasTeamContext) {
-      toast.error('Team context required to create invite token');
+    if (!inviterId) {
+      toast.error('Still loading your profile. Try again in a moment.');
       return;
     }
 
     setIsCreatingToken(true);
 
     try {
-      // Insert directly into invite_tokens table
-      const { data: newInvite, error: insertError } = await supabase
-        .from('invite_tokens')
-        .insert({
-          member_id: playerId,
-          email: email.trim().toLowerCase(),
-          team_id: teamId,
-          invited_by_member_id: captainMemberId,
-          status: 'pending',
-        })
-        .select('token')
-        .single();
+      // A pending invite, no email (team optional: none = the organization).
+      const created = await createInviteToken({
+        memberId: playerId,
+        email,
+        teamId,
+        invitedByMemberId: inviterId,
+      });
 
-      if (insertError) {
+      if ('error' in created) {
+        const insertError = created.error;
         // Check if it's a duplicate - there might already be a pending invite
         if (insertError.code === '23505') {
           toast.error('An invite token already exists for this player');
@@ -319,7 +323,7 @@ export function InvitePlayerModal({
       logger.info('Invite token created (no email sent)', {
         memberId: playerId,
         email: email.trim(),
-        token: newInvite.token
+        token: created.token
       });
 
       // Invalidate invite queries so status updates
@@ -475,19 +479,12 @@ export function InvitePlayerModal({
                   </p>
                 </div>
 
-                {/* Show warning if team context is missing */}
-                {!hasTeamContext && (
-                  <div className="p-3 rounded-lg border bg-muted border-border">
-                    <div className="flex items-center gap-2 text-sm">
-                      <AlertTriangle className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-muted-foreground">
-                        Email invites must be sent from a team context.
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      To send an email invite, open this player from Team Management.
-                    </p>
-                  </div>
+                {/* Not from a team: say what the invite does instead. */}
+                {isOrganizationInvite && (
+                  <p className="text-xs text-muted-foreground">
+                    Not sent from a team, so this invites them to your organization. They&apos;ll join its
+                    Player Pool, and their history comes with them.
+                  </p>
                 )}
 
                 {/* Last invite was declined: say so, so the sender checks the address */}
@@ -505,7 +502,7 @@ export function InvitePlayerModal({
                 )}
 
                 {/* Show existing invite status if applicable */}
-                {hasTeamContext && (hasExistingInvite || hasExpiredInvite) && existingInvite && (
+                {(hasExistingInvite || hasExpiredInvite) && existingInvite && (
                   <div className={`p-3 rounded-lg border ${hasExpiredInvite ? 'bg-warning/10 border-warning/40' : 'bg-success/10 border-success/40'}`}>
                     <div className="flex items-center gap-2 text-sm">
                       {hasExpiredInvite ? (
@@ -536,7 +533,7 @@ export function InvitePlayerModal({
                       variant="default"
                       className="gap-1 px-3"
                       onClick={handleSendEmailInvite}
-                      disabled={!email.trim() || isSendingInvite || !hasTeamContext}
+                      disabled={!email.trim() || isSendingInvite || !inviterId}
                       isLoading={isSendingInvite}
                       loadingText="..."
                     >
@@ -565,7 +562,7 @@ export function InvitePlayerModal({
                     variant="outline"
                     className="gap-1 px-3"
                     onClick={handleCreateToken}
-                    disabled={!email.trim() || isCreatingToken || !hasTeamContext || hasExistingInvite}
+                    disabled={!email.trim() || isCreatingToken || !inviterId || hasExistingInvite}
                     isLoading={isCreatingToken}
                     loadingText="..."
                     title={hasExistingInvite ? 'Invite already sent' : 'Create invite without sending notification'}
