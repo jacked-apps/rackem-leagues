@@ -32,11 +32,15 @@ interface JoinRequestListProps {
    * approver can act on.
    */
   leagueId?: string;
+  /** When set, only this team's requests (the team card's Join requests window, onboarding 2.2). */
+  teamId?: string;
 }
 
-export const JoinRequestList: React.FC<JoinRequestListProps> = ({ title, emptyHint, leagueId }) => {
+export const JoinRequestList: React.FC<JoinRequestListProps> = ({ title, emptyHint, leagueId, teamId }) => {
   const { data: feed, isLoading } = useTeamJoinRequests();
-  const requests = leagueId ? feed?.filter((r) => r.league_id === leagueId) : feed;
+  const requests = feed
+    ?.filter((r) => !leagueId || r.league_id === leagueId)
+    .filter((r) => !teamId || r.team_id === teamId);
   const approve = useApproveJoinRequest();
   const [actingId, setActingId] = useState<string | null>(null);
 

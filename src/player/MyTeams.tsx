@@ -41,13 +41,15 @@ import { PlayerRoster } from '@/player/PlayerRoster';
 import { NoTeamsCard } from '@/player/NoTeamsCard';
 import { VenueWithMaps } from '@/components/VenueWithMaps';
 import { PageHeader } from '@/components/PageHeader';
-import { MapPin, AlertCircle, ArrowRight, Pencil, Bell } from 'lucide-react';
+import { MapPin, AlertCircle, ArrowRight, Pencil, Bell, UserPlus } from 'lucide-react';
+import { useTeamJoinRequests } from '@/api/hooks/useTeamJoinRequests';
 import { parseLocalDate } from '@/utils/formatters';
 import { buildLeagueTitle, getTimeOfYear } from '@/utils/leagueUtils';
 import { TenBallIcon } from '@/components/icons/TenBallIcon';
 import { NineBallIcon } from '@/components/icons/NineBallIcon';
 import { EightBallIcon } from '@/components/icons/EightBallIcon';
 import { JoinRequestList } from '@/onboarding/components/JoinRequestList';
+import { TeamJoinRequestsDialog } from '@/onboarding/components/TeamJoinRequestsDialog';
 import { InviteMyTeamButton } from '@/onboarding/InviteMyTeamButton';
 import { defaultOpenTeamId } from '@/onboarding/landingTeam';
 import { useMyPlayerPools } from '@/api/hooks/usePlayerPool';
@@ -128,6 +130,7 @@ function TeamAccordionItem({
   memberId,
   needsReup,
   onEditTeam,
+  onShowJoinRequests,
 }: {
   teamData: TeamData;
   memberId: string | null;
@@ -136,6 +139,8 @@ function TeamAccordionItem({
    *  Drives the "Re-up needed" pill below the team name. */
   needsReup: boolean;
   onEditTeam: (teamId: string) => void;
+  /** Opens this team's Join requests window (onboarding 2.2). */
+  onShowJoinRequests: (team: { id: string; name: string }) => void;
 }) {
   const team = teamData.teams;
   const isCaptain = team.captain_id === memberId;
@@ -145,6 +150,11 @@ function TeamAccordionItem({
   // Resolved preferences — lazy-migrates legacy leagues on first access
   const { data: leaguePrefs } = useResolvedLeaguePrefs(leagueId);
   const handicapType = leaguePrefs?.handicap_type ?? 'points';
+
+  // Join requests waiting on this team (onboarding 2.2): a marker on the
+  // card that opens this team's Join requests window (Approve / Decline).
+  const { data: joinRequests } = useTeamJoinRequests();
+  const waitingRequests = (joinRequests ?? []).filter((r) => r.team_id === team.id).length;
 
   // Calculate team readiness
   const minRoster = team.roster_size === 5 ? 3 : 5;
@@ -229,6 +239,21 @@ function TeamAccordionItem({
               <Bell className="size-4" />
               Re-up needed for next season
               <ArrowRight className="size-4" />
+            </button>
+          )}
+
+          {isCaptain && waitingRequests > 0 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onShowJoinRequests({ id: team.id, name: team.team_name });
+              }}
+              className="self-start flex items-center gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/20 transition-colors"
+            >
+              <UserPlus className="size-4" aria-hidden />
+              {waitingRequests === 1 ? '1 join request' : `${waitingRequests} join requests`} waiting
+              <ArrowRight className="size-4" aria-hidden />
             </button>
           )}
 
@@ -382,6 +407,7 @@ export function MyTeams() {
 
   // Team editing modal state
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
+  const [requestsTeam, setRequestsTeam] = useState<{ id: string; name: string } | null>(null);
 
   // One-time "fill your roster" tip — shown once at the top of the page for
   // captains (replaces the old per-card tip). Dismissal persists per device.
@@ -516,6 +542,7 @@ export function MyTeams() {
                     memberId={memberId}
                     needsReup={reupTeamIds.has(teamData.teams.id)}
                     onEditTeam={handleEditTeam}
+                    onShowJoinRequests={setRequestsTeam}
                   />
                 ))}
               </section>
@@ -523,6 +550,8 @@ export function MyTeams() {
           </Accordion>
         )}
       </main>
+
+      <TeamJoinRequestsDialog team={requestsTeam} onClose={() => setRequestsTeam(null)} />
 
       {/* Team Editor Modal for Captains */}
       {editingTeamId && editData && !loadingEditData && (

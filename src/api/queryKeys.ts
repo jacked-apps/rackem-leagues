@@ -117,6 +117,10 @@ export const queryKeys = {
     /** The approver's pending-request feed across all approvable teams (Unit 5/6) */
     requests: () => [...queryKeys.teamJoin.all, 'requests'] as const,
 
+    /** My chats with people whose join request waits on me (pinned in Messages, onboarding 2.2) */
+    requestChats: (memberId: string, requesterIds: string[], conversationIds: string[]) =>
+      [...queryKeys.teamJoin.all, 'requestChats', memberId, requesterIds, conversationIds] as const,
+
     /** A team's unclaimed placeholders for the Replace picker (Unit 5) */
     placeholders: (teamId: string) =>
       [...queryKeys.teamJoin.all, 'placeholders', teamId] as const,

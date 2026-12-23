@@ -8,18 +8,24 @@
  * - Larger touch targets (min 60px height)
  * - Responsive padding and font sizes
  * - Touch-friendly spacing
+ *
+ * A chat with someone whose join request is waiting on me is pinned to the
+ * top and labelled "Join request" until the request is handled (onboarding
+ * 2.2, see useJoinRequestPins).
  */
 
 import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, MessageSquarePlus, Settings, Megaphone, MessageSquare } from 'lucide-react';
+import { Search, MessageSquarePlus, Settings, Megaphone, MessageSquare, UserPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useConversations, useConversationsRealtime } from '@/api/hooks';
 import { useProfanityFilter } from '@/hooks/useProfanityFilter';
 import { censorProfanity } from '@/utils/profanityFilter';
 import { formatDistanceToNow } from 'date-fns';
 import { LoadingState, EmptyState } from '@/components/shared';
+import { useJoinRequestPins } from '@/api/hooks/useJoinRequestPins';
+import { pinFirst } from './pinFirst';
 
 interface Conversation {
   id: string;
@@ -69,6 +75,9 @@ export function ConversationList({
 
   // Real-time subscriptions (auto-manages channels and cleanup)
   useConversationsRealtime(userId);
+
+  // Chats with someone whose join request waits on me: pinned + labelled.
+  const joinRequestChats = useJoinRequestPins(userId, conversations);
 
   // R4 (Unit 7): apply the user's profanity filter to the last-message
   // preview snippet. The DB row + unread-count badge stay unaffected —
@@ -180,11 +189,15 @@ export function ConversationList({
           />
         ) : (
           (() => {
-            const activeList = filteredConversations.filter((c) => !c.isPastMember);
+            const activeList = pinFirst(
+              filteredConversations.filter((c) => !c.isPastMember),
+              joinRequestChats,
+            );
             const archivedList = filteredConversations.filter((c) => c.isPastMember);
 
             const renderRow = (conversation: Conversation) => {
               const isAnnouncement = conversation.conversationType === 'announcements';
+              const isJoinRequest = joinRequestChats.has(conversation.id);
               const displayTitle = conversation.title || 'Direct Message';
               const rawPreview = conversation.lastMessagePreview;
               const preview =
@@ -206,6 +219,12 @@ export function ConversationList({
                   <div className="flex items-start justify-between mb-1.5 md:mb-1">
                     <span className="font-semibold text-sm md:text-base flex items-center gap-2">
                       {displayTitle}
+                      {isJoinRequest && (
+                        <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded inline-flex items-center gap-1">
+                          <UserPlus className="h-3 w-3" aria-hidden />
+                          Join request
+                        </span>
+                      )}
                       {isAnnouncement && (
                         <span className="text-xs bg-info/10 text-info px-2 py-0.5 rounded">
                           Announcement
