@@ -3,7 +3,9 @@
  *
  * Covers the two states Ed cares about — muted "all onboarded" when there's no
  * work, and a conspicuous count badge + full captain name when captains need
- * onboarding — plus the always-present join-request surface and copy-link flow.
+ * onboarding — plus the always-present join-request surface and copy-link flow,
+ * and the per-captain Invite (onboarding 2.3): the captain's own email invite,
+ * which makes them captain directly when they join.
  * Data hooks + the reused JoinRequestList are mocked.
  */
 
@@ -23,11 +25,24 @@ vi.mock('@/api/hooks/useTeamJoinRequests', () => ({
 vi.mock('@/onboarding/components/JoinRequestList', () => ({
   JoinRequestList: () => <div data-testid="join-request-list" />,
 }));
+vi.mock('@/api/hooks/useUserProfile', () => ({
+  useUserProfile: () => ({ member: { id: 'lo-1', first_name: 'Lee', last_name: 'Operator' } }),
+}));
+const inviteProps = vi.fn();
+vi.mock('@/components/InvitePlayerModal', () => ({
+  InvitePlayerModal: (props: Record<string, unknown>) => {
+    inviteProps(props);
+    return <div data-testid="invite-modal" />;
+  },
+}));
 
 import { OnboardingAttentionCard } from './OnboardingAttentionCard';
 
 const rows: LeagueOnboardingTeam[] = [
-  { team_id: 't1', team_name: 'The Break Room', captain_name: 'Jordan Quick', join_token: 'tok-1' },
+  {
+    team_id: 't1', team_name: 'The Break Room', captain_name: 'Jordan Quick', join_token: 'tok-1',
+    captain_id: 'cap-1', captain_email: 'jordan@example.com',
+  },
 ];
 const writeText = vi.fn();
 
@@ -58,8 +73,27 @@ describe('OnboardingAttentionCard', () => {
   it('copies the /join/:token link and flashes "Copied!"', () => {
     mockOnboard.mockReturnValue({ data: rows, isLoading: false });
     render(<OnboardingAttentionCard leagueId="lg1" />);
-    fireEvent.click(screen.getByText('Copy link'));
+    fireEvent.click(screen.getByText('Copy team link'));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/join/tok-1'));
     expect(screen.getByText('Copied!')).toBeInTheDocument();
+  });
+
+  it("Invite opens the captain's own email invite, from the LO, for their team", () => {
+    mockOnboard.mockReturnValue({ data: rows, isLoading: false });
+    render(<OnboardingAttentionCard leagueId="lg1" />);
+    expect(screen.queryByTestId('invite-modal')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Invite' }));
+
+    expect(screen.getByTestId('invite-modal')).toBeInTheDocument();
+    expect(inviteProps).toHaveBeenLastCalledWith(expect.objectContaining({
+      playerId: 'cap-1',
+      playerName: 'Jordan Quick',
+      playerEmail: 'jordan@example.com',
+      teamId: 't1',
+      teamName: 'The Break Room',
+      captainName: 'Lee Operator',
+      captainMemberId: 'lo-1',
+    }));
   });
 });

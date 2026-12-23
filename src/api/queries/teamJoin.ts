@@ -231,6 +231,10 @@ export interface LeagueOnboardingTeam {
   team_name: string;
   captain_name: string;
   join_token: string;
+  /** The captain placeholder's members.id (onboarding 2.3: the Invite button invites them). */
+  captain_id: string;
+  /** The email saved on the captain placeholder, if any (prefills the invite). */
+  captain_email: string | null;
 }
 
 /**
