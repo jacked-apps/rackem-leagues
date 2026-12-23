@@ -669,6 +669,7 @@ how to add a new test, demo recording, cleanup model).
 - `myInvitePools.db.test.ts` - Invite a Friend on the local DB: a player gets the pool they joined and their team's organization with link tokens, not one they opted out of; staff get their organization.
 - `poolToTeam.db.test.ts` - Onboarding 2.6 on the local DB, signed in: placement lists playing teams with fullness (not a bye or finished season; none for non-staff); staff add a pool member; refusals for already on the team, not in the pool, a team not playing, non-staff.
 - `playerCurrentTeams.db.test.ts` - Onboarding 2.7 on the local DB: a player's current teams are only this season's playing teams, with league name (not a finished season, not withdrawn); signed out is refused.
+- `deviceHandoff.db.test.ts` - Onboarding 3.3 on the local DB: after a Device Handoff the captain is still the one signed in; the new account takes over the placeholder; a taken email and an already-claimed spot are refused in words.
 - `inviteDetails.db.test.ts` - `fetchInviteDetails` on the local DB: a valid invite returns the placeholder name and the address it went to; a used or unknown invite returns a reason and no email.
 - `request-team-join.test.ts` - **Onboarding cascade / Unit 3** — exercises the `request_team_join` RPC guard matrix (not_authenticated / invalid_token / no_member / already_member / full / invalid_claim / spot_taken) + happy self-add, happy claim, idempotent already_pending. Each case runs under a tx-scoped JWT and rolls back. 11 tests.
 - `playerPool.db.test.ts` - **Player Pool / U1** — builds two orgs per case in a rolled-back tx: new org gets an open pool; type/owner mismatch refused; misspelled search finds an open pool, not a closed one; link join = invited, search join = prospect; signed-out and closed-without-link refused; staff list has previous player + joiner but not the other org's player; non-staff gets `found:false`; hide + note creates a previous row, joining again un-hides; only the org's running leagues are kept, games saved; the "I joined" message is from the player to the LO with only the answers given, sent once (not on a changed answer, again after leave + rejoin); two LOs share one group chat; running leagues listed in calendar order. 14 tests
@@ -1401,6 +1402,7 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
 - `InstallAppCard.tsx` - **Install the app** — platform-adaptive PWA install entry: Android/desktop fire the native install prompt; iPhone (Safari) + Android-without-a-captured-prompt open a step-by-step add-to-home-screen instructions modal. Renders nothing when already installed or unsupported. Self-contained (drop-in); used at the top of Player Settings. Tested in `InstallAppCard.test.tsx`.
 - `InvitePlayerModal.tsx` - **✅ Phase 8** Captain invite modal for placeholder players
 - `InvitePlayerModal.test.tsx` - The Email button reads "Save & Email" until the address is saved; a failed save sends nothing; a good save then sends
+- `invite/DeviceHandoffForm.tsx` + `invite/DeviceHandoffForm.test.tsx` - Device Handoff form inside the invite window (the player makes their account on the captain's phone); a refusal shows its own words.
 - `InviteStatusBadge.tsx` (+ `.test.tsx`) - **✅ Phase 9** Badge showing invite status on PP cards: Invited / Expired / Declined (in words, not colour alone)
 - `MatchCard.tsx` - Match card
 - `MemberCombobox.tsx` - Member selection combobox
@@ -1779,6 +1781,7 @@ High-level business logic services
 - `seasons.ts` - Season CRUD.
 - `sendInvite.ts` (+ `.test.ts`) - `sendInviteEmail`: calls the `send-invite` edge function and reports `sent` / `saved-not-sent` / `failed` from its `email_sent` answer, so the invite screens never claim a failed email was sent.
 - `createInviteToken.ts` - "Invite Only" in the invite window: a pending invite with no email; team optional (none = the organization). DB-tested in `inviteFromAnywhere.db.test.ts`.
+- `deviceHandoff.ts` - `createHandoffAccount({ playerId, email, password })`: Device Handoff sign-up on a one-off client (the captain stays signed in), then links the placeholder; `HandoffError` carries the words the form shows.
 - `teamJoin.ts` - **Onboarding cascade (Unit 3)** — `submitJoinRequest(token, claimedMemberId?)` wrapping the `request_team_join` RPC; the only join-request write path.
 - `playerPool.ts` - **Player Pool** — `setPlayerPoolOpen`, `joinPlayerPool` (link token = invited; every answer optional, incl. games + leagues), `sendPlayerPoolHello` (the "I joined" message to the LOs), `leavePlayerPool`, `setPoolMember` (hide / owner note); each returns the RPC's `{ ok, reason }`
 - `teams.ts` - Team CRUD.
