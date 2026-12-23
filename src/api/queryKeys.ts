@@ -99,6 +99,8 @@ export const queryKeys = {
     publicView: (key: string, viewer: string) => [...queryKeys.playerPool.all, 'public', key, viewer] as const,
     /** The organization pools a player is in (My Teams' headings) */
     mine: (memberId: string) => [...queryKeys.playerPool.all, 'mine', memberId] as const,
+    /** Invite a Friend: the organizations a player belongs to, with join links */
+    invites: (memberId: string) => [...queryKeys.playerPool.all, 'invites', memberId] as const,
   },
 
   /**

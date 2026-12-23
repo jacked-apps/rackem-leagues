@@ -4656,6 +4656,15 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_my_invite_pools: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          join_token: string
+          organization_id: string
+          organization_name: string
+          pool_id: string
+        }[]
+      }
       get_my_pending_invites: {
         Args: Record<PropertyKey, never>
         Returns: {

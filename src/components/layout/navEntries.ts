@@ -44,6 +44,8 @@ export interface NavEntry {
 export const NAV_ENTRIES: readonly NavEntry[] = [
   { id: 'my-teams', label: 'My Teams', path: '/my-teams', group: 'core' },
   { id: 'messages', label: 'Messages', path: '/messages', group: 'core' },
+  // Ed 2026-12-22: getting a friend into a Player Pool should be stupid easy.
+  { id: 'invite', label: 'Invite a Friend', path: '/invite', group: 'core' },
 
   { id: 'tournaments', label: 'Tournaments', path: '/brackets', group: 'extras' },
   { id: 'stats', label: 'Stats', path: '/stats', group: 'extras' },

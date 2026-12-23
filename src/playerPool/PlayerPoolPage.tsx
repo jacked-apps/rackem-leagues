@@ -5,11 +5,18 @@
  * search by name, and "Show hidden" to find past players and bring them back.
  *
  * Reached from the Player Pool card on Organization Settings.
+ *
+ * An "Invite players" card on top (Ed 2026-12-22) holds the pool's link,
+ * message and QR code, so the LO doesn't have to go back to Settings to grow
+ * the pool. Open when the pool is empty, folded once it has people.
  */
 
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
+import { SectionCard } from '@/components/SectionCard';
+import { useOrganization } from '@/api/hooks/useOrganizations';
+import { PoolInviteShare } from './PoolInviteShare';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +31,7 @@ export default function PlayerPoolPage() {
   const { orgId } = useParams<{ orgId: string }>();
   const { data: pool, isLoading: poolLoading, isError: poolError } = useOrganizationPlayerPool(orgId);
   const { data: members, isLoading: membersLoading, isError: membersError } = usePlayerPoolMembers(pool?.poolId);
+  const { organization } = useOrganization(orgId);
   // The members query waits for the pool, so loading/errors of both count.
   const isLoading = poolLoading || membersLoading;
   const isError = poolError || membersError;
@@ -38,6 +46,16 @@ export default function PlayerPoolPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-3 p-4">
       <PageHeader title="Player Pool" backTo={`/operator-settings/${orgId}`} />
+      {pool && organization && members && (
+        <SectionCard
+          title="Invite players"
+          subtitle="Text, DM or email your link, or let them scan the code."
+          collapsible
+          defaultOpen={members.length === 0}
+        >
+          <PoolInviteShare organizationName={organization.organization_name} joinToken={pool.joinToken} />
+        </SectionCard>
+      )}
       <Card>
         <CardContent className="space-y-3 pt-4">
           <div className="space-y-1">
@@ -62,7 +80,7 @@ export default function PlayerPoolPage() {
           {notStaff && <p className="text-sm text-muted-foreground">You don't manage this organization's Player Pool.</p>}
           {members && rows.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              {search ? 'No one by that name.' : 'No one yet. Share your link from Organization Settings.'}
+              {search ? 'No one by that name.' : 'No one yet. Share your link from Invite players above.'}
             </p>
           )}
           <ul>

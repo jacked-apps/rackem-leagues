@@ -51,12 +51,12 @@ beforeEach(() => {
 });
 
 describe('MemberNavSections', () => {
-  it('puts My Teams + Messages first, then the Extras and Info folds; no empty Favorites', () => {
+  it('puts My Teams, Messages and Invite a Friend first, then the Extras and Info folds; no empty Favorites', () => {
     renderMenu();
     const order = screen
-      .getAllByText(/^(My Teams|Messages|Favorites|Extras|Info)$/)
+      .getAllByText(/^(My Teams|Messages|Invite a Friend|Favorites|Extras|Info)$/)
       .map((el) => el.textContent);
-    expect(order).toEqual(['My Teams', 'Messages', 'Extras', 'Info']);
+    expect(order).toEqual(['My Teams', 'Messages', 'Invite a Friend', 'Extras', 'Info']);
   });
 
   it('starts with both folds closed and opens only one at a time', () => {

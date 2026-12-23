@@ -17,8 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { InfoButton } from '@/components/InfoButton';
-import { ShareLinkSection } from '@/components/invite';
-import { isStaging } from '@/config/environment';
+import { PoolInviteShare } from './PoolInviteShare';
 import { useOrganizationPlayerPool, useSetPlayerPoolOpen } from '@/api/hooks/usePlayerPool';
 
 interface PlayerPoolSettingsCardProps {
@@ -34,9 +33,6 @@ export function PlayerPoolSettingsCard({ organizationId, organizationName }: Pla
   const setOpen = useSetPlayerPoolOpen();
 
   if (isLoading || !pool) return null;
-
-  const link = `${window.location.origin}/pool/join/${pool.joinToken}`;
-  const message = `Want to play pool with ${organizationName}? Tap to join our Player Pool and tell us which nights you can play: ${link}`;
 
   const toggle = (isOpen: boolean) =>
     setOpen.mutate(
@@ -77,7 +73,7 @@ export function PlayerPoolSettingsCard({ organizationId, organizationName }: Pla
         <Button asChild variant="outline">
           <Link to={`/player-pool/${organizationId}`}>Open the Player Pool</Link>
         </Button>
-        <ShareLinkSection registrationLink={link} shareMessage={message} isStaging={isStaging} />
+        <PoolInviteShare organizationName={organizationName} joinToken={pool.joinToken} />
       </CardContent>
     </Card>
   );

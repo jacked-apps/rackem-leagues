@@ -3,7 +3,8 @@
  * label in words, contact links, Hide / Bring back and the private note save
  * to the right pool and person, past players appear only with Show hidden, a
  * player who opted out shows no contact info and can't be brought back, and
- * the name search narrows the list.
+ * the name search narrows the list. The "Invite players" card carries the
+ * pool's link (open while the pool is empty, folded once it has people).
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -20,6 +21,14 @@ let members: PlayerPoolMember[];
 
 vi.mock('@/lib/toast', () => ({ toast: { success: (m: string) => toastSuccess(m), error: (m: string) => toastError(m) } }));
 vi.mock('@/components/PageHeader', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
+vi.mock('@/api/hooks/useOrganizations', () => ({
+  useOrganization: () => ({ organization: { organization_name: 'Valley League' }, loading: false }),
+}));
+vi.mock('./PoolInviteShare', () => ({
+  PoolInviteShare: ({ organizationName, joinToken }: { organizationName: string; joinToken: string }) => (
+    <p>invite to {organizationName} with {joinToken}</p>
+  ),
+}));
 vi.mock('@/api/hooks/usePlayerPool', () => ({
   useOrganizationPlayerPool: () => ({ data: orgPool, isLoading: false, isError: false }),
   usePlayerPoolMembers: () => ({ data: members, isLoading: false, isError: false }),
@@ -55,6 +64,20 @@ describe('PlayerPoolPage', () => {
     orgPool = { poolId: 'pool-1', isOpen: true, joinToken: 't' };
     toastSuccess.mockReset();
     toastError.mockReset();
+  });
+
+  it("an empty pool shows the Invite players card open, with the organization's link", () => {
+    members = [];
+    renderPage();
+    expect(screen.getByText('Invite players')).toBeTruthy();
+    expect(screen.getByText('invite to Valley League with t')).toBeTruthy();
+  });
+
+  it('once the pool has people, the invite card is folded until tapped', () => {
+    renderPage();
+    expect(screen.queryByText('invite to Valley League with t')).toBeNull();
+    fireEvent.click(screen.getByText('Invite players'));
+    expect(screen.getByText('invite to Valley League with t')).toBeTruthy();
   });
 
   it('shows a prospect with their label and contact links', () => {

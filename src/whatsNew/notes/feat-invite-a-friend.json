@@ -1,0 +1,11 @@
+[
+  {
+    "text": "New in the menu: Invite a Friend. It shows each organization you play in, with a link and QR code to join its Player Pool. Text it, DM it, email it, or let your friend scan it. If they already play, it's one tap; if they're new, they just enter their email and a code.",
+    "kind": "feature"
+  },
+  {
+    "text": "Your Player Pool page now has an Invite players card with your link, a ready-to-send message and a QR code, so you don't have to go back to Settings for it.",
+    "kind": "improvement",
+    "forOperators": true
+  }
+]
