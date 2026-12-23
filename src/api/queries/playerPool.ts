@@ -6,7 +6,7 @@
  */
 
 import { supabase } from '@/supabaseClient';
-import type { MyPlayerPool, OrganizationPlayerPool, PlayerPoolMember, PoolSearchResult, PublicPlayerPool, TopPool } from '@/playerPool/types';
+import type { InvitePool, MyPlayerPool, OrganizationPlayerPool, PlayerPoolMember, PoolSearchResult, PublicPlayerPool, TopPool } from '@/playerPool/types';
 
 /**
  * The organization's own pool (staff only).
@@ -78,6 +78,25 @@ export async function fetchPublicPlayerPool(key: { poolId?: string; token?: stri
   if (error) throw new Error(`Failed to load the organization: ${error.message}`);
   const r = data as unknown as PublicPlayerPool & { found: boolean };
   return r.found ? r : null;
+}
+
+/**
+ * The organizations the signed-in player belongs to, each with its Player
+ * Pool join token, for Invite a Friend. The `get_my_invite_pools` RPC decides
+ * "belongs" (staff, in the pool and not opted out, or on a team in its
+ * leagues) and only ever returns the caller's own organizations.
+ *
+ * @returns One entry per organization, sorted by name; empty when signed out
+ */
+export async function fetchMyInvitePools(): Promise<InvitePool[]> {
+  const { data, error } = await supabase.rpc('get_my_invite_pools');
+  if (error) throw new Error(`Failed to load your organizations: ${error.message}`);
+  return (data ?? []).map((r) => ({
+    poolId: r.pool_id,
+    organizationId: r.organization_id,
+    organizationName: r.organization_name,
+    joinToken: r.join_token,
+  }));
 }
 
 /**

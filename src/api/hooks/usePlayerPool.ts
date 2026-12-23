@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/context/useUser';
 import { queryKeys } from '../queryKeys';
 import {
+  fetchMyInvitePools,
   fetchMyPlayerPools,
   fetchOrganizationPlayerPool,
   fetchPlayerPoolMembers,
@@ -83,6 +84,21 @@ export function useMyPlayerPools(memberId: string | null | undefined) {
   return useQuery({
     queryKey: queryKeys.playerPool.mine(memberId ?? ''),
     queryFn: () => fetchMyPlayerPools(memberId!),
+    enabled: !!memberId,
+  });
+}
+
+/**
+ * Invite a Friend: the organizations the signed-in player belongs to, each
+ * with its Player Pool link. Keyed by member so it can't leak between people
+ * on one device.
+ *
+ * @param memberId - The signed-in player's members.id (null = not loaded yet)
+ */
+export function useMyInvitePools(memberId: string | null | undefined) {
+  return useQuery({
+    queryKey: queryKeys.playerPool.invites(memberId ?? ''),
+    queryFn: fetchMyInvitePools,
     enabled: !!memberId,
   });
 }

@@ -100,6 +100,17 @@ export interface PlayerPoolMember {
   requested_at: string | null;
 }
 
+/**
+ * An organization the signed-in player belongs to, with its Player Pool join
+ * link token, for Invite a Friend (staff, in the pool, or on a team there).
+ */
+export interface InvitePool {
+  poolId: string;
+  organizationId: string;
+  organizationName: string;
+  joinToken: string;
+}
+
 /** An organization's pool the signed-in player is in (My Teams groups by these). */
 export interface MyPlayerPool {
   poolId: string;

@@ -47,6 +47,7 @@ import { Profile } from '../profile/Profile';
 import { MyMatch } from '../player/MyMatch';
 import { MyTeams } from '../player/MyTeams';
 import { PlayerStats } from '../stats/PlayerStats';
+import { InviteFriendPage } from '../playerPool/InviteFriendPage';
 import { TeamSchedule } from '../player/TeamSchedule';
 import { MatchLineup } from '../player/MatchLineup';
 import { ScoreMatch } from '../player/ScoreMatch';
@@ -279,6 +280,8 @@ export const router = createBrowserRouter([
           { path: 'reup', element: withMember(<CaptainReupPage />) },
           { path: 'my-match', element: withMember(<MyMatch />) },
           { path: 'stats', element: withMember(<PlayerStats />) },
+          // Invite a Friend: each of my organizations' Player Pool link (Ed 2026-12-22).
+          { path: 'invite', element: withMember(<InviteFriendPage />) },
           // --- Tournament bracket tool (Free Tier v1). Live in every
           // environment; the nav entries in AppDrawer/AppSidebar are the doors.
           { path: 'brackets', element: withMember(<BracketsIndexPage />) },
