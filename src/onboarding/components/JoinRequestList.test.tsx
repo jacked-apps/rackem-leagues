@@ -95,6 +95,19 @@ describe('JoinRequestList', () => {
     expect(screen.queryByText(/Pat Other accepted the invite/)).not.toBeInTheDocument();
   });
 
+  it("teamId shows only that team's requests (the team card's Join requests window)", () => {
+    mockUseRequests.mockReturnValue({
+      data: [
+        baseReq,
+        { ...baseReq, request_id: 'r2', requester_name: 'Pat Other', team_id: 't2' },
+      ],
+      isLoading: false,
+    });
+    render(<JoinRequestList teamId="t2" />);
+    expect(screen.getByText(/Pat Other accepted the invite/)).toBeInTheDocument();
+    expect(screen.queryByText(/Jordan Quick accepted the invite/)).not.toBeInTheDocument();
+  });
+
   it('renders nothing when the feed is empty (no emptyHint)', () => {
     mockUseRequests.mockReturnValue({ data: [], isLoading: false });
     const { container } = render(<JoinRequestList />);
