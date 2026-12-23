@@ -671,6 +671,7 @@ how to add a new test, demo recording, cleanup model).
 - `playerCurrentTeams.db.test.ts` - Onboarding 2.7 on the local DB: a player's current teams are only this season's playing teams, with league name (not a finished season, not withdrawn); signed out is refused.
 - `deviceHandoff.db.test.ts` - Onboarding 3.3 on the local DB: after a Device Handoff the captain is still the one signed in; the new account takes over the placeholder; a taken email and an already-claimed spot are refused in words.
 - `inviteDetails.db.test.ts` - `fetchInviteDetails` on the local DB: a valid invite returns the placeholder name and the address it went to; a used or unknown invite returns a reason and no email.
+- `inviteLanding.db.test.ts` - The invite landing data on the local DB: full invite signed out (nickname, venue, city, state, season, league, org); This isn't me with a real minted key declines and leaves the device's sign-in alone; another address's key can't; games per league exclude tiebreakers.
 - `request-team-join.test.ts` - **Onboarding cascade / Unit 3** — exercises the `request_team_join` RPC guard matrix (not_authenticated / invalid_token / no_member / already_member / full / invalid_claim / spot_taken) + happy self-add, happy claim, idempotent already_pending. Each case runs under a tx-scoped JWT and rolls back. 11 tests.
 - `playerPool.db.test.ts` - **Player Pool / U1** — builds two orgs per case in a rolled-back tx: new org gets an open pool; type/owner mismatch refused; misspelled search finds an open pool, not a closed one; link join = invited, search join = prospect; signed-out and closed-without-link refused; staff list has previous player + joiner but not the other org's player; non-staff gets `found:false`; hide + note creates a previous row, joining again un-hides; only the org's running leagues are kept, games saved; the "I joined" message is from the player to the LO with only the answers given, sent once (not on a changed answer, again after leave + rejoin); two LOs share one group chat; running leagues listed in calendar order. 14 tests
 - `approve-join-request.test.ts` - **Onboarding cascade / Unit 4** — exercises `approve_join_request`: not_authenticated / invalid_action / not_found / already_handled / not_authorized + Decline, Add, Replace (real merge), no_placeholder, nullable-captain→staff path. Tx-scoped JWT, rolls back. 11 tests.
@@ -886,9 +887,12 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `signupRemembersPath.test.tsx` - Creating an account remembers where you were headed (`/login?new=1&redirect`, Google return, old `/register` links forwarded, a token-less claim is not honoured, Complete Profile; unsafe values dropped).
 - `ClaimPlayer.tsx` - Claim placeholder player for existing authenticated users (orchestration + the interactive screen)
 - `ClaimPlayer.test.tsx` - Claim screen for a no-team invite: on no team it says "Join (org)" and the Player Pool; already on a team it shows that team.
-- `ClaimInvitePage.tsx` - /claim-player front door for email invites (onboarding 2.1): greeting + Continue (one-tap sign-in), fallback sign-in with the email filled in, profile form with placeholder names, then ClaimPlayer
+- `ClaimInvitePage.tsx` - /claim-player front door for email invites (onboarding 2.1): the whole invite with Accept and join / This isn't me (InviteLanding), fallback sign-in with the email filled in, profile form with placeholder names, then ClaimPlayer
+- `InviteLanding.tsx` + `inviteWords.ts` - The invite email's landing card (Ed 2026-12-23): "invited you to join {team} out of {venue} in {city, state}. It's for {season} in {org}", "Please confirm you are {first} "{nick}" {last}", Accept and join / This isn't me (declines without signing in here).
+- `ClaimingPlaceholder.tsx` (+ `.test.tsx`) - "Claiming a placeholder profile" on the claim screen: (?) explaining placeholders, games per league in words, (?) that they come with you; "No games played yet".
 - `ClaimInvitePage.test.tsx` - Continue-only sign-in (scanner-safe), used-link fallback, used invite, prefilled names, member goes to claim
 - `ClaimStatusScreen.tsx` - The terminal status screens of the claim flow (loading/invalid/expired/claimed/success/rejected/error). Extracted from ClaimPlayer.
+- `claimSuccessWords.ts` (+ `.test.ts`) - The success sentence after claiming ("Your 23 games and stats and your lineup spots are yours now"), instead of bookkeeping counts.
 - `claimPlayerTypes.ts` - Shared types for the claim flow (ClaimState, InviteDetails, TeamInfo, PlaceholderExtras, MergeStats).
 - `ForgotPassword.tsx` - Password recovery
 - `ResetPassword.tsx` - Password reset
@@ -1739,7 +1743,8 @@ High-level business logic services
 - `reports.ts` - User-report queries.
 - `seasons.ts` - Season list/detail reads.
 - `standings.ts` - Standings aggregation query.
-- `inviteDetails.ts` - `fetchInviteDetails(token)`: an email invite's placeholder name, team, captain and the address it went to (readable before sign-in), for the /claim-player front door (onboarding 2.1).
+- `inviteDetails.ts` - `fetchInviteDetails(token)`: an email invite's placeholder name, team, captain and the address it went to, plus nickname, venue, city, state, season and league (Ed 2026-12-23) (readable before sign-in), for the /claim-player front door (onboarding 2.1).
+- `placeholderGames.ts` - `fetchPlaceholderGames(memberId)`: games per league the way stats count them (RPC `placeholder_games_by_league`), for the claim screen.
 - `teamJoin.ts` - **Onboarding cascade (Unit 2)** — wraps the `get_team_join_view` RPC: resolves a team `join_token` to `{found, team_id, team_name, league_name, roster_size, spots[], viewer_request_status}`. Names only; the authz boundary while RLS is off.
 - `joinRequestConversations.ts` - `fetchJoinRequestConversations(me, chatIds, requesterIds)`: my two-person chats with pending requesters (the Messages pin).
 - `playerPool.ts` - **Player Pool** — `fetchOrganizationPlayerPool` (staff; null otherwise), `fetchPlayerPoolMembers` (staff list), `searchPlayerPools`, `fetchPublicPlayerPool({poolId} | {token})`, `fetchMyPlayerPools` (My Teams headings); proven in `playerPool.queries.db.test.ts` and `myTeamsOrgs.queries.db.test.ts`
@@ -1786,6 +1791,7 @@ High-level business logic services
 - `sendInvite.ts` (+ `.test.ts`) - `sendInviteEmail`: calls the `send-invite` edge function and reports `sent` / `saved-not-sent` / `failed` from its `email_sent` answer, so the invite screens never claim a failed email was sent.
 - `createInviteToken.ts` - "Invite Only" in the invite window: a pending invite with no email; team optional (none = the organization). DB-tested in `inviteFromAnywhere.db.test.ts`.
 - `deviceHandoff.ts` - `createHandoffAccount({ playerId, email, password })`: Device Handoff sign-up on a one-off client (the captain stays signed in), then links the placeholder; `HandoffError` carries the words the form shows.
+- `declineInviteFromEmail.ts` - "This isn't me" on the invite landing page: uses the email's one-time key on a one-off client, declines via `reject_invite_as_me` (email must match), ends that session; the device is never signed in.
 - `teamJoin.ts` - **Onboarding cascade (Unit 3)** — `submitJoinRequest(token, claimedMemberId?)` wrapping the `request_team_join` RPC; the only join-request write path.
 - `playerPool.ts` - **Player Pool** — `setPlayerPoolOpen`, `joinPlayerPool` (link token = invited; every answer optional, incl. games + leagues), `sendPlayerPoolHello` (the "I joined" message to the LOs), `leavePlayerPool`, `setPoolMember` (hide / owner note); each returns the RPC's `{ ok, reason }`
 - `teams.ts` - Team CRUD.
@@ -2128,6 +2134,7 @@ React context providers
 ### 🔧 Library (`/lib/`)
 
 - `utils.ts` - General utility functions (shadcn/ui utilities)
+- `oneOffAuthClient.ts` - A Supabase client that never stores a session: Device Handoff and the invite decline use it so they never change who is signed in on the device.
 - `toast.ts` - The app's toast messages (import `toast` from here, not sonner): errors stay until closed, show their code and have a Copy button that copies a report for us
 - `toast.test.ts` - Errors stay + show the code; Copy copies code/message/detail/page/time/version and keeps the message open; other toasts pass through
 - `errorCodes.ts` - Every error code (INV-01...) with a note on what failed and what to check; each code used at one place
@@ -2354,6 +2361,7 @@ Supabase local configuration and migrations
 - `20261223030403_invite_from_anywhere.sql` - Onboarding 2.5, invites from any screen: `get_invite_details` also returns `organization_name`; `add_invited_member_to_org_pool(member, org)` (service_role) puts a player who accepted a no-team invite in the organization's Player Pool.
 - `20261223034255_pool_to_team.sql` - Onboarding 2.6, Pool to team: `get_org_teams_for_placement(org)` (teams in unfinished seasons, still playing, with player_count / roster_size; staff only) and `add_pool_member_to_team(team, member)` (refuses not_staff / not_open / not_in_pool / already_on_team).
 - `20261223041423_player_current_teams.sql` - Onboarding 2.7: `get_player_current_teams(member)` (teams in unfinished seasons, still playing, with league name; signed-in callers).
+- `20261223182831_invite_details_full.sql` - Invite landing (Ed 2026-12-23): `get_invite_details` adds nickname, venue name/city/state, season, league; `reject_invite_as_me(token)` (caller's email must match, pending only); `placeholder_games_by_league(member)` (completed, both-confirmed, no tiebreakers).
 | `src/race/types.ts` | Race row types + the `RaceSeat` / `RaceView` view-models | `RaceSeat` is the shape the room is HANDED — who the two people are, which side, what to call them, and their target — resolved by the HOST (a tournament from bracket seats, a league from a lineup + two teams). The room derives none of it |
 | `src/race/useRaceData.ts` | Fetches races / race_games / race_confirmations + the realtime subscription | staleTime 0 + refetch on mount/reconnect, mirroring league live-scoring. Realtime is an ACCELERANT — any event refetches, payloads are never merged, so a missed message delays agreement rather than losing it. Own `race:<id>` channel, released when the tab is hidden (shared `useHiddenRelease`) and refetching all three on EVERY SUBSCRIBED (Room Race Unit 6) |
 | `src/race/__tests__/useRaceRealtime.test.ts` | Tests the race channel's catch-up and release | Bindings on `race:<id>`; first SUBSCRIBED invalidates race + games + confirmations; an error status does not; hidden past the window → released, back → new channel catches up; a short hide never touches it |

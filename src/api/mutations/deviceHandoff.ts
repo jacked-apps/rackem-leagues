@@ -10,21 +10,11 @@
  * captain's sign-in is never touched. The link to the placeholder still runs
  * as the captain, as before.
  */
-import { createClient } from '@supabase/supabase-js';
+import { oneOffAuthClient } from '@/lib/oneOffAuthClient';
 import { supabase } from '@/supabaseClient';
 
 /** Why a handoff didn't finish, in words the form shows as-is. */
 export class HandoffError extends Error {}
-
-/**
- * A Supabase client that never stores or refreshes a session, so signing a
- * new account up with it leaves whoever is signed in on this device alone.
- */
-function oneOffAuthClient() {
-  return createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'rackem-device-handoff' },
-  });
-}
 
 /**
  * Make the player's account and connect it to their placeholder spot.
