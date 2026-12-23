@@ -1403,7 +1403,7 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
 - `InvitePlayerModal.tsx` - **✅ Phase 8** Captain invite modal for placeholder players
 - `InvitePlayerModal.test.tsx` - The Email button reads "Save & Email" until the address is saved; a failed save sends nothing; a good save then sends
 - `invite/DeviceHandoffForm.tsx` + `invite/DeviceHandoffForm.test.tsx` - Device Handoff form inside the invite window (the player makes their account on the captain's phone); a refusal shows its own words.
-- `InviteStatusBadge.tsx` (+ `.test.tsx`) - **✅ Phase 9** Badge showing invite status on PP cards: Invited / Expired / Declined (in words, not colour alone)
+- `InviteStatusBadge.tsx` (+ `.test.tsx`) - **✅ Phase 9** Badge showing invite status on PP cards: Invited / Expires in 2 days (last 48 hours, onboarding 3.2) / Expired / Declined (in words, not colour alone)
 - `MatchCard.tsx` - Match card
 - `MemberCombobox.tsx` - Member selection combobox
 - `PaymentCardForm.tsx` - Low-level card-entry form ($0 mock verify → returns a tokenized `PaymentCardData`). Used inside `PaymentMethodSetup`.
@@ -1565,6 +1565,7 @@ Lineup-page workhorse hooks. Extracted from the monolithic `useMatchLineup` so e
 > **CRITICAL**: Always use `formatters.ts` for timezone-safe date handling
 
 - `formatters.ts` - **Timezone-safe date utilities** (parseLocalDate, formatLocalDate, etc.)
+- `inviteExpiry.ts` (+ `.test.ts`) - `expiringSoonLabel(expiresAt, now)`: "Expires in 2 days" / "Expires in under a day" inside a pending invite's last 48 hours, else null (onboarding 3.2).
 - `age.ts` - **Age calculation utilities** — `calculateAge(dob)` and `isMinor(dob)` built on `parseLocalDate` so DOB strings anchor to the local calendar (avoids the UTC off-by-one-day bug). Consumed by `useProfanityFilter` for R4 under-18 enforcement; returns `null` / `false` for missing or malformed DOB.
 - `__tests__/age.test.ts` - **Age util tests** (10 cases) — `calculateAge` null/malformed/whole-years/birthday-not-yet/birthday-today; `isMinor` unknown DOB → false, clear minors → true, day-before-18 → true, exact 18th birthday → false, adults → false. Uses `vi.setSystemTime` to pin "today" to 2026-05-12.
 - `holidayUtils.ts` - Holiday detection and handling
