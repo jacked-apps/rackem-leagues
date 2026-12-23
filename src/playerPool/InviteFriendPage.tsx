@@ -6,7 +6,7 @@
  * it, email it, or let a friend scan it.
  *
  * A friend who already plays taps Join. A new one enters their email and the
- * 6-digit code on the pool page, then they're in.
+ * emailed code on the pool page, then they're in.
  *
  * "Belongs" (on staff, in the pool, or on a team there) is decided by the
  * get_my_invite_pools RPC. With none, the page points to Find a League.
