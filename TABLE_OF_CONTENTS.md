@@ -1773,6 +1773,7 @@ High-level business logic services
 - `schedules.ts` - Schedule CRUD (seasons-weeks + matches).
 - `seasons.ts` - Season CRUD.
 - `sendInvite.ts` (+ `.test.ts`) - `sendInviteEmail`: calls the `send-invite` edge function and reports `sent` / `saved-not-sent` / `failed` from its `email_sent` answer, so the invite screens never claim a failed email was sent.
+- `createInviteToken.ts` - "Invite Only" in the invite window: a pending invite with no email; team optional (none = the organization). DB-tested in `inviteFromAnywhere.db.test.ts`.
 - `teamJoin.ts` - **Onboarding cascade (Unit 3)** — `submitJoinRequest(token, claimedMemberId?)` wrapping the `request_team_join` RPC; the only join-request write path.
 - `playerPool.ts` - **Player Pool** — `setPlayerPoolOpen`, `joinPlayerPool` (link token = invited; every answer optional, incl. games + leagues), `sendPlayerPoolHello` (the "I joined" message to the LOs), `leavePlayerPool`, `setPoolMember` (hide / owner note); each returns the RPC's `{ ok, reason }`
 - `teams.ts` - Team CRUD.

@@ -39,6 +39,7 @@ import { EMAIL_INVITES_ENABLED } from '@/config/featureFlags';
 // The app's environment (set at build time), for the staging warning.
 import { isStaging } from '@/config/environment';
 import { sendInviteEmail } from '@/api/mutations/sendInvite';
+import { createInviteToken } from '@/api/mutations/createInviteToken';
 import { toast } from '@/lib/toast';
 import { useInviteStatuses, usePlayerTeamCount, useMemberId } from '@/api/hooks';
 import { useUserProfile } from '@/api/hooks/useUserProfile';
@@ -298,20 +299,16 @@ export function InvitePlayerModal({
     setIsCreatingToken(true);
 
     try {
-      // Insert directly into invite_tokens table
-      const { data: newInvite, error: insertError } = await supabase
-        .from('invite_tokens')
-        .insert({
-          member_id: playerId,
-          email: email.trim().toLowerCase(),
-          team_id: teamId ?? null,
-          invited_by_member_id: inviterId,
-          status: 'pending',
-        })
-        .select('token')
-        .single();
+      // A pending invite, no email (team optional: none = the organization).
+      const created = await createInviteToken({
+        memberId: playerId,
+        email,
+        teamId,
+        invitedByMemberId: inviterId,
+      });
 
-      if (insertError) {
+      if ('error' in created) {
+        const insertError = created.error;
         // Check if it's a duplicate - there might already be a pending invite
         if (insertError.code === '23505') {
           toast.error('An invite token already exists for this player');
@@ -326,7 +323,7 @@ export function InvitePlayerModal({
       logger.info('Invite token created (no email sent)', {
         memberId: playerId,
         email: email.trim(),
-        token: newInvite.token
+        token: created.token
       });
 
       // Invalidate invite queries so status updates
