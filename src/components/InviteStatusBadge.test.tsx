@@ -1,6 +1,7 @@
 /**
  * @fileoverview InviteStatusBadge says what happened in words (Ed is
- * colorblind: never colour alone), including a declined invite.
+ * colorblind: never colour alone), including a declined invite and one about
+ * to run out (onboarding 3.2).
  */
 
 import { describe, it, expect } from 'vitest';
@@ -24,6 +25,16 @@ describe('InviteStatusBadge', () => {
     expect(screen.getByText('Invited')).toBeTruthy();
     rerender(<InviteStatusBadge status={status('pending', true)} />);
     expect(screen.getByText('Expired')).toBeTruthy();
+  });
+
+  it('a pending invite in its last 2 days says so instead of "Invited"', () => {
+    const soon = { ...status('pending'), expiresAt: new Date(Date.now() + 30 * 3_600_000).toISOString() };
+    const { rerender } = render(<InviteStatusBadge status={soon} />);
+    expect(screen.getByText('Expires in 2 days')).toBeTruthy();
+    expect(screen.queryByText('Invited')).toBeNull();
+    const fresh = { ...status('pending'), expiresAt: new Date(Date.now() + 6 * 86_400_000).toISOString() };
+    rerender(<InviteStatusBadge status={fresh} />);
+    expect(screen.getByText('Invited')).toBeTruthy();
   });
 
   it('shows nothing for a claimed invite or no invite', () => {
