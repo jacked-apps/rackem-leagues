@@ -63,6 +63,7 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [A printable blank scoresheet, for nights the internet is down](docs/list/2026-11-17-printable-scoresheet.md)
 - [Friend list - players, LOs, directors, organizations and venues connect and see where friends play](docs/list/2026-12-01-friend-list.md)
 - [Developer-only customer view - every organization's activity, to spot who to reward](docs/list/2026-12-08-dev-customer-view.md)
+- [Staging-only dev tools to set up invite and email tests in one tap](docs/list/2026-12-23-dev-test-tools.md)
 
 ## Gated
 
