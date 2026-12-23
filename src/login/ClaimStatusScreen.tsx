@@ -24,6 +24,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { ClaimState, InviteDetails, MergeStats } from './claimPlayerTypes';
+import { claimSuccessSentence } from './claimSuccessWords';
 
 interface ClaimStatusScreenProps {
   state: ClaimState;
@@ -164,7 +165,7 @@ export function ClaimStatusScreen({
   // Success state
   if (state === 'success' && inviteDetails) {
     return (
-      <LoginCard title="Success!" description="Your player history has been merged">
+      <LoginCard title="You're in!" description="Your profile is connected to your account">
         <div className="text-center space-y-4">
           <div className="flex justify-center">
             <CheckCircle className="h-16 w-16 text-success" />
@@ -172,24 +173,8 @@ export function ClaimStatusScreen({
           <p className="text-foreground">
             You've successfully joined <strong>{inviteDetails.team_name}</strong>!
           </p>
-          {mergeStats && (
-            <div className="bg-success/10 border border-success/40 rounded-lg p-4 text-left">
-              <p className="text-sm font-medium text-success mb-2">
-                Merged into your account:
-              </p>
-              <ul className="text-sm text-foreground space-y-1">
-                {mergeStats.teamsJoined > 0 && (
-                  <li>• {mergeStats.teamsJoined} team membership(s)</li>
-                )}
-                {mergeStats.gamesTransferred > 0 && (
-                  <li>• {mergeStats.gamesTransferred} game(s)</li>
-                )}
-                {mergeStats.lineupsTransferred > 0 && (
-                  <li>• {mergeStats.lineupsTransferred} lineup assignment(s)</li>
-                )}
-              </ul>
-            </div>
-          )}
+          {/* Plain words, not our bookkeeping (Ed 2026-12-23). */}
+          <p className="text-foreground">{claimSuccessSentence(mergeStats)}</p>
           <Button className="w-full" loadingText="none" onClick={onDone}>
             Go to My Teams
           </Button>

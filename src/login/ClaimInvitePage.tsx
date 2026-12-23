@@ -4,8 +4,9 @@
  * password, no typing the email you just came from.
  *
  * Steps, in order:
- *   1. Signed out, link has a sign-in key (`th`/`tt`): greet them by the
- *      placeholder's name and show Continue. Only that tap uses the one-time
+ *   1. Signed out, link has a sign-in key (`th`/`tt`): the whole invite
+ *      (InviteLanding) with Accept and join / This isn't me (Ed 2026-12-23).
+ *      Accept is the old Continue. Only that tap uses the one-time
  *      key, so an email virus-scanner that opens the link can't use it up.
  *   2. Signed out, no key or it was used/expired: the same greeting with the
  *      email sign-in box, already filled in with the invited address.
@@ -19,7 +20,6 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
 import { useUser } from '@/context/useUser';
 import { useUserProfile } from '@/api/hooks/useUserProfile';
 import { queryKeys } from '@/api/queryKeys';
@@ -29,6 +29,7 @@ import { InlineEmailSignIn } from '@/login/InlineEmailSignIn';
 import { CompleteProfileForm } from '@/profile/complete/CompleteProfileForm';
 import { JoinStatusCard } from '@/onboarding/components/JoinStatusCard';
 import { ClaimPlayer } from '@/login/ClaimPlayer';
+import { InviteLanding } from '@/login/InviteLanding';
 
 /** Centered column, same as the team join page. */
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -104,14 +105,13 @@ export const ClaimInvitePage: React.FC = () => {
     if (keyHash && keyType && !linkError) {
       return (
         <Shell>
-          <JoinStatusCard
-            title={greeting}
-            message={invitedLine}
-            action={
-              <Button className="w-full" loadingText="Signing you in..." isLoading={continuing} onClick={onContinue}>
-                Continue
-              </Button>
-            }
+          <InviteLanding
+            invite={d}
+            token={token}
+            keyHash={keyHash}
+            keyType={keyType === 'magiclink' ? 'magiclink' : 'signup'}
+            onAccept={onContinue}
+            accepting={continuing}
           />
         </Shell>
       );

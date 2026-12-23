@@ -4632,6 +4632,12 @@ export type Database = {
           placeholder_first_name: string
           placeholder_last_name: string
           team_name: string
+          placeholder_nickname: string
+          venue_name: string
+          venue_city: string
+          venue_state: string
+          season_name: string
+          league_name: string
         }[]
       }
       get_join_requests_for_approver: {
@@ -4892,6 +4898,13 @@ export type Database = {
         Args: { p_room_id: string }
         Returns: Json
       }
+      placeholder_games_by_league: {
+        Args: { p_member_id: string }
+        Returns: {
+          games: number
+          league_name: string
+        }[]
+      }
       placeholder_has_stats: {
         Args: { p_member_id: string }
         Returns: boolean
@@ -4944,6 +4957,10 @@ export type Database = {
           p_winner_player_id: string
           p_winner_value?: number
         }
+        Returns: Json
+      }
+      reject_invite_as_me: {
+        Args: { p_token: string }
         Returns: Json
       }
       remove_placeholder_from_team: {

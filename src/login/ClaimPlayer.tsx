@@ -29,6 +29,7 @@ import { logger } from '@/utils/logger';
 import { useUser } from '@/context/useUser';
 import { queryKeys } from '@/api/queryKeys';
 import { ClaimStatusScreen } from './ClaimStatusScreen';
+import { ClaimingPlaceholder } from './ClaimingPlaceholder';
 import type {
   ClaimState,
   InviteDetails,
@@ -395,33 +396,14 @@ export const ClaimPlayer: React.FC = () => {
             </div>
           </div>
 
-          {/* Player profile being claimed — richer details let the invited
-              user recognize (or reject) the record before any merge fires. */}
-          <div className="text-center">
-            <p className="text-sm text-muted-foreground mb-1">Claiming player profile:</p>
-            <p className="text-lg font-semibold">
-              {inviteDetails.placeholder_first_name}
-              {placeholderExtras?.nickname ? ` "${placeholderExtras.nickname}" ` : ' '}
-              {inviteDetails.placeholder_last_name}
-            </p>
-            {placeholderExtras && (
-              <div className="mt-2 inline-flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
-                <span className="rounded-full bg-muted px-2 py-0.5">
-                  {placeholderExtras.hasPlayed
-                    ? 'Has played games'
-                    : 'No game history yet'}
-                </span>
-                {placeholderExtras.handicap5v5 !== null && (
-                  <span className="rounded-full bg-muted px-2 py-0.5">
-                    Handicap: {placeholderExtras.handicap5v5}
-                  </span>
-                )}
-              </div>
-            )}
-            <p className="text-xs text-muted-foreground mt-2">
-              Your game history and stats will be merged into your account.
-            </p>
-          </div>
+          {/* Player profile being claimed (Ed 2026-12-23): named a placeholder,
+              games counted per league, each with a (?). */}
+          <ClaimingPlaceholder
+            memberId={inviteDetails.member_id}
+            firstName={inviteDetails.placeholder_first_name}
+            lastName={inviteDetails.placeholder_last_name}
+            nickname={placeholderExtras?.nickname}
+          />
 
           {/* Multiple teams notice */}
           {hasMultipleTeams && (
