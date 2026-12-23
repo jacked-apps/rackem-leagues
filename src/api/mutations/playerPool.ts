@@ -22,6 +22,17 @@ async function call(fn: string, args: Record<string, unknown>): Promise<PoolWrit
 }
 
 /**
+ * Put a Player Pool member on a team (onboarding 2.6). Staff only. Reasons:
+ * 'added', or 'not_staff' / 'not_open' (bye or finished season) /
+ * 'not_in_pool' / 'already_on_team'.
+ *
+ * @param input - The team and the member
+ */
+export function addPoolMemberToTeam(input: { teamId: string; memberId: string }): Promise<PoolWriteResult> {
+  return call('add_pool_member_to_team', { p_team_id: input.teamId, p_member_id: input.memberId });
+}
+
+/**
  * Open (findable in search) or close (link only) a pool. Staff only.
  *
  * @param poolId - The pool

@@ -101,6 +101,8 @@ export const queryKeys = {
     mine: (memberId: string) => [...queryKeys.playerPool.all, 'mine', memberId] as const,
     /** Invite a Friend: the organizations a player belongs to, with join links */
     invites: (memberId: string) => [...queryKeys.playerPool.all, 'invites', memberId] as const,
+    /** Teams a pool member can be put on, for the organization's pool screen */
+    placementTeams: (orgId: string) => [...queryKeys.playerPool.all, 'placementTeams', orgId] as const,
   },
 
   /**

@@ -5,6 +5,8 @@
  * player who opted out shows no contact info and can't be brought back, and
  * the name search narrows the list. The "Invite players" card carries the
  * pool's link (open while the pool is empty, folded once it has people).
+ * Onboarding 2.6: each person has Put on a team (opens the team window for
+ * them) and, with an account, Message (opens a chat with them).
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -21,6 +23,20 @@ let members: PlayerPoolMember[];
 
 vi.mock('@/lib/toast', () => ({ toast: { success: (m: string) => toastSuccess(m), error: (m: string) => toastError(m) } }));
 vi.mock('@/components/PageHeader', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
+const openChat = vi.fn();
+const navigate = vi.fn();
+vi.mock('@/api/hooks', () => ({ useMemberId: () => 'me' }));
+vi.mock('@/api/mutations/conversations', () => ({
+  createOrOpenConversation: (p: unknown) => openChat(p),
+}));
+vi.mock('react-router-dom', async (orig) => ({
+  ...(await orig<typeof import('react-router-dom')>()),
+  useNavigate: () => navigate,
+}));
+vi.mock('./PutOnTeamDialog', () => ({
+  PutOnTeamDialog: ({ member }: { member: { id: string; name: string } | null }) =>
+    member ? <p>placing {member.id} {member.name}</p> : null,
+}));
 vi.mock('@/api/hooks/useOrganizations', () => ({
   useOrganization: () => ({ organization: { organization_name: 'Valley League' }, loading: false }),
 }));
@@ -78,6 +94,24 @@ describe('PlayerPoolPage', () => {
     expect(screen.queryByText('invite to Valley League with t')).toBeNull();
     fireEvent.click(screen.getByText('Invite players'));
     expect(screen.getByText('invite to Valley League with t')).toBeTruthy();
+  });
+
+  it('Put on a team opens the team window for that person', () => {
+    renderPage();
+    const [first] = screen.getAllByRole('button', { name: 'Put on a team' });
+    fireEvent.click(first);
+    expect(screen.getByText('placing pat Pat Lee')).toBeTruthy();
+  });
+
+  it('Message opens a chat with them; not for someone with no account or who opted out', async () => {
+    members = [PAT, m({ member_id: 'pp', first_name: 'No', last_name: 'Account', has_account: false }), QUIT];
+    openChat.mockResolvedValue({ conversationId: 'c42' });
+    renderPage();
+    const buttons = screen.getAllByRole('button', { name: 'Message' });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]);
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/messages/c42'));
+    expect(openChat).toHaveBeenCalledWith({ userId1: 'me', userId2: 'pat' });
   });
 
   it('shows a prospect with their label and contact links', () => {

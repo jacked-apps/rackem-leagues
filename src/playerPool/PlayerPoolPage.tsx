@@ -17,6 +17,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { SectionCard } from '@/components/SectionCard';
 import { useOrganization } from '@/api/hooks/useOrganizations';
 import { PoolInviteShare } from './PoolInviteShare';
+import { PutOnTeamDialog } from './PutOnTeamDialog';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,6 +41,7 @@ export default function PlayerPoolPage() {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<PoolSort>('last_played');
   const [showHidden, setShowHidden] = useState(false);
+  const [placing, setPlacing] = useState<{ id: string; name: string } | null>(null);
 
   const rows = members ? viewPoolMembers(members, { search, sort, showHidden }) : [];
 
@@ -84,10 +86,11 @@ export default function PlayerPoolPage() {
             </p>
           )}
           <ul>
-            {rows.map((m) => <PoolMemberRow key={m.member_id} poolId={pool!.poolId} member={m} />)}
+            {rows.map((m) => <PoolMemberRow key={m.member_id} poolId={pool!.poolId} member={m} onPutOnTeam={setPlacing} />)}
           </ul>
         </CardContent>
       </Card>
+      {orgId && <PutOnTeamDialog organizationId={orgId} member={placing} onClose={() => setPlacing(null)} />}
     </div>
   );
 }
