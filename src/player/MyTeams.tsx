@@ -50,6 +50,7 @@ import { NineBallIcon } from '@/components/icons/NineBallIcon';
 import { EightBallIcon } from '@/components/icons/EightBallIcon';
 import { JoinRequestList } from '@/onboarding/components/JoinRequestList';
 import { TeamJoinRequestsDialog } from '@/onboarding/components/TeamJoinRequestsDialog';
+import { TeamSignupStatus } from '@/onboarding/components/TeamSignupStatus';
 import { InviteMyTeamButton } from '@/onboarding/InviteMyTeamButton';
 import { defaultOpenTeamId } from '@/onboarding/landingTeam';
 import { useMyPlayerPools } from '@/api/hooks/usePlayerPool';
@@ -377,6 +378,17 @@ function TeamAccordionItem({
             captainId={team.team_players.find(p => p.is_captain)?.member_id}
             rosterSize={team.roster_size}
           />
+
+          {/* Sign-ups (onboarding 3.1, captain only): signed up / invited /
+              not invited yet / asked to join, in one place. */}
+          {isCaptain && (
+            <TeamSignupStatus
+              teamId={team.id}
+              teamName={team.team_name}
+              playerIds={team.team_players.map((p) => p.member_id)}
+              onShowJoinRequests={onShowJoinRequests}
+            />
+          )}
         </div>
       </AccordionContent>
     </AccordionItem>
