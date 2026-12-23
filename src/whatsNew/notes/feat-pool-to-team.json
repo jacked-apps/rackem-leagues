@@ -1,7 +1,7 @@
 [
   {
-    "text": "Player Pool: each person now has Put on a team (pick one of your teams; it shows how full each one is) and Message, so you can place new players without leaving the pool.",
+    "text": "League operators: in your Player Pool, each person now has Put on a team (pick one of your teams; each shows how full it is) and Message, so you can place new players without leaving the pool.",
     "kind": "improvement",
-    "forOperators": true
+    "audience": "operators"
   }
 ]

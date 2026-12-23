@@ -1,6 +1,7 @@
 [
   {
-    "text": "Device Handoff no longer signs the captain out: a player can make their account on your phone and you stay signed in.",
-    "kind": "fix"
+    "text": "Captains: Device Handoff (letting a player make their account on your phone) used to sign you out and leave your phone signed in as them. You now stay signed in.",
+    "kind": "fix",
+    "audience": "captains"
   }
 ]

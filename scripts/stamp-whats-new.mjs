@@ -90,7 +90,7 @@ const entries = notes
       '      {',
       `        text: ${str(n.text)},`,
       n.kind && `        kind: ${str(n.kind)},`,
-      n.forOperators && '        forOperators: true,',
+      n.audience && `        audience: ${str(n.audience)},`,
       '      },',
     ]
       .filter(Boolean)

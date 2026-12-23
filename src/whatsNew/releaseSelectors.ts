@@ -9,6 +9,7 @@
 import {
   RELEASES,
   UNRELEASED,
+  type Audience,
   type EntryKind,
   type Release,
   type ReleaseEntry,
@@ -26,6 +27,38 @@ export const KIND_GROUPS: { kind: EntryKind; heading: string }[] = [
   { kind: 'improvement', heading: 'Improved' },
   { kind: 'fix', heading: 'Fixed' },
 ];
+
+/**
+ * Audience headings, in page order: everyone first (most readers), then
+ * captains, then league operators.
+ */
+export const AUDIENCE_GROUPS: { audience: Audience | 'everyone'; heading: string }[] = [
+  { audience: 'everyone', heading: 'For everyone' },
+  { audience: 'captains', heading: 'For captains' },
+  { audience: 'operators', heading: 'For league operators' },
+];
+
+/** An audience heading plus its New / Improved / Fixed groups. */
+export interface AudienceGroup {
+  audience: Audience | 'everyone';
+  heading: string;
+  groups: EntryGroup[];
+}
+
+/**
+ * Split a release's entries by who they're for, then by kind. Empty
+ * audiences are dropped; an entry with no audience is for everyone.
+ *
+ * @param entries - The release's entries
+ * @returns Non-empty audiences, in page order
+ */
+export function groupByAudience(entries: ReleaseEntry[]): AudienceGroup[] {
+  return AUDIENCE_GROUPS.map(({ audience, heading }) => ({
+    audience,
+    heading,
+    groups: groupEntries(entries.filter((e) => (e.audience ?? 'everyone') === audience)),
+  })).filter((a) => a.groups.length > 0);
+}
 
 /** A heading plus the entries under it. Empty groups are dropped. */
 export interface EntryGroup {

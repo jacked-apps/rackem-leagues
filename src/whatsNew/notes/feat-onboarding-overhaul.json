@@ -12,8 +12,8 @@
     "kind": "improvement"
   },
   {
-    "text": "An email invite the player turned down (\"This isn't me\") now shows as Declined on the team, instead of still saying Invited.",
+    "text": "Captains (and league operators): an email invite the player turned down (\"This isn't me\") now shows as Declined on the team, instead of still saying Invited.",
     "kind": "fix",
-    "forOperators": true
+    "audience": "captains"
   }
 ]

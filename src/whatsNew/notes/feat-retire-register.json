@@ -4,8 +4,8 @@
     "kind": "improvement"
   },
   {
-    "text": "The invite dialog's Share link and QR code are now the player's own invite link, the same one the email sends. Save their email first and the link appears.",
+    "text": "Captains (and league operators): in the invite window, Share link and the QR code are now the player's own invite link, the same one the email sends. Save their email first and the link appears.",
     "kind": "improvement",
-    "forOperators": true
+    "audience": "captains"
   }
 ]

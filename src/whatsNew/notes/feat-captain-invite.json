@@ -1,7 +1,7 @@
 [
   {
-    "text": "Captains to onboard: each captain now has an Invite button. It emails them their own link, and when they join through it they're the captain right away, with nothing for you to approve.",
+    "text": "League operators can now invite a team's captain by email. On your league page, Captains to onboard lists every team whose captain hasn't signed up yet; tap Invite next to one. The captain taps the link in the email and is that team's captain right away, with nothing for you to approve.",
     "kind": "improvement",
-    "forOperators": true
+    "audience": "operators"
   }
 ]

@@ -36,7 +36,7 @@ import {
 } from '../useShowWhatsNewAfterUpdate';
 import WhatsNewPage from '../WhatsNewPage';
 import { RELEASES, UNRELEASED } from '../releases';
-import { groupEntries } from '../releaseSelectors';
+import { groupByAudience, groupEntries } from '../releaseSelectors';
 
 /** Render the hook inside a router, which it needs for `useNavigate`. */
 function renderFlagHook() {
@@ -118,6 +118,21 @@ describe('WhatsNewPage', () => {
 
     expect(groupEntries(current!.entries).length).toBeGreaterThan(0);
     expect(screen.getByText(/You're running version/)).toBeInTheDocument();
+  });
+
+  it('puts each note under who it is for (everyone / captains / league operators)', () => {
+    const current = RELEASES.find((r) => r.entries.length > 0 || r.noUserFacingChanges)!;
+    renderWithProviders(<WhatsNewPage />);
+    const expected = groupByAudience(current.entries).map((g) => g.heading);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
+      expect.arrayContaining(expected),
+    );
+    // Each operator note sits under the operators heading, not loose on the page.
+    const operators = current.entries.filter((e) => e.audience === 'operators');
+    if (operators.length > 0) {
+      const section = screen.getByRole('heading', { level: 3, name: 'For league operators' }).parentElement!;
+      for (const e of operators) expect(section).toHaveTextContent(e.text);
+    }
   });
 
   it('never tells a reader that a shipped change is still coming', () => {

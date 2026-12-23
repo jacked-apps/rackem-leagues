@@ -4,8 +4,8 @@
     "kind": "fix"
   },
   {
-    "text": "Re-sending an invite now gives it a fresh 7 days, so the new email's link works even if the first one had run out.",
+    "text": "Captains (and league operators): re-sending an invite now gives it a fresh 7 days, so the new email's link works even if the first one had run out.",
     "kind": "fix",
-    "forOperators": true
+    "audience": "captains"
   }
 ]

@@ -39,7 +39,7 @@ describe('stamp-whats-new', () => {
   it('folds every note into a dated block under the marker and removes the files', () => {
     note('a-feat-stats.json', [
       { text: "You can see who you've played.", kind: 'feature', headline: 'my stats' },
-      { text: 'Filters for venue.', forOperators: true },
+      { text: 'Filters for venue.', audience: 'operators' },
     ]);
     note('b-fix-block.json', { text: 'Blocking works.', kind: 'fix', headline: 'blocking in Messages' });
 
@@ -50,7 +50,7 @@ describe('stamp-whats-new', () => {
     expect(block).toMatch(/version: '99\.0\.0',\n\s+date: '\d{4}-\d{2}-\d{2}',/);
     expect(block).toContain("summary: 'My stats and blocking in Messages',");
     expect(block).toContain("text: 'You can see who you\\'ve played.',");
-    expect(block).toContain('forOperators: true,');
+    expect(block).toContain("audience: 'operators',");
     expect(block.indexOf('99.0.0')).toBeLessThan(block.indexOf("version: '1.12.0'"));
 
     // Still valid TypeScript, so the build after the release can't break.

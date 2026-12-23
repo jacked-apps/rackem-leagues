@@ -8,8 +8,8 @@
     "kind": "improvement"
   },
   {
-    "text": "In the invite dialog, the button reads \"Save & Email\" until the email address is saved, and an invite is never sent if saving the address failed.",
+    "text": "Captains (and league operators): in the invite window, the button reads \"Save & Email\" until the email address is saved, and an invite is never sent if saving the address failed.",
     "kind": "fix",
-    "forOperators": true
+    "audience": "captains"
   }
 ]

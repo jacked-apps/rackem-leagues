@@ -1,7 +1,7 @@
 [
   {
-    "text": "Email invites now work from any screen. Sent from a team, it invites the player to that team. Sent from anywhere else, it invites them to your organization: they keep their history and land in your Player Pool so you can put them on a team.",
+    "text": "League operators can now send an email invite from any screen, not only from a team. Sent from a team, it invites the player to that team. Sent from anywhere else, it invites them to your organization: they keep their history and land in your Player Pool, where you can put them on a team.",
     "kind": "improvement",
-    "forOperators": true
+    "audience": "operators"
   }
 ]

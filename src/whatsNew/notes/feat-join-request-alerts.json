@@ -1,15 +1,17 @@
 [
   {
-    "text": "When a player asks to join your team, you get a message from them right away (and a notification, if you have them on). It stays pinned at the top of Messages until you approve or decline, and you can just reply to ask them something first.",
-    "kind": "improvement"
+    "text": "Captains: when a player asks to join your team, you now get a message from them right away (and a notification, if you have them on). It stays pinned at the top of Messages until you approve or decline, and you can reply to ask them something first.",
+    "kind": "improvement",
+    "audience": "captains"
   },
   {
     "text": "Captains: a team with players waiting shows \"join requests waiting\" on its card in My Teams. Tap it to approve or decline them right there.",
-    "kind": "improvement"
+    "kind": "improvement",
+    "audience": "captains"
   },
   {
-    "text": "If the team's captain doesn't have an account yet, the league operator gets the message instead, so no request sits unseen.",
+    "text": "League operators: if a team's captain doesn't have an account yet, you get the join request message instead, so no request sits unseen.",
     "kind": "improvement",
-    "forOperators": true
+    "audience": "operators"
   }
 ]
