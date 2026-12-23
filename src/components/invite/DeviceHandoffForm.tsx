@@ -7,7 +7,8 @@
  * Features:
  * - Email, password, confirm password fields
  * - Creates auth account and links to placeholder member
- * - Does NOT log the captain out
+ * - Does NOT log the captain out: the sign-up runs on a one-off client
+ *   (src/api/mutations/deviceHandoff.ts). It used to swap the session.
  *
  * @example
  * <DeviceHandoffForm
@@ -24,7 +25,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { supabase } from '@/supabaseClient';
+import { createHandoffAccount, HandoffError } from '@/api/mutations/deviceHandoff';
 import { logger } from '@/utils/logger';
 
 interface DeviceHandoffFormProps {
@@ -89,61 +90,15 @@ export const DeviceHandoffForm: React.FC<DeviceHandoffFormProps> = ({
     setIsSubmitting(true);
 
     try {
-      // Step 1: Create auth account (does NOT log anyone in)
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-      });
-
-      if (authError) {
-        logger.error('Handoff signUp failed', { error: authError.message });
-        setError(authError.message);
-        setIsSubmitting(false);
-        return;
-      }
-
-      if (!authData.user) {
-        setError('Failed to create account - no user returned');
-        setIsSubmitting(false);
-        return;
-      }
-
-      const newUserId = authData.user.id;
-      logger.info('Auth account created for handoff', { userId: newUserId, email: email.trim() });
-
-      // Step 2: Link the new user_id to the placeholder member record
-      const { error: updateError } = await supabase
-        .from('members')
-        .update({
-          user_id: newUserId,
-          email: email.trim(),
-        })
-        .eq('id', playerId)
-        .is('user_id', null); // Only update if still a placeholder
-
-      if (updateError) {
-        logger.error('Failed to link user to placeholder', { error: updateError.message });
-        setError('Account created but failed to link to profile. Contact support.');
-        setIsSubmitting(false);
-        return;
-      }
-
-      logger.info('Successfully linked user to placeholder member', {
-        userId: newUserId,
-        memberId: playerId
-      });
-
-      // Invalidate queries
+      // Sign-up on a one-off client so the captain stays signed in (3.3).
+      await createHandoffAccount({ playerId, email, password });
       queryClient.invalidateQueries({ queryKey: ['members'] });
       queryClient.invalidateQueries({ queryKey: ['member', playerId] });
-
-      // Success!
       setIsSubmitting(false);
       onSuccess(email.trim());
-
     } catch (err) {
-      logger.error('Unexpected error during handoff', { error: err });
-      setError('An unexpected error occurred. Please try again.');
+      logger.error('Device handoff failed', { error: err instanceof Error ? err.message : err });
+      setError(err instanceof HandoffError ? err.message : 'An unexpected error occurred. Please try again.');
       setIsSubmitting(false);
     }
   };
