@@ -10,6 +10,7 @@
 
 import { describe, it, expect } from 'vitest';
 import {
+  groupByAudience,
   groupEntries,
   earlierReleases,
   isReleased,
@@ -183,5 +184,31 @@ describe('groupEntries', () => {
 
   it('returns nothing for no entries', () => {
     expect(groupEntries([])).toEqual([]);
+  });
+});
+
+describe('groupByAudience', () => {
+  // The rule (Ed 2026-12-23): a reader assumes every note is something they
+  // can do, so notes sit under who they're for: everyone, then captains, then
+  // league operators. No audience = everyone.
+  it('files each entry under its audience, in page order, then by kind', () => {
+    const groups = groupByAudience([
+      { text: 'LO fix', kind: 'fix', audience: 'operators' },
+      { text: 'for all' },
+      { text: 'captain new', kind: 'feature', audience: 'captains' },
+      { text: 'LO new', kind: 'feature', audience: 'operators' },
+    ]);
+    expect(groups.map((g) => g.heading)).toEqual(['For everyone', 'For captains', 'For league operators']);
+    expect(groups[0].groups.flatMap((k) => k.entries.map((e) => e.text))).toEqual(['for all']);
+    expect(groups[1].groups.flatMap((k) => k.entries.map((e) => e.text))).toEqual(['captain new']);
+    expect(groups[2].groups.map((k) => [k.heading, k.entries.map((e) => e.text)])).toEqual([
+      ['New', ['LO new']],
+      ['Fixed', ['LO fix']],
+    ]);
+  });
+
+  it('drops an audience with nothing in it', () => {
+    expect(groupByAudience([{ text: 'only operators', audience: 'operators' }]).map((g) => g.heading))
+      .toEqual(['For league operators']);
   });
 });

@@ -22,6 +22,10 @@
  *     "cache", "dispatcher". If a word only makes sense to us, it doesn't go
  *     on the page.
  *   - Name the thing they can see — the button, the screen, the chat.
+ *   - Name WHO does it: "League operators can now…", "Captains can…". A
+ *     reader assumes anything on the page is something they can do (Ed
+ *     2026-12-23 read an operator-only invite as "I can make myself
+ *     captain"). Set `audience` too, so the page files it under that heading.
  *   - One or two sentences. If it needs a paragraph, it's two entries, or it
  *     doesn't belong.
  *
@@ -61,6 +65,9 @@ import { PENDING_ENTRIES } from './pendingNotes';
  */
 export type EntryKind = 'feature' | 'improvement' | 'fix';
 
+/** Who an entry is for, beyond everyone. */
+export type Audience = 'captains' | 'operators';
+
 /** One line on the page. */
 export interface ReleaseEntry {
   /** Plain language, present tense, no jargon. See the writing rules above. */
@@ -72,10 +79,12 @@ export interface ReleaseEntry {
    */
   kind?: EntryKind;
   /**
-   * Marks something only a league operator would care about, so a player can
-   * skip it. A tag, not a separate view — one list is one thing to maintain.
+   * Who it's for. Left off = everyone. The page puts each audience under its
+   * own heading (For everyone / For captains / For league operators), so a
+   * player can skip what isn't theirs. Replaced the `forOperators` tag
+   * (2026-12-23): a tag at the end of a sentence was read too late.
    */
-  forOperators?: boolean;
+  audience?: Audience;
 }
 
 /** One release. */
@@ -147,7 +156,7 @@ export const RELEASES: Release[] = [
       {
         text: 'League operators have a Player Pool on Organization Settings: everyone who joined or has played for you, with an invite link and QR code to share, and a switch to stop new people finding you in search.',
         kind: 'feature',
-        forOperators: true,
+        audience: 'operators',
       },
       {
         text: 'My Teams now groups your teams under the league organization that runs them. Tap the name to see the organization, or message its operators. My Teams also has a back arrow to the Home page.',
@@ -267,12 +276,12 @@ export const RELEASES: Release[] = [
       {
         text: 'The \u201cno profanity in team names\u201d setting stopped doing anything back in April \u2014 team names were never checked, whatever it was set to. It works again: if your league has it switched on, a team name with bad language is now refused.',
         kind: 'fix',
-        forOperators: true,
+        audience: 'operators',
       },
       {
         text: 'Setting up a league\u2019s first season on a different night than you picked for the league offers to move the league to that night. Saying yes always failed with an error. It works now.',
         kind: 'fix',
-        forOperators: true,
+        audience: 'operators',
       },
       {
         text: 'The language filter in your settings is now your choice, whatever your age. It was locked on for players under 18, and anyone without a birth date on their profile got an error every time they tried to change it.',
@@ -281,7 +290,7 @@ export const RELEASES: Release[] = [
       {
         text: 'Opening a player\u2019s details in Player Management listed their leagues without the night they play on. The night is back.',
         kind: 'fix',
-        forOperators: true,
+        audience: 'operators',
       },
       {
         text: 'Starting a new message showed people you\u2019d blocked, even though they were meant to be left out. It also kept reloading the whole list of players the entire time the window was open, which could make it sluggish. Both are fixed.',
@@ -310,12 +319,12 @@ export const RELEASES: Release[] = [
       {
         text: 'Everyone you\u2019ve run a tournament with is remembered, so next time they\u2019re one tap away instead of retyped \u2014 including the regulars who don\u2019t use the app. You can drop anyone from that list whenever you like.',
         kind: 'feature',
-        forOperators: true,
+        audience: 'operators',
       },
       {
         text: 'Someone turn up after you started? If a bye hasn\u2019t been used yet, you can put them in it \u2014 the player with the bye then plays that round instead of sitting it out. Included with any paid tournament.',
         kind: 'feature',
-        forOperators: true,
+        audience: 'operators',
       },
       {
         text: 'Byes now show on the bracket. If you get a bye in the first round it says so, instead of your name quietly appearing in round two with no explanation.',
@@ -324,7 +333,7 @@ export const RELEASES: Release[] = [
       {
         text: 'Running a tournament, you can now search for a player by name or player number and add them, instead of retyping a name you know we already have.',
         kind: 'feature',
-        forOperators: true,
+        audience: 'operators',
       },
       {
         text: 'Tournaments you\u2019ve joined now show up on your Tournaments page, so you can get back to one without hunting down the QR code again.',

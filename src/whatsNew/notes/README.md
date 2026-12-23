@@ -15,7 +15,9 @@ One file per user-facing PR. Name it after the branch, with `/` swapped for
 - `text` (required) is what a pool player reads. Follow the writing rules in
   the header of `../releases.ts`.
 - `kind` is `feature`, `improvement` (the default) or `fix`.
-- `forOperators: true` marks something only a league operator cares about.
+- `audience` is `captains` or `operators` when only they can do it (leave it
+  off for everyone). The page files the note under that heading. Say who in
+  the text too: "League operators can now…".
 - `headline` is a few words for the release's one-line summary. Leave it off
   for small fixes.
 

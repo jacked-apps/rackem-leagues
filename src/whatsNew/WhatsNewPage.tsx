@@ -17,7 +17,7 @@ import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { RELEASES, UNRELEASED, type Release } from './releases';
-import { earlierReleases, groupEntries, resolveRelease } from './releaseSelectors';
+import { earlierReleases, groupByAudience, resolveRelease } from './releaseSelectors';
 import { useMarkWhatsNewSeen } from './useWhatsNewSeen';
 
 /**
@@ -93,27 +93,28 @@ export default function WhatsNewPage() {
             {release.noUserFacingChanges ? (
               <p className="text-foreground">{release.noUserFacingChanges}</p>
             ) : (
-              <div className="space-y-5">
-                {groupEntries(release.entries).map((group) => (
-                  <div key={group.kind}>
-                    <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                      {group.heading}
-                    </h3>
-                    <ul className="space-y-3 text-foreground">
-                      {group.entries.map((entry, i) => (
-                        <li key={i} className="flex items-start">
-                          <span className="mr-2" aria-hidden="true">•</span>
-                          <span>
-                            {entry.text}
-                            {entry.forOperators && (
-                              <span className="ml-2 whitespace-nowrap rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
-                                For league operators
-                              </span>
-                            )}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+              <div className="space-y-6">
+                {/* By who it's for first (Ed 2026-12-23: an operator-only
+                    note read as something any player could do), then
+                    New / Improved / Fixed within each. */}
+                {groupByAudience(release.entries).map((audience) => (
+                  <div key={audience.audience} className="space-y-3">
+                    <h3 className="text-lg font-semibold">{audience.heading}</h3>
+                    {audience.groups.map((group) => (
+                      <div key={group.kind}>
+                        <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                          {group.heading}
+                        </h4>
+                        <ul className="space-y-3 text-foreground">
+                          {group.entries.map((entry, i) => (
+                            <li key={i} className="flex items-start">
+                              <span className="mr-2" aria-hidden="true">•</span>
+                              <span>{entry.text}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>

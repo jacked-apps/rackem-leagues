@@ -4,8 +4,8 @@
     "kind": "feature"
   },
   {
-    "text": "Your Player Pool page now has an Invite players card with your link, a ready-to-send message and a QR code, so you don't have to go back to Settings for it.",
+    "text": "League operators: your Player Pool page now has an Invite players card with your link, a ready-to-send message and a QR code, so you don't have to go back to Settings for it.",
     "kind": "improvement",
-    "forOperators": true
+    "audience": "operators"
   }
 ]

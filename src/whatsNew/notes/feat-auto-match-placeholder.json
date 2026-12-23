@@ -1,6 +1,7 @@
 [
   {
-    "text": "Join requests: when the player is already on the team's roster (same name or email, or the spot they picked), the request says \"Looks like ... on this team\" and offers to connect them to that spot first, so you don't end up with the same player twice.",
-    "kind": "improvement"
+    "text": "Captains (and league operators) approving a join request: if the player is already on the roster as a placeholder (same name or email, or the spot they picked), the request says \"Looks like ... on this team\" and offers to connect them to that spot first, so the same player doesn't end up on the team twice.",
+    "kind": "improvement",
+    "audience": "captains"
   }
 ]

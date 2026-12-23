@@ -10,14 +10,14 @@ import { join } from 'node:path';
 
 const NOTES_DIR = join(process.cwd(), 'src', 'whatsNew', 'notes');
 const KINDS = ['feature', 'improvement', 'fix'];
-const KEYS = ['text', 'kind', 'forOperators', 'headline'];
+const KEYS = ['text', 'kind', 'audience', 'headline'];
 
 /** What's wrong with one note, or [] when it's fine. */
 function problems(note: Record<string, unknown>): string[] {
   const found: string[] = [];
   if (typeof note.text !== 'string' || !note.text.trim()) found.push('text must be non-empty');
   if (note.kind !== undefined && !KINDS.includes(note.kind as string)) found.push(`bad kind ${String(note.kind)}`);
-  if (note.forOperators !== undefined && typeof note.forOperators !== 'boolean') found.push('forOperators must be true/false');
+  if (note.audience !== undefined && !['captains', 'operators'].includes(note.audience as string)) found.push('audience must be captains or operators');
   if (note.headline !== undefined && typeof note.headline !== 'string') found.push('headline must be text');
   for (const key of Object.keys(note)) if (!KEYS.includes(key)) found.push(`unknown field ${key}`);
   return found;

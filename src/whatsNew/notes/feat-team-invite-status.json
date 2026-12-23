@@ -1,6 +1,7 @@
 [
   {
-    "text": "Captains: open your team on My Teams to see Sign-ups: who asked to join, who still needs an invite, who was invited (and if it is about to run out), and who has signed up.",
-    "kind": "improvement"
+    "text": "Captains: open your team on My Teams to see Sign-ups, below the roster: who asked to join, who still needs an invite (with an Invite button), who was invited (and whether it is about to run out), and who has signed up.",
+    "kind": "improvement",
+    "audience": "captains"
   }
 ]
