@@ -185,6 +185,8 @@ describe('Onboarding cascade — join-link distribution', () => {
       );
 
       const placeholder = await insertPlaceholderMember(c, 'NewCap');
+      // Onboarding 2.3: the row carries the captain's id and saved email for the Invite button.
+      await c.query(`UPDATE members SET email = 'newcap+onboard@example.com' WHERE id = $1`, [placeholder]);
       const placeholderTeam = await insertTeam(c, {
         leagueId: leagueId!,
         seasonId: seasonId!,
@@ -207,7 +209,7 @@ describe('Onboarding cascade — join-link distribution', () => {
 
       await setJwt(c, staffUser);
       const res = await c.query(`SELECT get_league_teams_for_onboarding($1) AS r`, [leagueId]);
-      const rows = res.rows[0].r as Array<{ team_id: string; team_name: string; captain_name: string; join_token: string }>;
+      const rows = res.rows[0].r as Array<{ team_id: string; team_name: string; captain_name: string; join_token: string; captain_id: string; captain_email: string | null }>;
       expect(Array.isArray(rows)).toBe(true);
 
       const ids = rows.map((r) => r.team_id);
@@ -219,6 +221,8 @@ describe('Onboarding cascade — join-link distribution', () => {
       expect(typeof mine.team_name).toBe('string');
       expect(typeof mine.captain_name).toBe('string');
       expect(mine.join_token).toBeTruthy();
+      expect(mine.captain_id).toBe(placeholder);
+      expect(mine.captain_email).toBe('newcap+onboard@example.com');
     });
   });
 

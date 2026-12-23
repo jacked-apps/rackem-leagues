@@ -9,6 +9,13 @@
  * The captains list is inlined here (it only ever lived on this page). Join
  * requests reuse the shared {@link JoinRequestList}, which is also used on the
  * dashboard + player pages, so its API is untouched.
+ *
+ * Each captain gets an **Invite** button (onboarding 2.3, Ed 2026-12-22): the
+ * same email invite players get, sent to the captain placeholder. Its link
+ * is personal (tied to the captain's email), and joining through it makes
+ * them the captain directly: no ask-and-approve, no duplicate. **Copy team
+ * link** stays for a captain whose email you don't have (that path is a
+ * request you approve).
  */
 
 import React, { useState } from 'react';
@@ -18,6 +25,9 @@ import { SectionCard } from '@/components/SectionCard';
 import { useLeagueTeamsForOnboarding } from '@/api/hooks/useTeamJoinDistribution';
 import { useTeamJoinRequests } from '@/api/hooks/useTeamJoinRequests';
 import { JoinRequestList } from '@/onboarding/components/JoinRequestList';
+import { InvitePlayerModal } from '@/components/InvitePlayerModal';
+import { useUserProfile } from '@/api/hooks/useUserProfile';
+import type { LeagueOnboardingTeam } from '@/api/queries/teamJoin';
 
 interface OnboardingAttentionCardProps {
   leagueId: string;
@@ -29,6 +39,10 @@ export const OnboardingAttentionCard: React.FC<OnboardingAttentionCardProps> = (
   const { data: teams } = useLeagueTeamsForOnboarding(leagueId);
   const { data: feed } = useTeamJoinRequests();
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [inviting, setInviting] = useState<LeagueOnboardingTeam | null>(null);
+  // The LO sends the invite: the email says they invited the captain.
+  const { member: me } = useUserProfile();
+  const myName = me ? `${me.first_name} ${me.last_name}`.trim() : undefined;
 
   const onboardTeams = teams ?? [];
   const requests = (feed ?? []).filter((r) => r.league_id === leagueId);
@@ -75,8 +89,9 @@ export const OnboardingAttentionCard: React.FC<OnboardingAttentionCardProps> = (
           {onboardCount > 0 ? (
             <>
               <p className="text-sm text-muted-foreground">
-                Send each captain their team's join link — they invite their own players and drop
-                off this list once they register.
+                Invite each captain by email: one tap from the email and they're the captain, no
+                approval needed. No email? Copy the team link instead (you approve their request).
+                Captains drop off this list once they're in.
               </p>
               {onboardTeams.map((t) => (
                 <div
@@ -87,14 +102,14 @@ export const OnboardingAttentionCard: React.FC<OnboardingAttentionCardProps> = (
                     <p className="truncate font-medium">{t.team_name}</p>
                     <p className="truncate text-xs text-muted-foreground">Captain: {t.captain_name}</p>
                   </div>
-                  <Button
-                    variant="outline"
-                    loadingText="none"
-                    className="shrink-0"
-                    onClick={() => copy(t.team_id, t.join_token)}
-                  >
-                    {copiedId === t.team_id ? 'Copied!' : 'Copy link'}
-                  </Button>
+                  <div className="flex shrink-0 gap-2">
+                    <Button loadingText="none" onClick={() => setInviting(t)}>
+                      Invite
+                    </Button>
+                    <Button variant="outline" loadingText="none" onClick={() => copy(t.team_id, t.join_token)}>
+                      {copiedId === t.team_id ? 'Copied!' : 'Copy team link'}
+                    </Button>
+                  </div>
                 </div>
               ))}
             </>
@@ -110,6 +125,20 @@ export const OnboardingAttentionCard: React.FC<OnboardingAttentionCardProps> = (
           <JoinRequestList leagueId={leagueId} emptyHint="No pending join requests yet." />
         </div>
       </div>
+
+      {inviting && (
+        <InvitePlayerModal
+          open
+          onOpenChange={(open) => !open && setInviting(null)}
+          playerId={inviting.captain_id}
+          playerName={inviting.captain_name}
+          playerEmail={inviting.captain_email}
+          teamId={inviting.team_id}
+          teamName={inviting.team_name}
+          captainName={myName}
+          captainMemberId={me?.id}
+        />
+      )}
     </SectionCard>
   );
 };
