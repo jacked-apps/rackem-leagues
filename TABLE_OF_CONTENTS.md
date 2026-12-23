@@ -880,6 +880,7 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 
 #### Auth Pages (`/login/`)
 - `Login.tsx` - Login page
+- `EmailCodeStep.tsx` + `EmailCodeStep.test.tsx` - The sign-in code box; takes any code length Supabase allows (6-10 digits, a per-project setting), so an 8-digit code can be typed.
 - `RegisterRedirect.tsx` - `/register` kept only for old links: an invite (`claim` + `token`) goes to /claim-player, anything else to sign-in worded for a new account (`/login?new=1`, keeps `?redirect`). The password sign-up page is retired (onboarding 2.1b).
 - `registerForwardPath.ts` - The forwarding rule RegisterRedirect uses (tested in `signupRemembersPath.test.tsx`).
 - `signupRemembersPath.test.tsx` - Creating an account remembers where you were headed (`/login?new=1&redirect`, Google return, old `/register` links forwarded, a token-less claim is not honoured, Complete Profile; unsafe values dropped).

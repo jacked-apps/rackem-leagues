@@ -1,7 +1,7 @@
 /**
  * @fileoverview Code-entry step of the passwordless one-door sign-in.
  *
- * Shown after a sign-in code has been emailed. The user types the 6-digit code
+ * Shown after a sign-in code has been emailed. The user types the code
  * — read from their email, or in local dev from Mailpit (http://localhost:54324)
  * — and we verify it in place; they never leave the page. Owns the code input,
  * verify, resend (with cooldown), a "wrong email? go back" affordance, and
@@ -89,7 +89,7 @@ export const EmailCodeStep: React.FC<EmailCodeStepProps> = ({
   return (
     <form onSubmit={handleVerify}>
       <p className="mb-4 text-sm text-muted-foreground">
-        We emailed a 6-digit code to{' '}
+        We emailed a sign-in code to{' '}
         <span className="font-medium text-foreground">{email}</span>.
       </p>
       <div className="mb-4">
@@ -99,8 +99,11 @@ export const EmailCodeStep: React.FC<EmailCodeStepProps> = ({
           inputMode="numeric"
           autoComplete="one-time-code"
           pattern="[0-9]*"
-          maxLength={6}
-          placeholder="123456"
+          // The code length is a per-project Supabase setting (Email OTP
+          // Length, 6-10). Staging was 8 while this said 6, so the code
+          // couldn't be typed (Ed 2026-12-23). Accept any length it allows.
+          maxLength={10}
+          placeholder="Code from the email"
           value={code}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCode(e.target.value)}
           autoFocus

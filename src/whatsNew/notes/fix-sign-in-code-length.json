@@ -1,0 +1,6 @@
+[
+  {
+    "text": "The sign-in code box now takes the whole code from the email, however many digits it has.",
+    "kind": "fix"
+  }
+]

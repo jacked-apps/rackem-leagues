@@ -5,7 +5,7 @@
  * (Ed 2026-12-22: "it should be stupid easy to get into a player pool").
  *
  * The link is /pool/join/<token>, which works for open and closed pools. A
- * registered friend taps Join; a new one enters their email and the 6-digit
+ * registered friend taps Join; a new one enters their email and the emailed
  * code on the pool page, then they're in.
  */
 import { ShareLinkSection } from '@/components/invite';

@@ -2,7 +2,7 @@
  * @fileoverview Passwordless sign-in helpers (email one-time code).
  *
  * Thin wrappers around Supabase Auth's OTP API for the one-door sign-in flow:
- * the user enters an email, we send a 6-digit code (NOT a magic link — the
+ * the user enters an email, we send a code (6-10 digits, a project setting; NOT a magic link — the
  * code-vs-link choice is made by the email template, configured in the Supabase
  * project, not here), and they type it on the same screen.
  *
@@ -58,7 +58,7 @@ export async function requestEmailCode(email: string, returnPath?: string): Prom
  * for callers that also want to update context synchronously before navigating.
  *
  * @param email - The address the code was sent to.
- * @param token - The 6-digit code the user typed.
+ * @param token - The code the user typed (6-10 digits; a project setting).
  * @returns The authenticated user and session.
  * @throws Error if email/token are blank, or the code is wrong/expired.
  */
