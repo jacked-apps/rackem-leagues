@@ -99,14 +99,21 @@ describe('invite landing (real DB)', () => {
 
   it("counts a placeholder's games per league like stats do: tiebreakers left out", async () => {
     await supabase.auth.signInWithPassword(TEST_USERS.player);
-    const [match] = await executeSql(
-      `SELECT mt.id, league_display_name(s.league_id) AS league_name FROM matches mt JOIN seasons s ON s.id = mt.season_id
-        WHERE mt.status = 'completed' AND mt.home_team_verified_by IS NOT NULL AND mt.away_team_verified_by IS NOT NULL
-        ORDER BY mt.id LIMIT 1`);
-    requireSeed(match, 'a finished, confirmed match');
+    // Our own finished, confirmed match in the team's season (the CI seed has none).
+    const [t] = await executeSql(`SELECT season_id, league_id, league_display_name(league_id) AS league_name FROM teams WHERE id = $1`, [team.id]);
+    const [week] = await executeSql(
+      `INSERT INTO season_weeks (season_id, scheduled_date, week_name, week_type) VALUES ($1, CURRENT_DATE - 1, 'ZZ Past', 'regular') RETURNING id`,
+      [t.season_id]);
+    const [away] = await executeSql(
+      `INSERT INTO teams (season_id, league_id, team_name, roster_size) VALUES ($1, $2, 'ZZ Away', 5) RETURNING id`,
+      [t.season_id, t.league_id]);
     const [m] = await executeSql(
       `INSERT INTO members (first_name, last_name, city, state) VALUES ('Games', 'Counted', 'Testville', 'TX') RETURNING id`);
     members.push(m.id);
+    const [match] = await executeSql(
+      `INSERT INTO matches (season_id, season_week_id, match_number, home_team_id, away_team_id, status, home_team_verified_by, away_team_verified_by)
+       VALUES ($1, $2, 999, $3, $4, 'completed', $5, $5) RETURNING id`,
+      [t.season_id, week.id, team.id, away.id, m.id]);
     expect(await fetchPlaceholderGames(m.id)).toEqual([]);
 
     const games = await executeSql(
@@ -116,9 +123,12 @@ describe('invite landing (real DB)', () => {
               ($1, 903, 'breaks', 'racks', 'eight_ball', $2, true)
        RETURNING id`, [match.id, m.id]);
     try {
-      expect(await fetchPlaceholderGames(m.id)).toEqual([{ leagueName: match.league_name, games: 2 }]);
+      expect(await fetchPlaceholderGames(m.id)).toEqual([{ leagueName: t.league_name, games: 2 }]);
     } finally {
       await executeSql(`DELETE FROM match_games WHERE id = ANY($1)`, [games.map((g) => g.id)]);
+      await executeSql(`DELETE FROM matches WHERE id = $1`, [match.id]);
+      await executeSql(`DELETE FROM teams WHERE id = $1`, [away.id]);
+      await executeSql(`DELETE FROM season_weeks WHERE id = $1`, [week.id]);
       await supabase.auth.signOut();
     }
   });

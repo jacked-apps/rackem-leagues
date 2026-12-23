@@ -173,12 +173,15 @@ jobs:
           version: 2.117.0
 
       # Only what the tests actually reach for: Postgres (direct pg queries),
-      # Kong + PostgREST (supabase-js), and Auth (authenticated clients).
+      # Kong + PostgREST (supabase-js), Auth (authenticated clients), and the
+      # mail catcher (mailpit): Auth won't hand out a one-time sign-in key
+      # unless it can send the email, and inviteLanding.db.test.ts uses a real
+      # key to prove "This isn't me" checks the address (2026-12-23).
       # Studio, storage, realtime, edge functions and the log pipeline are all
       # dead weight here — the two tests that mention realtime only read the
       # pg_publication catalog over SQL.
       - name: Start Supabase
-        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,storage-api,realtime
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,storage-api,realtime
 
       # `supabase start` applies migrations but seeds nothing, so the rows have
       # to be loaded explicitly.
