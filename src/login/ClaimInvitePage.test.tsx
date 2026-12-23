@@ -66,6 +66,12 @@ describe('ClaimInvitePage', () => {
     expect(setIsLoggedIn).toHaveBeenCalledWith(true);
   });
 
+  it('an invite with no team names the organization (onboarding 2.5)', async () => {
+    mockFetchInvite.mockResolvedValue({ ...INVITE, teamName: null, captainName: 'Lee Operator', organizationName: 'Valley League' });
+    renderAt(WITH_KEY);
+    expect(await screen.findByText("Lee Operator invited you to play with Valley League on Rack'em Leagues.")).toBeInTheDocument();
+  });
+
   it('a used link falls back to the sign-in box with their email filled in', async () => {
     mockSignIn.mockRejectedValue(new Error('Email link is invalid or has expired'));
     renderAt(WITH_KEY);

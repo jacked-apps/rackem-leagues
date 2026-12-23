@@ -4622,6 +4622,7 @@ export type Database = {
           error_message: string
           expires_at: string
           invite_email: string
+          organization_name: string
           is_valid: boolean
           member_id: string
           placeholder_first_name: string

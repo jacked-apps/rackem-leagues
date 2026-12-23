@@ -138,6 +138,7 @@ export const ClaimPlayer: React.FC = () => {
           team_name: row.team_name,
           captain_name: row.captain_name,
           expires_at: row.expires_at,
+          organization_name: row.organization_name,
         };
 
         // Valid invite - now fetch all teams this PP belongs to
@@ -339,13 +340,21 @@ export const ClaimPlayer: React.FC = () => {
   // Valid invite - show claim UI
   if (claimState === 'valid' && inviteDetails) {
     const hasMultipleTeams = allTeams.length > 1;
+    // Onboarding 2.5: an invite from outside a team, for a player on no team
+    // yet, is to the organization: they land in its Player Pool.
+    const poolOnly = !inviteDetails.team_name && allTeams.length === 0;
+    const orgName = inviteDetails.organization_name ?? 'the league';
+    // One team: the invite's team, else the one team the player is on.
+    const singleName = inviteDetails.team_name ?? allTeams[0]?.team_name ?? orgName;
 
     return (
       <LoginCard
-        title="Join Team"
-        description={hasMultipleTeams
-          ? "Claim your player history and join your teams"
-          : "Claim your player history and join the team"
+        title={poolOnly ? `Join ${orgName}` : 'Join Team'}
+        description={poolOnly
+          ? 'Claim your player history and join their Player Pool'
+          : hasMultipleTeams
+            ? 'Claim your player history and join your teams'
+            : 'Claim your player history and join the team'
         }
       >
         <div className="space-y-6">
@@ -373,9 +382,14 @@ export const ClaimPlayer: React.FC = () => {
                     </ul>
                   </div>
                 ) : (
-                  <p className="text-lg font-semibold text-foreground mt-1">
-                    {inviteDetails.team_name}
-                  </p>
+                  <>
+                    <p className="text-lg font-semibold text-foreground mt-1">{singleName}</p>
+                    {poolOnly && (
+                      <p className="text-sm text-foreground mt-1">
+                        You&apos;ll be in their Player Pool, so they can put you on a team.
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
             </div>
@@ -428,7 +442,7 @@ export const ClaimPlayer: React.FC = () => {
 
           {/* Claim button */}
           <ClaimButton
-            teamName={hasMultipleTeams ? `${allTeams.length} Teams` : inviteDetails.team_name}
+            teamName={hasMultipleTeams ? `${allTeams.length} Teams` : singleName}
             onClaim={handleClaim}
             isClaiming={isClaiming}
           />

@@ -22,9 +22,12 @@ export interface InviteDetails {
   member_id: string;
   placeholder_first_name: string;
   placeholder_last_name: string;
-  team_name: string;
+  /** Null for an invite sent from outside a team (onboarding 2.5). */
+  team_name: string | null;
   captain_name: string | null;
   expires_at: string;
+  /** The organization; named when there's no team to show. */
+  organization_name: string | null;
 }
 
 /** Team info for displaying all teams the PP belongs to. */

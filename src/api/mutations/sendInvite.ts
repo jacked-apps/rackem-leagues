@@ -18,7 +18,9 @@ export interface SendInviteParams {
   email: string;
   teamId?: string;
   invitedByMemberId?: string;
-  teamName: string;
+  /** Absent for an invite from outside a team: it invites to the organization. */
+  teamName?: string;
+  /** The sender's name (captain, or operator for an organization invite). */
   captainName: string;
   /** Where the link in the email points (this site's address). */
   baseUrl: string;

@@ -115,7 +115,8 @@ serve(async (req) => {
     // Validate the token (include email for security verification)
     const { data: tokenData, error: tokenError } = await supabaseAdmin
       .from("invite_tokens")
-      .select("id, member_id, email, status, expires_at")
+      // team_id: the org fallback below and the no-team Player Pool step read it.
+      .select("id, member_id, email, status, expires_at, team_id")
       .eq("token", token)
       .single();
 
@@ -259,6 +260,18 @@ serve(async (req) => {
         JSON.stringify({ error: "Merge failed", details: result?.error_message }),
         { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
+    }
+
+    // Onboarding 2.5: an invite sent from outside a team is to the
+    // organization, so the player joins its Player Pool (the operator places
+    // them on a team later). Best effort: the merge already succeeded, and a
+    // missed pool row can be fixed by the player joining from Invite a Friend.
+    if (!tokenData.team_id) {
+      const { error: poolError } = await supabaseAdmin.rpc("add_invited_member_to_org_pool", {
+        p_member_id: userMember.id,
+        p_organization_id: organizationId,
+      });
+      if (poolError) console.warn("Could not add the player to the Player Pool:", poolError.message);
     }
 
     // Build a stats breakdown for the UI by reading the archive's transferred_rows.

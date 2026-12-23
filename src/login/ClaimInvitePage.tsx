@@ -97,7 +97,10 @@ export const ClaimInvitePage: React.FC = () => {
       );
     }
     const greeting = d.firstName ? `Hi ${d.firstName}!` : 'Welcome!';
-    const invitedLine = `${d.captainName ?? 'Your captain'} invited you to ${d.teamName ?? 'their team'} on Rack'em Leagues.`;
+    // No team: an invite to the organization (onboarding 2.5).
+    const invitedLine = !d.teamName && d.organizationName
+      ? `${d.captainName ?? 'Your league operator'} invited you to play with ${d.organizationName} on Rack'em Leagues.`
+      : `${d.captainName ?? 'Your captain'} invited you to ${d.teamName ?? 'their team'} on Rack'em Leagues.`;
     if (keyHash && keyType && !linkError) {
       return (
         <Shell>
