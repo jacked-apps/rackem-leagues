@@ -6,25 +6,50 @@
  *
  * Someone who asked not to be contacted has no Bring back button: only they
  * can undo that, by joining again.
+ *
+ * Onboarding 2.6 (Ed 2026-12-22): "Put on a team" (the row's parent owns the
+ * team window) and "Message" (opens a chat with them; only for someone with
+ * an account who hasn't opted out).
  */
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSetPoolMember } from '@/api/hooks/usePlayerPool';
+import { useMemberId } from '@/api/hooks';
+import { createOrOpenConversation } from '@/api/mutations/conversations';
 import type { PlayerPoolMember } from './types';
 import { poolLabel } from './poolLabel';
 
 interface PoolMemberRowProps {
   poolId: string;
   member: PlayerPoolMember;
+  /** Opens the Put on a team window for this person. */
+  onPutOnTeam: (member: { id: string; name: string }) => void;
 }
 
 /** A pool member with the LO's actions. */
-export function PoolMemberRow({ poolId, member: m }: PoolMemberRowProps) {
+export function PoolMemberRow({ poolId, member: m, onPutOnTeam }: PoolMemberRowProps) {
   const setMember = useSetPoolMember();
+  const navigate = useNavigate();
+  const myMemberId = useMemberId();
+  const [opening, setOpening] = useState(false);
+  const canMessage = m.has_account && !m.opted_out && !!myMemberId && myMemberId !== m.member_id;
+
+  const message = async () => {
+    setOpening(true);
+    try {
+      const { conversationId } = await createOrOpenConversation({ userId1: myMemberId!, userId2: m.member_id });
+      navigate(`/messages/${conversationId}`);
+    } catch {
+      toast.error('Could not open a chat. Please try again.');
+    } finally {
+      setOpening(false);
+    }
+  };
   const [note, setNote] = useState(m.owner_note ?? '');
   const label = poolLabel(m);
   const name = `${m.first_name} ${m.last_name}${m.nickname ? ` ("${m.nickname}")` : ''}`;
@@ -61,6 +86,14 @@ export function PoolMemberRow({ poolId, member: m }: PoolMemberRowProps) {
         </div>
         {noteChanged && (
           <Button variant="outline" onClick={() => save({ ownerNote: note.trim() }, 'Note saved.')}>Save note</Button>
+        )}
+        <Button variant="outline" onClick={() => onPutOnTeam({ id: m.member_id, name: `${m.first_name} ${m.last_name}` })}>
+          Put on a team
+        </Button>
+        {canMessage && (
+          <Button variant="outline" isLoading={opening} loadingText="Opening…" onClick={message}>
+            Message
+          </Button>
         )}
         {!m.opted_out && (
           <Button variant="ghost" onClick={() => save({ hidden: !m.hidden }, m.hidden ? `${m.first_name} is back in the list.` : `${m.first_name} is hidden.`)}>

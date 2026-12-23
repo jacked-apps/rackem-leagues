@@ -81,6 +81,18 @@ export interface PublicPlayerPool {
 }
 
 /** One person in the staff list. */
+/**
+ * A team a Player Pool member can be put on (onboarding 2.6): upcoming or
+ * active season, not a bye, with how full it is.
+ */
+export interface PlacementTeam {
+  team_id: string;
+  team_name: string;
+  league_name: string;
+  player_count: number;
+  roster_size: number;
+}
+
 export interface PlayerPoolMember {
   member_id: string;
   first_name: string;

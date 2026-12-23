@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/context/useUser';
 import { queryKeys } from '../queryKeys';
 import {
+  fetchOrgTeamsForPlacement,
   fetchMyInvitePools,
   fetchMyPlayerPools,
   fetchOrganizationPlayerPool,
@@ -18,6 +19,7 @@ import {
   searchPlayerPools,
 } from '../queries/playerPool';
 import {
+  addPoolMemberToTeam,
   joinPlayerPool,
   sendPlayerPoolHello,
   leavePlayerPool,
@@ -103,6 +105,21 @@ export function useMyInvitePools(memberId: string | null | undefined) {
   });
 }
 
+/**
+ * Teams a pool member can be put on (onboarding 2.6). Loads only when asked
+ * (the Put on a team window is open).
+ *
+ * @param organizationId - The organization
+ * @param enabled - Load now
+ */
+export function useOrgTeamsForPlacement(organizationId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.playerPool.placementTeams(organizationId ?? ''),
+    queryFn: () => fetchOrgTeamsForPlacement(organizationId!),
+    enabled: !!organizationId && enabled,
+  });
+}
+
 /** Wrap a Player Pool write so success refreshes every Player Pool query. */
 function usePoolWrite<TInput>(write: (input: TInput) => Promise<{ ok: boolean; reason: string }>) {
   const queryClient = useQueryClient();
@@ -127,3 +144,18 @@ export const useLeavePlayerPool = () => usePoolWrite(leavePlayerPool);
 
 /** Hide / un-hide or set the owner note. */
 export const useSetPoolMember = () => usePoolWrite(setPoolMember);
+
+/**
+ * Put a pool member on a team. Refreshes the pool list (its rows show current
+ * teams) and every team query, so the roster is right wherever it shows.
+ */
+export function useAddPoolMemberToTeam() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: addPoolMemberToTeam,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.playerPool.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.teams.all });
+    },
+  });
+}

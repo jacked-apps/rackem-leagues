@@ -6,7 +6,7 @@
  */
 
 import { supabase } from '@/supabaseClient';
-import type { InvitePool, MyPlayerPool, OrganizationPlayerPool, PlayerPoolMember, PoolSearchResult, PublicPlayerPool, TopPool } from '@/playerPool/types';
+import type { InvitePool, MyPlayerPool, PlacementTeam, OrganizationPlayerPool, PlayerPoolMember, PoolSearchResult, PublicPlayerPool, TopPool } from '@/playerPool/types';
 
 /**
  * The organization's own pool (staff only).
@@ -78,6 +78,20 @@ export async function fetchPublicPlayerPool(key: { poolId?: string; token?: stri
   if (error) throw new Error(`Failed to load the organization: ${error.message}`);
   const r = data as unknown as PublicPlayerPool & { found: boolean };
   return r.found ? r : null;
+}
+
+/**
+ * The teams a Player Pool member can be put on (onboarding 2.6): this
+ * organization's teams in an upcoming or active season, not byes, with how
+ * full each is. Staff only (anyone else gets an empty list).
+ *
+ * @param organizationId - The organization whose pool screen this is
+ * @returns Teams sorted by league, then name
+ */
+export async function fetchOrgTeamsForPlacement(organizationId: string): Promise<PlacementTeam[]> {
+  const { data, error } = await supabase.rpc('get_org_teams_for_placement', { p_organization_id: organizationId });
+  if (error) throw new Error(`Failed to load teams: ${error.message}`);
+  return (data as unknown as PlacementTeam[]) ?? [];
 }
 
 /**

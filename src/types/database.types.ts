@@ -4434,6 +4434,10 @@ export type Database = {
         }
         Returns: Json
       }
+      add_pool_member_to_team: {
+        Args: { p_member_id: string; p_team_id: string }
+        Returns: Json
+      }
       add_premium_feature: {
         Args: { p_bracket_id: string; p_feature: string }
         Returns: Json
@@ -4700,6 +4704,10 @@ export type Database = {
       }
       get_operator_stats: {
         Args: { operator_id_param: string }
+        Returns: Json
+      }
+      get_org_teams_for_placement: {
+        Args: { p_organization_id: string }
         Returns: Json
       }
       get_org_placeholders_for_merge: {
