@@ -55,6 +55,9 @@ export const queryKeys = {
     /** Base key for all team queries */
     all: ['teams'] as const,
 
+    /** The teams a player is on this season (name popover). Under teams.all so roster changes refresh it. */
+    currentForPlayer: (memberId: string) => [...queryKeys.teams.all, 'currentForPlayer', memberId] as const,
+
     /** Team by ID with full details */
     detail: (id: string) => [...queryKeys.teams.all, id] as const,
 

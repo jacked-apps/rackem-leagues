@@ -27,6 +27,7 @@ import { useMemberById, useUserProfile } from '@/api/hooks';
 import { ReportUserModal } from '@/components/ReportUserModal';
 import { InvitePlayerModal } from '@/components/InvitePlayerModal';
 import { PlaceholderBadge } from '@/components/PlaceholderBadge';
+import { PlayerCurrentTeams } from '@/components/PlayerCurrentTeams';
 import { NameLinkTrigger } from '@/components/NameLinkTrigger';
 import { SetStartingHandicapsModal } from '@/components/SetStartingHandicapsModal';
 import { usePlayerSocialActions } from '@/components/usePlayerSocialActions';
@@ -176,6 +177,9 @@ export function PlayerNameLink({
                 </div>
               )}
             </div>
+
+            {/* Teams this season (onboarding 2.7): where this player plays. */}
+            <PlayerCurrentTeams memberId={playerId} open={open} />
 
             {/* Register Player - Only for placeholder/unregistered users */}
             {isPlaceholder && (

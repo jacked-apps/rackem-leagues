@@ -4970,6 +4970,14 @@ export type Database = {
         Args: { p_organization_id: string }
         Returns: Json
       }
+      get_player_current_teams: {
+        Args: { p_member_id: string }
+        Returns: {
+          league_name: string
+          team_id: string
+          team_name: string
+        }[]
+      }
       get_player_pool: {
         Args: { p_pool_id: string }
         Returns: Json
