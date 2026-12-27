@@ -6,7 +6,7 @@
  * client is constructed and the send/verify calls are asserted in isolation.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { requestEmailCode, verifyEmailCode } from './passwordlessAuth';
+import { requestEmailCode, joinTokenFromPath, verifyEmailCode } from './passwordlessAuth';
 import { supabase } from '../supabaseClient';
 
 vi.mock('../supabaseClient', () => ({
@@ -45,6 +45,25 @@ describe('requestEmailCode', () => {
     expect(mockedAuth.signInWithOtp).toHaveBeenCalledWith({
       email: 'player@example.com',
     });
+  });
+
+  it('signing up from a team link puts the link on the new account, so the request follows (Ed 2026-12-27)', async () => {
+    mockedAuth.signInWithOtp.mockResolvedValue({ data: {}, error: null });
+    const token = '7e7e7e7e-aaaa-2222-2222-7e7e7e7e7e7e';
+
+    await requestEmailCode('player@example.com', `/join/${token}`);
+
+    expect(mockedAuth.signInWithOtp).toHaveBeenCalledWith({
+      email: 'player@example.com',
+      options: { emailRedirectTo: `${window.location.origin}/join/${token}`, data: { join_token: token } },
+    });
+  });
+
+  it('other pages put nothing on the account', () => {
+    expect(joinTokenFromPath('/claim-player?claim=m1&token=7e7e7e7e-aaaa-2222-2222-7e7e7e7e7e7e')).toBeNull();
+    expect(joinTokenFromPath('/join/not-a-token')).toBeNull();
+    expect(joinTokenFromPath(undefined)).toBeNull();
+    expect(joinTokenFromPath('/join/7E7E7E7E-AAAA-2222-2222-7E7E7E7E7E7E?x=1')).toBe('7e7e7e7e-aaaa-2222-2222-7e7e7e7e7e7e');
   });
 
   it("asks Supabase to point the email's button back at the page the code was asked for", async () => {

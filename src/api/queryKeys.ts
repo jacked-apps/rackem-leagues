@@ -139,6 +139,9 @@ export const queryKeys = {
     /** The caller's approved-but-unacknowledged joins — the "you're in" feed (Unit 3) */
     approved: () => [...queryKeys.teamJoin.all, 'approved'] as const,
 
+    /** The caller's own waiting / turned-down requests, for the Waiting for approval card */
+    mine: () => [...queryKeys.teamJoin.all, 'mine'] as const,
+
     /** A team's current join token, for the share link (Unit 7) */
     token: (teamId: string) => [...queryKeys.teamJoin.all, 'token', teamId] as const,
 

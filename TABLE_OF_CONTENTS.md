@@ -666,6 +666,7 @@ how to add a new test, demo recording, cleanup model).
 - `joinRequestAlerts.db.test.ts` - Join request alerts on the local DB: captain with account gets the DM (staff don't); placeholder captain → staff get it; a claim names the spot; blocked pairs get no DM but the request is filed.
 - `joinRequestConversations.db.test.ts` - `fetchJoinRequestConversations` on the local DB: only my two-person chat with the requester (not a group, a chat they left, or someone else's).
 - `joinRequestSuggestedSpot.db.test.ts` - Onboarding 2.4 on the local DB: chosen spot wins; email (case/space-blind); the only same-name spot incl. the captain; two same-name spots → no guess; registered players and other teams never count; the feed carries it.
+- `joinLinkFollowsSignup.db.test.ts` - Joining by link on the local DB (Ed 2026-12-27): signing up with the link's token files the request when the profile is created (none without a token, or with a dead one); `fetchMyJoinRequests` shows my waiting / turned-down requests only; `cancelMyJoinRequest` takes back only my own.
 - `myInvitePools.db.test.ts` - Invite a Friend on the local DB: a player gets the pool they joined and their team's organization with link tokens, not one they opted out of; staff get their organization.
 - `poolToTeam.db.test.ts` - Onboarding 2.6 on the local DB, signed in: placement lists playing teams with fullness (not a bye or finished season; none for non-staff); staff add a pool member; refusals for already on the team, not in the pool, a team not playing, non-staff.
 - `playerCurrentTeams.db.test.ts` - Onboarding 2.7 on the local DB: a player's current teams are only this season's playing teams, with league name (not a finished season, not withdrawn); signed out is refused.
@@ -759,7 +760,7 @@ how to add a new test, demo recording, cleanup model).
 - `MyTeams.joinRequests.test.tsx` - My Teams: "N join requests waiting" marker on teams I captain; it opens that team's Join requests window.
 - `groupTeamsByOrg.ts` + `groupTeamsByOrg.test.ts` - Pure grouping for My Teams: teams under their organization in team order, then pool-only organizations; links only a pool page the player can open
 - `OrgGroupHeading.tsx` + `OrgGroupHeading.test.tsx` - My Teams organization heading: plain name, or a link (with chevron) to `/pool/:poolId` whose Back returns to My Teams; "No team yet" line for pool-only
-- `NoTeamsCard.tsx` + `NoTeamsCard.test.tsx` - My Teams empty state: how to get on a team, a Find a League button (`/find`) first, and a button to the Home page
+- `NoTeamsCard.tsx` + `NoTeamsCard.test.tsx` - My Teams empty state: **Scan a code** first (join at the venue by the captain's team QR, Ed 2026-12-27), then Find a League (`/find`) and the Home page
 - `PlayerStats.tsx` - Personal stats landing page (PLACEHOLDER — real build-out is a backlog item)
 - `ScoreMatch.tsx` - Match scoring interface
 - `TeamSchedule.tsx` - Team schedule view
@@ -942,6 +943,7 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `teamSignupStatus.ts` (+ `.test.ts`) - `groupTeamSignups` + `inviteStateWords`: the grouping rule behind Sign-ups (account = signed up; live invite = invited; none or cancelled = not invited yet).
 - `components/JoinRequestCard.tsx` - **Unit 5 + Approve-surface richer cards.** A scannable collapsed summary — "{name} accepted the invite", team · league, and a "Captain spot still open" chip when `captain_is_placeholder` — that expands to the team's FULL roster via `useTeamRosterForApprover`: claimable placeholder spots as tap-to-connect targets (captain flagged + first; tap → confirm → merge/replace, "Make captain" copy for the captain spot), registered members as non-tappable "Already on the team" context. No open spot → single "Add to the team". **Footgun guard:** when the team has any open spot the incomer might fill (placeholder OR still-placeholder captain), "just add as new" is a deliberate confirmed action; the guard keys off the feed flags so a failed roster fetch can't silently re-open it. Decline always confirms. Roster fetched per-card, only on expand.
 - `components/JoinRequestList.test.tsx` - Approve-surface flow (8 cases): guided card, inline merge confirm (record vs no-record copy), just-add fallback, decline. Requests/approve/placeholder hooks mocked.
+- `components/MyJoinRequestsCard.tsx` (+ `.test.tsx`) - "Waiting for approval: {team}" on the player's My Teams while a captain decides (Ed 2026-12-27): Message the captain (not when the captain is a placeholder), Cancel request; a turned-down one says "Not added this time" with OK.
 - `landingTeam.ts` + `landingTeam.test.ts` - **Unit 8.** `defaultOpenTeamId(teamIds)` — pure helper deciding which team accordion to auto-expand on MyTeams (single team → open it so its existing Quick Score card is front-and-center; several → leave collapsed). Reuse, not rebuild: no parallel match hook, no MyMatch.
 - `InviteMyTeamButton.tsx` - **Unit 7.** Captain's "Invite my team": shares the /join/:token link via ShareLinkSection (now also passing a ready-to-send `shareMessage` naming the captain), a "generate new link" rotate affordance, a dismissible first-run tip (localStorage), and a `?` InfoButton (`InviteHelpContent`). Mounted per captained team in MyTeams.
 - `joinWording.ts` (+ `.test.ts`) - The join page button label (`ASK_TO_JOIN_LABEL`) and `buildJoinShareMessage` (the captain's invite text), in one place so the text always names the real button.
@@ -1410,6 +1412,10 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
 - `InvitePlayerModal.tsx` - **✅ Phase 8** Captain invite modal for placeholder players
 - `InvitePlayerModal.test.tsx` - The Email button reads "Save & Email" until the address is saved; a failed save sends nothing; a good save then sends
 - `invite/DeviceHandoffForm.tsx` + `invite/DeviceHandoffForm.test.tsx` - Device Handoff form inside the invite window (the player makes their account on the captain's phone); a refusal shows its own words.
+- `scan/ScanCodeButton.tsx` - "Scan a code" button that opens the in-app QR scanner (Ed 2026-12-27); big on the no-teams screen, small on My Teams.
+- `scan/ScanCodeDialog.tsx` (+ `.test.tsx`) - The camera scanner: our links open in the app, another copy of the site opens there, other codes are refused; a blocked camera says how to fix it.
+- `scan/scannedLink.ts` (+ `.test.ts`) - Sorts a scanned code: this site / other Rack'em site (https, rackemleagues.com only) / not ours.
+- `scan/loadQrScanner.ts` - Loads the `qr-scanner` library only when the scanner opens (own module so tests can swap it).
 - `InviteStatusBadge.tsx` (+ `.test.tsx`) - **✅ Phase 9** Badge showing invite status on PP cards: Invited / Expires in 2 days (last 48 hours, onboarding 3.2) / Expired / Declined (in words, not colour alone)
 - `MatchCard.tsx` - Match card
 - `MemberCombobox.tsx` - Member selection combobox
@@ -1746,6 +1752,7 @@ High-level business logic services
 - `inviteDetails.ts` - `fetchInviteDetails(token)`: an email invite's placeholder name, team, captain and the address it went to, plus nickname, venue, city, state, season and league (Ed 2026-12-23) (readable before sign-in), for the /claim-player front door (onboarding 2.1).
 - `placeholderGames.ts` - `fetchPlaceholderGames(memberId)`: games per league the way stats count them (RPC `placeholder_games_by_league`), for the claim screen.
 - `teamJoin.ts` - **Onboarding cascade (Unit 2)** — wraps the `get_team_join_view` RPC: resolves a team `join_token` to `{found, team_id, team_name, league_name, roster_size, spots[], viewer_request_status}`. Names only; the authz boundary while RLS is off.
+- `myJoinRequests.ts` - `fetchMyJoinRequests()` / `cancelMyJoinRequest(id)`: the caller's own waiting and turned-down join requests, for the Waiting for approval card (RPCs `get_my_join_requests`, `cancel_my_join_request`).
 - `joinRequestConversations.ts` - `fetchJoinRequestConversations(me, chatIds, requesterIds)`: my two-person chats with pending requesters (the Messages pin).
 - `playerPool.ts` - **Player Pool** — `fetchOrganizationPlayerPool` (staff; null otherwise), `fetchPlayerPoolMembers` (staff list), `searchPlayerPools`, `fetchPublicPlayerPool({poolId} | {token})`, `fetchMyPlayerPools` (My Teams headings); proven in `playerPool.queries.db.test.ts` and `myTeamsOrgs.queries.db.test.ts`
 - `teams.ts` - Team list/detail reads.
@@ -1810,7 +1817,7 @@ High-level business logic services
 - `usePendingInvites.ts` - **✅ Pending invites hook** (fetches placeholder player invites via get_my_pending_invites RPC)
 - `useInviteStatuses.ts` (+ `.test.ts`) - **✅ Invite statuses hook** (batch fetch invite statuses for PP cards in TeamEditorModal); `latestInviteStatusByMember` keeps a declined invite declined and marks only pending invites expired
 - `useTeamJoinView.ts` - **Onboarding cascade (Unit 2)** — TanStack hook backing `/join/:token`; loads the public join view (team + spots + caller's request state) via `getTeamJoinView`. Disabled until a token is present; 30s staleTime.
-- `useSubmitJoinRequest.ts` - **Onboarding cascade (Unit 3)** — mutation hook filing a join request via `submitJoinRequest`; invalidates the team's join view on success so the page flips to "waiting".
+- `useSubmitJoinRequest.ts` - **Onboarding cascade (Unit 3)** — mutation hook filing a join request via `submitJoinRequest`; refreshes every join read on success (the page flips to "waiting", My Teams shows the Waiting card).
 - `usePlayerPool.ts` - **Player Pool** — query hooks (`useOrganizationPlayerPool`, `usePlayerPoolMembers`, `usePlayerPoolSearch` (2+ chars), `usePublicPlayerPool`) + write hooks (`useSetPlayerPoolOpen`, `useJoinPlayerPool`, `useLeavePlayerPool`, `useSetPoolMember`); every write invalidates `queryKeys.playerPool.all` so no page shows a stale pool
 - `usePlayerCurrentTeams.ts` - `usePlayerCurrentTeams(memberId, enabled)`; key under `queryKeys.teams.all` so roster changes refresh it.
 - `usePlayerPool.test.tsx` - `usePublicPlayerPool` keeps a separate cached copy per signed-in person (the page carries their own "in the pool" status)
@@ -1820,6 +1827,7 @@ High-level business logic services
 - `useTeamPlaceholders.ts` - **Onboarding cascade (Unit 5)** — lazily loads a team's claimable placeholders (+ record flag) for the Replace picker via `getTeamPlaceholdersForClaim`.
 - `usePendingJoinRequestCount.ts` - **Onboarding cascade (Unit 6, the doorbell)** — derives the pending-request count from the shared approver feed; drives the drawer/sidebar "Join requests (N)" link + the My Teams bottom-tab badge. 0 for non-approvers.
 - `useApprovedJoinRequests.ts` - **Onboarding cascade (Unit 3 notify)** — `useApprovedJoinRequests` polls the caller's approved-but-unacknowledged joins; `useAcknowledgeJoinRequest` stamps one so the "you're in" popup shows once.
+- `useMyJoinRequests.ts` - `useMyJoinRequests` (refreshes every minute) and `useResolveMyJoinRequest` (cancel a waiting request / dismiss a turned-down one).
 - `useTeamJoinDistribution.ts` - **Onboarding cascade** — `useTeamJoinToken` (read share token), `useRotateTeamJoinToken` (leak rotation), `useLeagueTeamsForOnboarding` (LO per-league not-yet-registered captains + link list; was `useOrgTeamsForOnboarding`, re-scoped org→league 2026-06-06).
 - `useUserProfile.ts` - **✅ User profile hook** (full member data + role utilities)
 - `useOperatorId.ts` - **✅ Operator ID hook** (operator lookup with caching)
@@ -2362,6 +2370,7 @@ Supabase local configuration and migrations
 - `20261223034255_pool_to_team.sql` - Onboarding 2.6, Pool to team: `get_org_teams_for_placement(org)` (teams in unfinished seasons, still playing, with player_count / roster_size; staff only) and `add_pool_member_to_team(team, member)` (refuses not_staff / not_open / not_in_pool / already_on_team).
 - `20261223041423_player_current_teams.sql` - Onboarding 2.7: `get_player_current_teams(member)` (teams in unfinished seasons, still playing, with league name; signed-in callers).
 - `20261223182831_invite_details_full.sql` - Invite landing (Ed 2026-12-23): `get_invite_details` adds nickname, venue name/city/state, season, league; `reject_invite_as_me(token)` (caller's email must match, pending only); `placeholder_games_by_league(member)` (completed, both-confirmed, no tiebreakers).
+- `20261227182055_join_link_follows_signup.sql` - Join by link (Ed 2026-12-27): trigger files the join request when someone who signed up from a team link (auth metadata `join_token`) creates their profile; `get_my_join_requests()`; `cancel_my_join_request(id)`.
 | `src/race/types.ts` | Race row types + the `RaceSeat` / `RaceView` view-models | `RaceSeat` is the shape the room is HANDED — who the two people are, which side, what to call them, and their target — resolved by the HOST (a tournament from bracket seats, a league from a lineup + two teams). The room derives none of it |
 | `src/race/useRaceData.ts` | Fetches races / race_games / race_confirmations + the realtime subscription | staleTime 0 + refetch on mount/reconnect, mirroring league live-scoring. Realtime is an ACCELERANT — any event refetches, payloads are never merged, so a missed message delays agreement rather than losing it. Own `race:<id>` channel, released when the tab is hidden (shared `useHiddenRelease`) and refetching all three on EVERY SUBSCRIBED (Room Race Unit 6) |
 | `src/race/__tests__/useRaceRealtime.test.ts` | Tests the race channel's catch-up and release | Bindings on `race:<id>`; first SUBSCRIBED invalidates race + games + confirmations; an error status does not; hidden past the window → released, back → new channel catches up; a short hide never touches it |

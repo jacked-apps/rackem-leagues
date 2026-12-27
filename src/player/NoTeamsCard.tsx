@@ -6,12 +6,16 @@
  * says how a player gets onto a team (a captain adds them or sends a join link)
  * and sends them to Find a League (`/find`) to look for one themselves, with
  * the Home page as the second option (running your own league, and the rest).
+ *
+ * At the venue (Ed 2026-12-27) the fastest way on is the captain's team QR, so
+ * Scan a code comes first: scan it, ask to join, the captain approves.
  */
 
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Users, Search } from 'lucide-react';
+import { ScanCodeButton } from '@/components/scan/ScanCodeButton';
 
 /** Empty state for My Teams; takes no props. */
 export function NoTeamsCard() {
@@ -24,12 +28,13 @@ export function NoTeamsCard() {
         <div className="space-y-1">
           <p className="font-medium">You're not on any teams yet</p>
           <p className="text-sm text-muted-foreground">
-            A captain can add you to their team or send you a join link. Or look
-            for a league near you.
+            With your captain? Tap Scan a code and point it at their team's code.
+            Or open the join link they sent you, or look for a league near you.
           </p>
         </div>
         <div className="flex flex-col items-center gap-2">
-          <Button loadingText="none" onClick={() => navigate('/find')}>
+          <ScanCodeButton size="lg" />
+          <Button variant="outline" onClick={() => navigate('/find')}>
             <Search className="h-4 w-4" />
             Find a League
           </Button>

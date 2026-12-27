@@ -21,12 +21,9 @@ export function useSubmitJoinRequest(token: string | undefined) {
 
   return useMutation<JoinRequestResult, Error, string | null | undefined>({
     mutationFn: (claimedMemberId) => submitJoinRequest(token!, claimedMemberId),
+    // Everything join-related: this page's view and the My Teams waiting card.
     onSuccess: () => {
-      if (token) {
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.teamJoin.view(token),
-        });
-      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.teamJoin.all });
     },
   });
 }

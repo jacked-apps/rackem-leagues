@@ -18,6 +18,17 @@ import { supabase } from '../supabaseClient';
 import type { Session, User } from '@supabase/supabase-js';
 
 /**
+ * The team token in a join page path ("/join/<uuid>"), or null.
+ *
+ * @param path - A same-site path such as a sign-in return path
+ * @returns The token, or null for any other page
+ */
+export function joinTokenFromPath(path: string | undefined): string | null {
+  const m = path?.match(/^\/join\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:[/?#]|$)/i);
+  return m ? m[1].toLowerCase() : null;
+}
+
+/**
  * Request a one-time sign-in code be emailed to `email`.
  *
  * Relies on the default `shouldCreateUser: true`, so a brand-new email creates
@@ -39,9 +50,20 @@ export async function requestEmailCode(email: string, returnPath?: string): Prom
     throw new Error('Please enter your email address.');
   }
 
+  // Signing up from a team's join link? Put the link's token on the new
+  // account, so the join request is filed when they finish their profile even
+  // if the email's button lands them somewhere else (Ed 2026-12-27; see
+  // migration *_join_link_follows_signup.sql). Supabase only stores `data` for
+  // a NEW account; an existing one ignores it.
+  const joinToken = joinTokenFromPath(returnPath);
   const { error } = await supabase.auth.signInWithOtp({
     email: trimmed,
-    options: returnPath ? { emailRedirectTo: `${window.location.origin}${returnPath}` } : undefined,
+    options: returnPath
+      ? {
+          emailRedirectTo: `${window.location.origin}${returnPath}`,
+          ...(joinToken ? { data: { join_token: joinToken } } : {}),
+        }
+      : undefined,
   });
   if (error) {
     throw new Error(error.message);
