@@ -92,7 +92,7 @@ export function ScanCodeDialog({ open, onOpenChange }: ScanCodeDialogProps) {
         {problem ? (
           <p className="text-sm">{problem}</p>
         ) : (
-          <div className="relative overflow-hidden rounded-md bg-black aspect-square">
+          <div className="relative overflow-hidden rounded-md bg-muted aspect-square">
             <video ref={videoRef} className="h-full w-full object-cover" muted playsInline />
           </div>
         )}
