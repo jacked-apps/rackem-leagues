@@ -12,7 +12,7 @@ describe('NoTeamsCard', () => {
   it('says how a player gets onto a team', () => {
     renderWithProviders(<NoTeamsCard />, { initialRoute: '/my-teams' });
     expect(screen.getByText("You're not on any teams yet")).toBeInTheDocument();
-    expect(screen.getByText(/captain can add you/i)).toBeInTheDocument();
+    expect(screen.getByText(/point it at their team's code/i)).toBeInTheDocument();
   });
 
   it('sends the member to the Home page for more options', () => {
@@ -21,7 +21,13 @@ describe('NoTeamsCard', () => {
     expect(window.location.pathname).toBe('/');
   });
 
-  it('sends the member to Find a League first (Ed 2026-12-22)', () => {
+  it('offers Scan a code first, for joining at the venue (Ed 2026-12-27)', () => {
+    renderWithProviders(<NoTeamsCard />, { initialRoute: '/my-teams' });
+    const buttons = screen.getAllByRole('button').map((b) => b.textContent);
+    expect(buttons[0]).toMatch(/scan a code/i);
+  });
+
+  it('sends the member to Find a League (Ed 2026-12-22)', () => {
     renderWithProviders(<NoTeamsCard />, { initialRoute: '/my-teams' });
     fireEvent.click(screen.getByRole('button', { name: /find a league/i }));
     expect(window.location.pathname).toBe('/find');

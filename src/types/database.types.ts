@@ -4505,6 +4505,10 @@ export type Database = {
         Args: { p_chart_id: string }
         Returns: boolean
       }
+      cancel_my_join_request: {
+        Args: { p_request_id: string }
+        Returns: Json
+      }
       claim_invite_token: {
         Args: { p_token: string; p_user_id: string }
         Returns: {
@@ -4664,6 +4668,10 @@ export type Database = {
         }[]
       }
       get_my_approved_join_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_my_join_requests: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }

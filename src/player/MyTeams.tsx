@@ -52,6 +52,8 @@ import { JoinRequestList } from '@/onboarding/components/JoinRequestList';
 import { TeamJoinRequestsDialog } from '@/onboarding/components/TeamJoinRequestsDialog';
 import { TeamSignupStatus } from '@/onboarding/components/TeamSignupStatus';
 import { InviteMyTeamButton } from '@/onboarding/InviteMyTeamButton';
+import { MyJoinRequestsCard } from '@/onboarding/components/MyJoinRequestsCard';
+import { ScanCodeButton } from '@/components/scan/ScanCodeButton';
 import { defaultOpenTeamId } from '@/onboarding/landingTeam';
 import { useMyPlayerPools } from '@/api/hooks/usePlayerPool';
 import { groupTeamsByOrg, type TeamOrg } from '@/player/groupTeamsByOrg';
@@ -499,6 +501,10 @@ export function MyTeams() {
             approves. Renders nothing when there are none. */}
         <JoinRequestList title="Join requests" />
 
+        {/* My own requests to join a team, while the captain decides (Ed
+            2026-12-27). Renders nothing when there are none. */}
+        <MyJoinRequestsCard />
+
         {/* One-time "fill your roster" nudge for captains — a single card here
             instead of one on every captain team card. */}
         {isCaptainOfAnyTeam && !inviteTipDismissed && (
@@ -534,6 +540,11 @@ export function MyTeams() {
             <NoTeamsCard />
           </>
         ) : (
+          <>
+          {/* Joining another team at the venue: scan the captain's code. */}
+          <div className="flex justify-end">
+            <ScanCodeButton variant="outline" size="sm" />
+          </div>
           <Accordion
             type="single"
             collapsible
@@ -560,6 +571,7 @@ export function MyTeams() {
               </section>
             ))}
           </Accordion>
+          </>
         )}
       </main>
 
