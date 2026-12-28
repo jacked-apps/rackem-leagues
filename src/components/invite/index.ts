@@ -8,3 +8,4 @@
 export { DeviceHandoffForm } from './DeviceHandoffForm';
 export { InviteSuccessView } from './InviteSuccessView';
 export { ShareLinkSection } from './ShareLinkSection';
+export { CopyTextButton } from './CopyTextButton';

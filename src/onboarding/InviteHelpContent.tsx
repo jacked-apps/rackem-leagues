@@ -1,41 +1,43 @@
 /**
- * @fileoverview In-app captain invite help — the condensed, scannable version of
- * the captain onboarding guide, rendered inside the InfoButton popup next to the
- * "Team QR code" button.
+ * @fileoverview "How to build your team": the help inside the InfoButton next
+ * to the captain's Invite request system (Ed 2026-12-28). Short and plain, so
+ * a first-time captain can follow it without a phone call.
  *
- * Kept deliberately plain and hand-holdy: a first-time captain (or a not-very-
- * techy one) should be able to follow it without a phone call. The fuller
- * walk-through lives in docs/guides/captain-onboarding-guide.md; this is the
- * at-a-glance version the captain sees right where they do the work.
+ * The full picture (for us as well as captains) is in
+ * docs/guides/invite-request-system.md; keep the two in step.
  */
 
 import React from 'react';
 
 /**
- * The body shown inside the invite InfoButton popup. Presentational only — no
- * props, no state. Passed as `children` to <InfoButton>.
+ * The body shown inside the InfoButton popup. Presentational only. Passed as
+ * `children` to <InfoButton>.
  */
 export const InviteHelpContent: React.FC = () => (
   <div className="space-y-3">
     <p>
-      Your team has <strong>one QR code</strong>. Players scan it to ask to join,
-      and you tap <strong>Approve</strong> for each one. That's it.
+      Your team has <strong>one link</strong>. Every way of inviting hands out
+      that same link. A player who opens it asks to join, and you decide.
     </p>
 
     <ol className="list-decimal space-y-2 pl-5">
       <li>
-        <strong>Together?</strong> Tap <strong>Team QR code</strong> and let them scan
-        it with the <strong>Scan a QR code</strong> button in the app (or their phone's
-        camera).
+        <strong>Get the link to your players.</strong> Open{' '}
+        <strong>Invite request system</strong> and pick a way: scan the QR code
+        (together), send the ready-made message (group text or email), or copy
+        the link (any way you like).
       </li>
       <li>
-        <strong>Not together?</strong> Tap <strong>Copy invite message</strong> under
-        the code and paste it into a text or email. Same message for everybody.
+        <strong>They ask to join.</strong> They sign in with their email, fill
+        out a short profile and tap <strong>Ask to join this team</strong>.
       </li>
       <li>
-        <strong>Then wait for their requests.</strong> You get a message for each
-        one. Open it and approve or decline.
+        <strong>You add or decline.</strong> Each request shows on My Teams. If
+        they already played as one of your placeholder names, pick that name so
+        they keep their record.
       </li>
     </ol>
+
+    <p>Added players show on your roster right away.</p>
   </div>
 );
