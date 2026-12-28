@@ -1,5 +1,5 @@
 /**
- * @fileoverview "Scan a code" button that opens the in-app QR scanner
+ * @fileoverview "Scan a QR code" button that opens the in-app QR scanner
  * (Ed 2026-12-27). Big on the "no teams yet" screen, small on My Teams.
  */
 import { useState } from 'react';
@@ -21,7 +21,7 @@ export function ScanCodeButton({ variant = 'default', size = 'default', classNam
     <>
       <Button variant={variant} size={size} className={className} loadingText="none" onClick={() => setOpen(true)}>
         <ScanLine className="h-4 w-4" />
-        Scan a code
+        Scan a QR code
       </Button>
       <ScanCodeDialog open={open} onOpenChange={setOpen} />
     </>

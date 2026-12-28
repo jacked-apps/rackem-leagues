@@ -46,6 +46,7 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [A developer-only page to enter and verify the BCA and APA championship dates each year](docs/list/2026-12-22-championship-dates-dev-page.md)
 - [Give every error message a code (like INV-03) so a pasted error points to one spot in the code](docs/list/2026-12-22-error-codes-everywhere.md)
 - [Invite window - Email / Save only / Share link together, drop Invite Only, say "Saved, not emailed yet"](docs/list/2026-12-27-email-invite-screen.md)
+- [Let an operator ban one specific person from their organization's Player Pool](docs/list/2026-12-28-ban-from-player-pool.md)
 - [A banner under the DEV / BETA bar that nags developers when there's no upcoming BCA or APA championship date](docs/list/2026-12-28-championship-date-nag-banner.md)
 - [Split the one big dev seed into a few pieces (logins, players, org, leagues) that can each be re-run on their own](docs/list/2026-12-28-split-dev-seed.md)
 - [Make Insert / Remove Week Off and Revert all-or-nothing, like Change Start Date](docs/list/2026-12-28-week-off-all-or-nothing.md)

@@ -1,8 +1,8 @@
 /**
  * @fileoverview The in-app QR scanner (Ed 2026-12-27).
  *
- * Ed's at-the-venue flow: a new player taps Scan a code on My Teams, points
- * the phone at the captain's Invite my team QR, and lands on that team's
+ * Ed's at-the-venue flow: a new player taps Scan a QR code on My Teams, points
+ * the phone at the captain's Team QR code, and lands on that team's
  * Ask to join. The browser asks once to use the camera; no phone app needed.
  * (A phone's own camera app reads the same codes; this keeps players in the
  * app.)
@@ -84,9 +84,9 @@ export function ScanCodeDialog({ open, onOpenChange }: ScanCodeDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Scan a code</DialogTitle>
+          <DialogTitle>Scan a QR code</DialogTitle>
           <DialogDescription>
-            Point your camera at the captain's team code. Your browser may ask to use the camera first.
+            Point your camera at a team's QR code to ask to join the team, or at an organization's QR code to join its Player Pool. Your browser may ask to use the camera first.
           </DialogDescription>
         </DialogHeader>
         {problem ? (
@@ -97,7 +97,7 @@ export function ScanCodeDialog({ open, onOpenChange }: ScanCodeDialogProps) {
           </div>
         )}
         {notOurs && !problem && (
-          <p className="text-sm">That code isn't a Rack'em Leagues code. Keep pointing at the team's code.</p>
+          <p className="text-sm">That code isn't a Rack'em Leagues code. Keep pointing at the team's or organization's QR code.</p>
         )}
       </DialogContent>
     </Dialog>

@@ -1,7 +1,7 @@
 /**
  * @fileoverview In-app captain invite help — the condensed, scannable version of
  * the captain onboarding guide, rendered inside the InfoButton popup next to the
- * "Invite my team" button.
+ * "Team QR code" button.
  *
  * Kept deliberately plain and hand-holdy: a first-time captain (or a not-very-
  * techy one) should be able to follow it without a phone call. The fuller
@@ -18,28 +18,23 @@ import React from 'react';
 export const InviteHelpContent: React.FC = () => (
   <div className="space-y-3">
     <p>
-      You have <strong>one link</strong> for your team. The whole job is:
-      share that link, then tap <strong>Add</strong> for each player as they
-      sign up. That's it.
+      Your team has <strong>one QR code</strong>. Players scan it to ask to join,
+      and you tap <strong>Approve</strong> for each one. That's it.
     </p>
 
     <ol className="list-decimal space-y-2 pl-5">
       <li>
-        Tap <strong>Invite my team</strong>, then{' '}
-        <strong>Copy invite message</strong>. (Nothing to type — your name,
-        team, and link are already in it.)
+        <strong>Together?</strong> Tap <strong>Team QR code</strong> and let them scan
+        it with the <strong>Scan a QR code</strong> button in the app (or their phone's
+        camera).
       </li>
       <li>
-        <strong>Paste it into any message your players will see</strong> — a
-        group text to the whole team, a one-on-one text, or email.
+        <strong>Not together?</strong> Tap <strong>Copy invite message</strong> under
+        the code and paste it into a text or email. Same message for everybody.
       </li>
       <li>
-        <strong>Send it.</strong> Same message and link for everybody.
-      </li>
-      <li>
-        <strong>Your players will follow the instructions, so just wait</strong>{' '}
-        until you get a message to accept them. When you open that, you're almost
-        finished — further instructions will be right there for you.
+        <strong>Then wait for their requests.</strong> You get a message for each
+        one. Open it and approve or decline.
       </li>
     </ol>
   </div>

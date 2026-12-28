@@ -1,0 +1,15 @@
+[
+  {
+    "text": "Captains: Invite my team is now Team QR code. It opens with your team's QR code, big and ready to scan. Players scan it to ask to join, and you approve each one. The message and link are still underneath.",
+    "kind": "improvement",
+    "audience": "captains"
+  },
+  {
+    "text": "Players: every organization you play in has its own QR code, under Invite a Friend in the menu. A friend scans it to join that organization's Player Pool.",
+    "kind": "improvement"
+  },
+  {
+    "text": "Players: Scan a QR code reads a team's QR code (ask to join the team) or an organization's QR code (join its Player Pool).",
+    "kind": "improvement"
+  }
+]

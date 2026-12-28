@@ -29,7 +29,8 @@ export function InviteFriendPage() {
       <PageHeader backTo="/" backLabel="Home" title="Invite a Friend" />
       <div className="container mx-auto max-w-2xl space-y-4 px-4 py-6">
         <p className="text-sm text-muted-foreground">
-          Send a friend the link or let them scan the code. If they already play, it&apos;s one tap.
+          Each organization you play in has its own QR code. Let a friend scan it to join that
+          organization&apos;s Player Pool, or send them the link. If they already play, it&apos;s one tap.
           If they&apos;re new, they enter their email and a code we send them, and they&apos;re in.
         </p>
 

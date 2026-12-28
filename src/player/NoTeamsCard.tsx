@@ -8,7 +8,7 @@
  * the Home page as the second option (running your own league, and the rest).
  *
  * At the venue (Ed 2026-12-27) the fastest way on is the captain's team QR, so
- * Scan a code comes first: scan it, ask to join, the captain approves.
+ * Scan a QR code comes first: scan it, ask to join, the captain approves.
  */
 
 import { useNavigate } from 'react-router-dom';
@@ -28,7 +28,7 @@ export function NoTeamsCard() {
         <div className="space-y-1">
           <p className="font-medium">You're not on any teams yet</p>
           <p className="text-sm text-muted-foreground">
-            With your captain? Tap Scan a code and point it at their team's code.
+            With your captain? Tap Scan a QR code and point it at their team's QR code.
             Or open the join link they sent you, or look for a league near you.
           </p>
         </div>
