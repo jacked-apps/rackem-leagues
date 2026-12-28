@@ -1,16 +1,15 @@
 /**
- * @fileoverview Captain's "Team QR code" control (Unit 7; renamed from "Invite my
- * team" 2026-12-28).
+ * @fileoverview The captain's "Invite request system" (Ed 2026-12-28; was
+ * "Invite my team", then "Team QR code").
  *
- * Shows the team's QR code first (Ed 2026-12-28: "call the code the team's QR
- * code... you scan the code to request to join the team"), then the ready-to-send
- * message and the link. All three are the team's persistent /join/:token link
- * (the "address"), via ShareLinkSection in QR-first mode. Includes a "Generate new link" rotate
- * affordance for a leaked link (submitted requests are unaffected — they key on
- * team_id). The first-run "fill your roster" tip now lives once at the top of
- * the My Teams page rather than on every captain card.
+ * Every way a captain invites hands out the team's one link (/join/:token);
+ * a player who opens it asks to join and the captain adds or declines. That
+ * whole loop is the system, hence the name. The options themselves are in
+ * TeamInviteOptions; the help ("How to build your team") is InviteHelpContent;
+ * the full list for us is docs/guides/invite-request-system.md.
  *
- * See docs/plans/2026-05-29-001-feat-onboarding-cascade-plan.md (Unit 7).
+ * Also offers "Generate new link" for a link shared with the wrong people
+ * (requests already sent are unaffected: they key on team_id).
  */
 
 import React, { useState } from 'react';
@@ -22,9 +21,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { ShareLinkSection } from '@/components/invite/ShareLinkSection';
 import { InfoButton } from '@/components/InfoButton';
 import { InviteHelpContent } from './InviteHelpContent';
+import { TeamInviteOptions } from './TeamInviteOptions';
 import {
   useTeamJoinToken,
   useRotateTeamJoinToken,
@@ -57,25 +56,29 @@ export const InviteMyTeamButton: React.FC<InviteMyTeamButtonProps> = ({
         <div className="relative">
           <DialogTrigger asChild>
             <Button variant="outline" loadingText="none" className="w-full">
-              Team QR code
+              Invite request system
             </Button>
           </DialogTrigger>
           <span className="absolute right-1 top-1/2 -translate-y-1/2">
-            <InfoButton title="How players join your team">
+            <InfoButton title="How to build your team">
               <InviteHelpContent />
             </InfoButton>
           </span>
         </div>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Team QR code</DialogTitle>
+            <div className="flex items-center gap-1">
+              <DialogTitle>Invite request system</DialogTitle>
+              <InfoButton title="How to build your team">
+                <InviteHelpContent />
+              </InfoButton>
+            </div>
           </DialogHeader>
 
           {joinUrl ? (
-            <ShareLinkSection
-              registrationLink={joinUrl}
-              qrTitle={teamName}
-              qrCaption={`Players scan this to ask to join ${teamName}. You approve or decline each request.`}
+            <TeamInviteOptions
+              teamName={teamName}
+              joinUrl={joinUrl}
               shareMessage={buildJoinShareMessage(captainName, teamName, joinUrl)}
             />
           ) : (
