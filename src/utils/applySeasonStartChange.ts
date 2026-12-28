@@ -61,6 +61,13 @@ export async function seasonHasPlay(seasonId: string): Promise<boolean> {
   return (count ?? 0) > 0;
 }
 
+/**
+ * What the operator reads when something really breaks: an apology, the code to
+ * quote, and what to do. The code is also on the error's Copy button.
+ */
+const problemMessage = (code: ErrorCode) =>
+  `Sorry, we ran into a problem changing the start date (code ${code}). Nothing was changed. Please try again, or contact us to report the problem.`;
+
 /** The database function's expected refusals, as plain sentences. */
 const REFUSALS: Record<string, string> = {
   START_GAMES_PLAYED:
@@ -92,7 +99,7 @@ export async function applySeasonStartChange(
     logger.error('Start date change: loading the schedule failed', { seasonId, error: weeksErr.message });
     return {
       success: false,
-      error: 'Could not load the schedule. Nothing was changed. Please try again.',
+      error: problemMessage('SCH-01'),
       errorCode: 'SCH-01',
       detail: `loading season_weeks: ${weeksErr.message}`,
     };
@@ -135,7 +142,7 @@ export async function applySeasonStartChange(
     logger.error('Start date change failed; nothing was changed', { seasonId, newStart, detail });
     return {
       success: false,
-      error: 'The start date could not be changed. Nothing was changed. Please try again.',
+      error: problemMessage('SCH-02'),
       errorCode: 'SCH-02',
       detail,
     };
