@@ -41,11 +41,11 @@ describe('ChangeStartDateDialog', () => {
     expect(screen.getByRole('button', { name: 'Change Start Date' })).toBeDisabled();
   });
 
-  it('is locked once the first night has passed, even with no games played', async () => {
+  it('stays open after the first night passed if no games were played (delayed league)', async () => {
     seasonHasPlay.mockResolvedValue(false);
     render(<ChangeStartDateDialog seasonId="s1" currentStart="2020-01-01" onApplied={vi.fn()} />);
-    expect(await screen.findByText(/Locked: the season has started/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Change Start Date' })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Change Start Date' })).toBeEnabled());
+    expect(screen.queryByText(/Locked/)).not.toBeInTheDocument();
   });
 
   it('refuses a different night of the week', async () => {

@@ -3,16 +3,17 @@
  *
  * Writes a {@link StartChangePlan} (from `seasonStartChange.ts`) to the database:
  *
- *   1. refuse if any match of the season has been started or played (the pure step
- *      also refuses a season whose first night has passed, or a new date in the past)
+ *   1. refuse if any match of the season has really been played (the pure step also
+ *      refuses a new date in the past). A first night that passed unplayed is fine.
  *   2. delete fixed weeks off that fall outside the moved season
  *   3. park every changing week on a far-future date, then set its new date
  *      (two passes, so UNIQUE(season_id, scheduled_date) never trips mid-way)
  *   4. update seasons.start_date / end_date
- *   5. if the league's "started" date was this season's start, move it too
+ *   5. clear the daily sweep's automatic forfeits (those nights never happened)
+ *   6. if the league's "started" date was this season's start, move it too
  *
- * Matches are never touched: week rows keep their ids, so every matchup stays with
- * its week. Like the week-off re-flow, the writes are not one transaction; a failure
+ * Matchups are never re-paired: week rows keep their ids, so every matchup stays
+ * with its week. Like the week-off re-flow, the writes are not one transaction; a failure
  * part-way leaves dates that the operator can fix by applying the change again.
  */
 import { supabase } from '@/supabaseClient';
@@ -30,20 +31,43 @@ export interface StartChangeResult {
 }
 
 /**
- * Whether any match in the season has been started or played. Once play has begun
- * the start date can no longer move (the operator uses "Insert Week Off" instead).
+ * Whether any match in the season has really been played. Once play has begun the
+ * start date can no longer move (the operator uses "Insert Week Off" instead).
+ *
+ * "Played" = started, finished, waiting on verification, or forfeited by hand.
+ * NOT played: a match the daily auto-forfeit sweep settled (`sweep_auto_forfeits`:
+ * status 'completed' with no start or finish time). The sweep runs the morning
+ * after a night whether or not the league met, so a bye or a team with no captain
+ * yet would otherwise lock a season whose first night was called off.
  *
  * @param seasonId - The season to check.
- * @returns true if any match has a start/finish time or has left 'scheduled'.
+ * @returns true if any match shows real play.
  */
 export async function seasonHasPlay(seasonId: string): Promise<boolean> {
   const { count, error } = await supabase
     .from('matches')
     .select('id', { count: 'exact', head: true })
     .eq('season_id', seasonId)
-    .or('started_at.not.is.null,completed_at.not.is.null,status.neq.scheduled');
+    .or('started_at.not.is.null,completed_at.not.is.null,status.in.(in_progress,awaiting_verification,forfeited)');
   if (error) throw new Error(error.message);
   return (count ?? 0) > 0;
+}
+
+/**
+ * Undo the daily sweep's automatic forfeits in a season that is being moved: the
+ * nights they were settled for never happened, so those matches go back to
+ * 'scheduled' with no winner. Only called once `seasonHasPlay` is false, so every
+ * 'completed' match here is a sweep result (no start or finish time).
+ */
+async function clearSweepForfeits(seasonId: string): Promise<string | null> {
+  const { error } = await supabase
+    .from('matches')
+    .update({ status: 'scheduled', winner_team_id: null })
+    .eq('season_id', seasonId)
+    .eq('status', 'completed')
+    .is('started_at', null)
+    .is('completed_at', null);
+  return error ? error.message : null;
 }
 
 /**
@@ -120,6 +144,11 @@ export async function applySeasonStartChange(
     .update({ start_date: plan.newStartDate, end_date: plan.newEndDate })
     .eq('id', seasonId);
   if (datesErr) return fail('The weeks moved, but the season dates did not update. Apply the change again.', datesErr.message);
+
+  const sweepErr = await clearSweepForfeits(seasonId);
+  if (sweepErr) {
+    return fail('The season moved, but some automatic forfeits were not cleared. Apply the change again.', sweepErr);
+  }
 
   // The league's "Started" date follows its first season's start.
   const { error: leagueErr } = await supabase

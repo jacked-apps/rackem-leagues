@@ -4,9 +4,9 @@
  * Operators: the "Change Start Date" button on a season's Schedule page and the
  * dialog it opens. The operator picks a new first night (same night of the week);
  * every week moves with it, matchups stay with their weeks, and holiday / championship
- * weeks off stay on their real dates. Only a season that hasn't started can move: the
- * button locks once its first night has passed or any game has been played (the
- * operator uses "Insert Week Off" instead).
+ * weeks off stay on their real dates. The button locks only once a game has really
+ * been played (the operator uses "Insert Week Off" instead). A first night that
+ * passed unplayed does NOT lock it: a delayed league is exactly when it's needed.
  *
  * The work is done by `applySeasonStartChange`; this file is only the UI.
  */
@@ -54,7 +54,6 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
   }, [seasonId, currentStart]);
 
   const today = formatLocalDate(new Date());
-  const started = currentStart < today;
   const night = getDayOfWeekName(currentStart);
   const inPast = newStart < today;
   const wrongNight = getDayOfWeekName(newStart) !== night;
@@ -82,11 +81,11 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
 
   return (
     <>
-      <InlineChangeButton label="Change Start Date" disabled={started || locked !== false} onClick={openDialog} />
+      <InlineChangeButton label="Change Start Date" disabled={locked !== false} onClick={openDialog} />
       {/* basis-full drops the hint onto its own line inside the parent's flex row. */}
-      {(started || locked) && (
+      {locked && (
         <p className="basis-full text-xs text-muted-foreground">
-          {started ? 'Locked: the season has started.' : 'Locked: games have been played.'}
+          Locked: games have been played.
         </p>
       )}
 

@@ -84,8 +84,11 @@ describe('computeStartDateChange', () => {
     expect(() => computeStartDateChange(weeks, '2026-07-09', TODAY)).toThrow(/same night/);
   });
 
-  it('refuses a season whose first night has passed', () => {
-    expect(() => computeStartDateChange(weeks, '2026-07-08', '2026-07-02')).toThrow(/already started/);
+  it('a first night that passed unplayed can still move (league delayed on the night)', () => {
+    // First night 7/01 was called off; operator fixes it the next day (7/02).
+    const plan = computeStartDateChange(weeks, '2026-07-08', '2026-07-02');
+    expect(plan.newStartDate).toBe('2026-07-08');
+    expect(datesAfter(plan)[0]).toEqual(['w1', '2026-07-08']);
   });
 
   it('allows a season that starts today', () => {

@@ -15,8 +15,9 @@
  *    or after the new last night) no longer belongs to it and is deleted.
  *
  * The new start must land on the season's weekly grid (the same night of the week),
- * so the league's play night never changes here. Only a season that hasn't started
- * can move: its first night must still be today or later, and so must the new one.
+ * so the league's play night never changes here. The new first night must be today
+ * or later. The current first night may already have passed (a delayed league);
+ * whether any game was played is checked by the writer.
  */
 import { parseLocalDate, formatLocalDate } from '@/utils/formatters';
 
@@ -69,8 +70,7 @@ export const movesWithSeason = (w: StartChangeWeek): boolean =>
  * @param newStart - The new first night, YYYY-MM-DD.
  * @param today - Today, YYYY-MM-DD (passed in so the logic stays pure).
  * @returns The plan to persist.
- * @throws If the schedule is empty, the season has already started, the new start is
- *   in the past or is the current start, or it is not on the same night of the week.
+ * @throws If the schedule is empty, the new start is in the past or is the current start, or it is not on the same night of the week.
  *
  * @example
  * // Wednesdays 7/01, 7/08, 7/15 + holiday 7/22 fixed; move start to 7/08:
@@ -85,9 +85,9 @@ export function computeStartDateChange(
 
   const sorted = [...weeks].sort((a, b) => a.date.localeCompare(b.date));
   const currentStart = sorted[0].date;
-  if (currentStart < today) {
-    throw new Error('This season has already started, so its start date can no longer change.');
-  }
+  // A first night that has PASSED does not lock the season: an unplayed first night
+  // is exactly when it needs moving (league delayed on the night). Only real play
+  // locks it, and that check lives with the writer (`seasonHasPlay`).
   if (newStart < today) throw new Error('Pick today or a later date.');
   if (newStart === currentStart) throw new Error('That is already the start date.');
   if (daysBetween(currentStart, newStart) % 7 !== 0) {

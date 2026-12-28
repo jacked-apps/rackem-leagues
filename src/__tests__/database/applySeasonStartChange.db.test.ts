@@ -8,8 +8,10 @@
  *  - keeps every match bound to its original week row,
  *  - updates seasons.start_date / end_date and the league's start date,
  *  - leaves ANOTHER season's weeks alone,
+ *  - still moves after the daily sweep auto-forfeited its first night (the night
+ *    never happened), and clears those forfeits; another season's are left alone,
  *  - is refused once a match has been started.
- * Dates sit ~20 years ahead so the season never counts as already started.
+ * Dates sit ~20 years ahead so every new start is in the future.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'crypto';
@@ -20,7 +22,7 @@ const ids = {
   member: randomUUID(), org: randomUUID(), league: randomUUID(),
   season: randomUUID(), other: randomUUID(), otherWeek: randomUUID(),
   w1: randomUUID(), w2: randomUUID(), hol: randomUUID(), brk: randomUUID(), po: randomUUID(),
-  m1: randomUUID(), m2: randomUUID(), mPo: randomUUID(),
+  m1: randomUUID(), m2: randomUUID(), mPo: randomUUID(), mOther: randomUUID(), team: randomUUID(),
 };
 
 async function readWeeks(seasonId = ids.season) {
@@ -96,10 +98,21 @@ beforeAll(async () => {
       [mid, ids.season, weekId],
     );
   }
+  await executeSql(
+    `INSERT INTO teams (id, season_id, league_id, team_name, roster_size) VALUES ($1,$2,$3,'Sweep Team',5)`,
+    [ids.team, ids.season, ids.league],
+  );
+  // Another season's match the sweep settled: must stay settled.
+  await executeSql(
+    `INSERT INTO matches (id, season_id, season_week_id, match_number, status, winner_team_id)
+     VALUES ($1,$2,$3,1,'completed',$4)`,
+    [ids.mOther, ids.other, ids.otherWeek, ids.team],
+  );
 });
 
 afterAll(async () => {
-  await executeSql(`DELETE FROM matches WHERE season_id=$1`, [ids.season]);
+  await executeSql(`DELETE FROM matches WHERE season_id IN ($1,$2)`, [ids.season, ids.other]);
+  await executeSql(`DELETE FROM teams WHERE id=$1`, [ids.team]);
   await executeSql(`DELETE FROM season_weeks WHERE season_id IN ($1,$2)`, [ids.season, ids.other]);
   await executeSql(`DELETE FROM seasons WHERE id IN ($1,$2)`, [ids.season, ids.other]);
   await executeSql(`DELETE FROM leagues WHERE id=$1`, [ids.league]);
@@ -142,13 +155,35 @@ describe('applySeasonStartChange', () => {
     expect((await readWeeks())[0].date).toBe('2046-06-06');
   });
 
+  it('moves a season whose first night was auto-forfeited, and clears those forfeits', async () => {
+    // What sweep_auto_forfeits writes the morning after an unplayed night:
+    // status 'completed' + a winner, but no start or finish time.
+    await executeSql(
+      `UPDATE matches SET status='completed', winner_team_id=$2 WHERE id=$1`,
+      [ids.m1, ids.team],
+    );
+    expect(await seasonHasPlay(ids.season)).toBe(false);
+
+    const result = await applySeasonStartChange(ids.season, '2046-06-13');
+    expect(result.success).toBe(true);
+    expect((await readWeeks())[0]).toEqual({ id: ids.w1, date: '2046-06-13' });
+
+    const rows = (await executeSql(
+      `SELECT id, status, winner_team_id FROM matches WHERE id IN ($1,$2)`,
+      [ids.m1, ids.mOther],
+    )) as Array<{ id: string; status: string; winner_team_id: string | null }>;
+    const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+    expect(byId[ids.m1]).toMatchObject({ status: 'scheduled', winner_team_id: null });
+    expect(byId[ids.mOther]).toMatchObject({ status: 'completed', winner_team_id: ids.team });
+  });
+
   it('is locked once a match has been started', async () => {
     expect(await seasonHasPlay(ids.season)).toBe(false);
     await executeSql(`UPDATE matches SET started_at=now() WHERE id=$1`, [ids.m1]);
     expect(await seasonHasPlay(ids.season)).toBe(true);
-    const result = await applySeasonStartChange(ids.season, '2046-06-13');
+    const result = await applySeasonStartChange(ids.season, '2046-06-20');
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/already been played/);
-    expect((await readWeeks())[0].date).toBe('2046-06-06');
+    expect((await readWeeks())[0].date).toBe('2046-06-13');
   });
 });
