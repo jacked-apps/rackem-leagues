@@ -845,6 +845,7 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `../utils/seasonLengthEdit.ts` - Pure season-length eligibility (week-5 lock) + [10,52] bounds/classification
 - `../utils/applySeasonLengthChange.ts` - Lengthen (append weeks + generate matches) / shorten (guarded tail delete) for an existing season
 - `components/ChangeStartDateDialog.tsx` - Operator **Change Start Date** button + dialog on the season dates page (same night of the week; locked once games are played); calls `applySeasonStartChange`. Tested in `ChangeStartDateDialog.test.tsx`
+- `components/InlineChangeButton.tsx` - Small change control that sits on the same line as a value in the season dates summary box (Change Start Date / Change Season Length); a blue "Change" link on phones, an outline button on wider screens
 - `../utils/seasonStartChange.ts` - Pure start-date move: play weeks + season-end break re-walk from the new first night around fixed holidays; holidays outside the season dropped. Tested in `seasonStartChange.test.ts`
 - `../utils/applySeasonStartChange.ts` - Writes a start-date move (park-then-land re-dating, season + league start/end dates) and `seasonHasPlay` lock check
 - `SeasonSchedulePage.tsx` - Season matchups page; renders **derived** week labels (`deriveWeekLabels`, no stored `week_name`). Operator-only **"Export for LMS"** button downloads the schedule as a two-sheet .xlsx matching CSI/FargoRate LMS's import (see `/utils/lmsExport/`).

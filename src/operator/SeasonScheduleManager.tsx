@@ -21,6 +21,7 @@ import { isPastOrPlayed, decideToggle } from '@/utils/scheduleToggle';
 import { isLengthEditable } from '@/utils/seasonLengthEdit';
 import { ChangeSeasonLengthDialog } from '@/operator/components/ChangeSeasonLengthDialog';
 import { ChangeStartDateDialog } from '@/operator/components/ChangeStartDateDialog';
+import { InlineChangeButton } from '@/operator/components/InlineChangeButton';
 
 const WeekOffReasonModal = lazy(() => import('@/components/modals/WeekOffReasonModal').then(m => ({ default: m.WeekOffReasonModal })));
 import type { WeekEntry, ChampionshipEvent } from '@/types/season';
@@ -436,13 +437,15 @@ export const SeasonScheduleManager: React.FC = () => {
 
         {/* Season Configuration Summary */}
         <div className="bg-info/10 border border-info/40 rounded-lg p-4 mb-6">
-          <div className="grid lg:grid-cols-2 gap-3 lg:gap-32 text-sm">
-            {/* Left Column: Start Date & Season Length */}
-            <div className="space-y-3">
-              <div>
-                <span className="font-semibold text-info">Starting Date:</span>
-                <span className="ml-2 text-foreground">
-                  {season?.start_date ? new Date(season.start_date + 'T00:00:00').toLocaleDateString() : 'N/A'}
+          {/* Each line: label, value, then its change control on the SAME line
+              (a blue "Change" link on phones). Lock hints wrap to their own line. */}
+          <div className="space-y-3 text-sm">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>
+                  <span className="font-semibold text-info">Starting Date:</span>
+                  <span className="ml-2 text-foreground">
+                    {season?.start_date ? new Date(season.start_date + 'T00:00:00').toLocaleDateString() : 'N/A'}
+                  </span>
                 </span>
                 {/* Change Start Date — moves the whole schedule; locked once games are played.
                     A start change is its own confirmed step, so it ends any revertable edit. */}
@@ -454,10 +457,12 @@ export const SeasonScheduleManager: React.FC = () => {
                   />
                 )}
               </div>
-              <div>
-                <span className="font-semibold text-info">Season Length:</span>
-                <span className="ml-2 text-foreground">
-                  {season?.season_length ? `${season.season_length} weeks` : 'N/A'}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>
+                  <span className="font-semibold text-info">Season Length:</span>
+                  <span className="ml-2 text-foreground">
+                    {season?.season_length ? `${season.season_length} weeks` : 'N/A'}
+                  </span>
                 </span>
                 {/* Change Season Length — early-season correction, gated by the
                     week-5 lock. Shows a dated "locked" hint once it's past week 4. */}
@@ -468,66 +473,21 @@ export const SeasonScheduleManager: React.FC = () => {
                     .filter((w) => w.dbWeekType === 'regular')
                     .sort((a, b) => a.date.localeCompare(b.date))[4]?.date;
                   return (
-                    <div className="mt-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
+                    <>
+                      <InlineChangeButton
+                        label="Change Season Length"
                         disabled={!editable}
                         onClick={() => setShowLengthDialog(true)}
-                        loadingText="none"
-                      >
-                        Change Season Length
-                      </Button>
+                      />
                       {!editable && fifthRegular && (
-                        <p className="text-xs text-muted-foreground mt-1">
+                        <p className="basis-full text-xs text-muted-foreground">
                           Locked after week 4 ({new Date(fifthRegular + 'T00:00:00').toLocaleDateString()}).
                         </p>
                       )}
-                    </div>
+                    </>
                   );
                 })()}
               </div>
-            </div>
-
-            {/* Right Column: BCA & APA Championships */}
-            <div className="space-y-3">
-              <div>
-                <span className="font-semibold text-info">BCA Championship:</span>
-                <span className="ml-2 text-foreground">
-                  {(() => {
-                    // Championship detection stays a label substring heuristic, but
-                    // reads the label from notes (where a blackout's label now lives;
-                    // falls back to week_name during the transition).
-                    const bcaWeeks = schedule.filter(w => {
-                      const label = (w.notes ?? w.weekName).toLowerCase();
-                      return w.type === 'week-off' && (label.includes('bca') || label.includes('championship'));
-                    });
-                    if (bcaWeeks.length === 0) return 'Not scheduled';
-                    const start = bcaWeeks[0]?.date;
-                    const end = bcaWeeks[bcaWeeks.length - 1]?.date;
-                    return start && end
-                      ? `${new Date(start + 'T00:00:00').toLocaleDateString()} - ${new Date(end + 'T00:00:00').toLocaleDateString()}`
-                      : 'Not scheduled';
-                  })()}
-                </span>
-              </div>
-              <div>
-                <span className="font-semibold text-info">APA Championship:</span>
-                <span className="ml-2 text-foreground">
-                  {(() => {
-                    const apaWeeks = schedule.filter(w =>
-                      w.type === 'week-off' && (w.notes ?? w.weekName).toLowerCase().includes('apa')
-                    );
-                    if (apaWeeks.length === 0) return 'Not scheduled';
-                    const start = apaWeeks[0]?.date;
-                    const end = apaWeeks[apaWeeks.length - 1]?.date;
-                    return start && end
-                      ? `${new Date(start + 'T00:00:00').toLocaleDateString()} - ${new Date(end + 'T00:00:00').toLocaleDateString()}`
-                      : 'Not scheduled';
-                  })()}
-                </span>
-              </div>
-            </div>
           </div>
         </div>
 

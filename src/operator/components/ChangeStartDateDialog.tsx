@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { formatLocalDate, getDayOfWeekName, parseLocalDate } from '@/utils/formatters';
 import { applySeasonStartChange, seasonHasPlay } from '@/utils/applySeasonStartChange';
+import { InlineChangeButton } from './InlineChangeButton';
 
 interface ChangeStartDateDialogProps {
   seasonId: string;
@@ -80,12 +81,11 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
   };
 
   return (
-    <div className="mt-2">
-      <Button size="sm" variant="outline" disabled={started || locked !== false} onClick={openDialog} loadingText="none">
-        Change Start Date
-      </Button>
+    <>
+      <InlineChangeButton label="Change Start Date" disabled={started || locked !== false} onClick={openDialog} />
+      {/* basis-full drops the hint onto its own line inside the parent's flex row. */}
       {(started || locked) && (
-        <p className="text-xs text-muted-foreground mt-1">
+        <p className="basis-full text-xs text-muted-foreground">
           {started ? 'Locked: the season has started.' : 'Locked: games have been played.'}
         </p>
       )}
@@ -127,6 +127,6 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
