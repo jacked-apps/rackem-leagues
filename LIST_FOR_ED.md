@@ -15,6 +15,7 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Add a way to remove a bye team (only "Fill" exists today)](docs/list/2026-06-09-remove-bye-team.md)
 - [Check on staging that schedule week numbers run 1 to N with no duplicates](docs/list/2026-06-30-staging-week-numbers-check.md)
 - [Send app email through MXroute - production sign-in codes first, then email invites](docs/list/2026-04-21-staging-email.md)
+- [The nightly bye/forfeit settle only runs for a night once at least one real match that night was played](docs/list/2026-12-28-bye-sweep-waits-for-real-play.md)
 
 ## Later
 
