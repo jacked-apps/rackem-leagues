@@ -1070,7 +1070,8 @@ LO-authored rules layered on top of the CSI rulebook. Org-wide rules cascade int
 | `card.tsx` | Card containers |
 | `dialog.tsx` | Modal dialogs |
 | `tabs.tsx` | Tab navigation |
-| `calendar.tsx` | **ALL date inputs** (never use `<input type="date">`) |
+| `calendar.tsx` | **ALL date inputs** (never use `<input type="date">`). `allowedWeekdays` greys out all but chosen nights (e.g. Change Start Date offers only the league's night) |
+| `calendar.test.tsx` | Tests the `allowedWeekdays` option (only the allowed night can be picked) |
 | `badge.tsx` | Status badges |
 | `accordion.tsx` | Accordion/collapsible |
 | `switch.tsx` | Toggle switches |

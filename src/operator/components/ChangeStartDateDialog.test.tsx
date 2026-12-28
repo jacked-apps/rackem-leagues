@@ -17,8 +17,15 @@ vi.mock('@/utils/applySeasonStartChange', () => ({
 vi.mock('@/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // Stand-in for the calendar popup: a plain text box carrying the ISO date.
 vi.mock('@/components/ui/calendar', () => ({
-  Calendar: ({ value, onChange }: { value: string; onChange: (d: string) => void }) => (
-    <input aria-label="new start" value={value} onChange={(e) => onChange(e.target.value)} />
+  Calendar: ({ value, onChange, allowedWeekdays }: {
+    value: string; onChange: (d: string) => void; allowedWeekdays?: number[];
+  }) => (
+    <input
+      aria-label="new start"
+      data-allowed={allowedWeekdays?.join(',')}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
   ),
 }));
 
@@ -54,6 +61,9 @@ describe('ChangeStartDateDialog', () => {
     const open = screen.getByRole('button', { name: 'Change Start Date' });
     await waitFor(() => expect(open).toBeEnabled());
     await userEvent.click(open);
+    // The picker only offers the league's night (Wednesday = 3)...
+    expect(screen.getByLabelText('new start')).toHaveAttribute('data-allowed', '3');
+    // ...and a typed-in other night is still refused.
     await pick('2046-07-12');
     expect(screen.getByText(/That's a Thursday. This league plays on Wednesdays./)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Move season' })).toBeDisabled();

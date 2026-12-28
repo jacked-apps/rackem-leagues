@@ -14,6 +14,12 @@ interface CalendarProps {
   disabled?: boolean;
   minDate?: string; // ISO date string
   maxDate?: string; // ISO date string
+  /**
+   * Only these nights of the week can be picked in the popup (0 = Sunday ... 6 =
+   * Saturday); every other day is greyed out. E.g. [2] for a Tuesday league.
+   * Omit to allow any day.
+   */
+  allowedWeekdays?: number[];
 }
 
 /**
@@ -28,7 +34,8 @@ export const Calendar: React.FC<CalendarProps> = ({
   placeholder = 'Select date',
   disabled = false,
   minDate,
-  maxDate
+  maxDate,
+  allowedWeekdays,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | null>(
@@ -122,6 +129,7 @@ export const Calendar: React.FC<CalendarProps> = ({
 
     if (minDate && checkDateISO < minDate) return true;
     if (maxDate && checkDateISO > maxDate) return true;
+    if (allowedWeekdays && !allowedWeekdays.includes(checkDate.getDay())) return true;
 
     return false;
   };

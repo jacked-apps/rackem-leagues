@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
-import { formatLocalDate, getDayOfWeekName, parseLocalDate } from '@/utils/formatters';
+import { formatLocalDate, getDayOfWeek, getDayOfWeekName, parseLocalDate } from '@/utils/formatters';
 import { applySeasonStartChange, seasonHasPlay } from '@/utils/applySeasonStartChange';
 import { InlineChangeButton } from './InlineChangeButton';
 
@@ -96,15 +96,23 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
             <DialogDescription>
               The season starts {fmt(currentStart)}. Pick a new first {night}. Every week
               moves with it and the matchups stay the same. Holiday and championship weeks
-              off stay on their dates.
+              off stay on their dates. Only {night}s can be picked: to play on a
+              different night, set up a new league.
             </DialogDescription>
           </DialogHeader>
 
           <div className="py-2 space-y-2 text-sm">
-            <Calendar value={newStart} minDate={today} onChange={(d) => { setNewStart(d); setError(null); }} />
+            {/* Only the league's own night can be picked; changing the night is a new league. */}
+            <Calendar
+              value={newStart}
+              minDate={today}
+              allowedWeekdays={[getDayOfWeek(currentStart)]}
+              onChange={(d) => { setNewStart(d); setError(null); }}
+            />
             {wrongNight && (
               <p className="text-destructive font-medium">
-                That's a {getDayOfWeekName(newStart)}. This league plays on {night}s.
+                That's a {getDayOfWeekName(newStart)}. This league plays on {night}s. To play on a
+                different night, set up a new league.
               </p>
             )}
             {inPast && <p className="text-destructive font-medium">Pick today or a later date.</p>}
