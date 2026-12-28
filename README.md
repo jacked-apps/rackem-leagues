@@ -87,7 +87,8 @@ time — it cleans up its own state at the top before re-inserting. After a
 
 Seasons going stale (end-of-season buttons showing)? Run `pnpm run dev:fresh-seasons`.
 It rebuilds only the three seed leagues so they start this week, and keeps your
-logins, players and anything else you made. Local database only.
+logins, players and anything else you made. Local database only. (Re-running
+the full `dev_starting_point.sql` also works, but starts everything over.)
 
 ### Re-running from scratch
 

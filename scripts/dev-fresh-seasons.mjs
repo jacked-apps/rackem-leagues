@@ -6,10 +6,11 @@
  * Fargo 5v5) so their seasons start this week, on each league's own night. Keeps
  * the logins, the players, the org and the venue.
  *
- * Why not re-run all of `database/dev_starting_point.sql`? Its clean-up deletes the
- * dev logins and players, and newer tables (races, invites, audit logs…) now point
- * at them, so it stops part-way. This script reuses the seed's league steps
- * (STEP 5 through STEPS 6 + 7) straight from that file, so the two never drift.
+ * The full `database/dev_starting_point.sql` also works, but it starts everything
+ * over: the dev logins and players are deleted and re-made, which wipes their
+ * messages, races and anything else made with them. This script is the light
+ * version. It reuses the seed's league steps (STEP 5 through STEPS 6 + 7) straight
+ * from that file, so the two never drift.
  *
  * Only those three leagues are replaced (found by their fixed seed ids); any other
  * league in the org is left alone.

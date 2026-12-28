@@ -196,7 +196,60 @@ DELETE FROM organization_staff
 DELETE FROM organizations
   WHERE id = '01010101-cccc-cccc-cccc-010101010101';
 
--- 1d. Foundation members + placeholders + auth.
+-- 1d. Clear everything else that still points at the seed people (dev login,
+-- captains, @example.com placeholders) so they can be deleted below.
+--
+-- Rows made while using the app — Room Race games, confirmations, audit logs,
+-- invites, lineups in other leagues… — point at these members, and new tables
+-- like that keep being added. Rather than list each table (the list goes stale:
+-- this file broke when Room Race arrived), walk every foreign key onto members
+-- that does not clean itself up: a column that can be empty is emptied, otherwise
+-- the row is deleted. Runs a few passes because one delete can free another.
+-- organizations.created_by is skipped on purpose: Tester Org is already gone,
+-- and wiping some OTHER org just because dev made it would be a surprise — if one
+-- exists, the member delete below fails loudly instead.
+
+DO $$
+DECLARE
+  fk RECORD;
+  pass INT;
+BEGIN
+  CREATE TEMP TABLE IF NOT EXISTS _seed_people (id UUID PRIMARY KEY);
+  TRUNCATE _seed_people;
+  INSERT INTO _seed_people
+    SELECT id FROM members
+    WHERE email LIKE '%@example.com'
+       OR user_id IN (SELECT id FROM auth.users
+                      WHERE email IN ('dev@test.com', 'cap1@test.com', 'cap2@test.com', 'cap3@test.com'));
+
+  FOR pass IN 1..3 LOOP
+    FOR fk IN
+      SELECT cl.relname AS child, a.attname AS col, a.attnotnull AS not_null
+        FROM pg_constraint con
+        JOIN pg_class cl ON cl.oid = con.conrelid
+        JOIN pg_namespace n ON n.oid = cl.relnamespace
+        JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = con.conkey[1]
+       WHERE con.contype = 'f'
+         AND n.nspname = 'public'
+         AND con.confrelid = 'public.members'::regclass
+         AND con.confdeltype IN ('a', 'r')          -- NO ACTION / RESTRICT only
+         AND NOT (cl.relname = 'organizations' AND a.attname = 'created_by')
+    LOOP
+      BEGIN
+        IF fk.not_null THEN
+          EXECUTE format('DELETE FROM public.%I WHERE %I IN (SELECT id FROM _seed_people)', fk.child, fk.col);
+        ELSE
+          EXECUTE format('UPDATE public.%I SET %I = NULL WHERE %I IN (SELECT id FROM _seed_people)', fk.child, fk.col, fk.col);
+        END IF;
+      EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation THEN
+        -- Blocked by another row this pass; a later pass usually clears it.
+        NULL;
+      END;
+    END LOOP;
+  END LOOP;
+END $$;
+
+-- 1e. Foundation members + placeholders + auth.
 
 DELETE FROM members
   WHERE user_id IN (
