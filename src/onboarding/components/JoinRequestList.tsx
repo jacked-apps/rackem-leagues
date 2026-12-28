@@ -75,7 +75,7 @@ export const JoinRequestList: React.FC<JoinRequestListProps> = ({ title, emptyHi
       {title && <h2 className="text-lg font-semibold">{title}</h2>}
 
       <p className="text-sm text-muted-foreground">
-        These players accepted your invite. Approve each one below.
+        These players asked to join. Add or decline each one.
       </p>
 
       {requests.map((req) => (
