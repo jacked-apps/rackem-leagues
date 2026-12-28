@@ -320,7 +320,9 @@ describe('Player Pool database', () => {
       // The page's "Message ..." button opens that same chat.
       const me = (await one<{ r: { me: Record<string, unknown> } }>(c,
         `SELECT get_player_pool_public($1) AS r`, [w.poolA])).r.me;
-      expect(me).toEqual({ opted_out: false, in_pool: true, hello_sent: true, hello_conversation_id: sent.conversation_id });
+      expect(me).toMatchObject({ opted_out: false, in_pool: true, hello_sent: true, hello_conversation_id: sent.conversation_id });
+      // A newcomer from search: not on a team or staff there.
+      expect(me).toMatchObject({ belongs: false, is_staff: false });
       // A second press (double tap, second tab) sends nothing more.
       expect((await one<{ r: { reason: string } }>(c, `SELECT send_player_pool_hello($1) AS r`, [w.poolA])).r.reason).toBe('already_sent');
       expect(await hellos(c, w.joinerMember)).toHaveLength(1);
