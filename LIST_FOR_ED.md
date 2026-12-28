@@ -15,6 +15,7 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Add a way to remove a bye team (only "Fill" exists today)](docs/list/2026-06-09-remove-bye-team.md)
 - [Check on staging that schedule week numbers run 1 to N with no duplicates](docs/list/2026-06-30-staging-week-numbers-check.md)
 - [Send app email through MXroute - production sign-in codes first, then email invites](docs/list/2026-04-21-staging-email.md)
+- [The nightly bye/forfeit settle only runs for a night once at least one real match that night was played](docs/list/2026-12-28-bye-sweep-waits-for-real-play.md)
 
 ## Later
 
@@ -45,6 +46,9 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [A developer-only page to enter and verify the BCA and APA championship dates each year](docs/list/2026-12-22-championship-dates-dev-page.md)
 - [Give every error message a code (like INV-03) so a pasted error points to one spot in the code](docs/list/2026-12-22-error-codes-everywhere.md)
 - [Invite window - Email / Save only / Share link together, drop Invite Only, say "Saved, not emailed yet"](docs/list/2026-12-27-email-invite-screen.md)
+- [A banner under the DEV / BETA bar that nags developers when there's no upcoming BCA or APA championship date](docs/list/2026-12-28-championship-date-nag-banner.md)
+- [Split the one big dev seed into a few pieces (logins, players, org, leagues) that can each be re-run on their own](docs/list/2026-12-28-split-dev-seed.md)
+- [Make Insert / Remove Week Off and Revert all-or-nothing, like Change Start Date](docs/list/2026-12-28-week-off-all-or-nothing.md)
 
 ## Wish list
 

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev-phone": "node scripts/dev-phone.mjs",
+    "dev:fresh-seasons": "node scripts/dev-fresh-seasons.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
