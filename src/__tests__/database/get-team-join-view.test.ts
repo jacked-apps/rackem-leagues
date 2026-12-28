@@ -16,6 +16,8 @@
  *   5. viewer_request_status reflects the *caller's* live request — null with
  *      no JWT / no request, 'pending' when the signed-in caller has one.
  *   6. a declined request is reported as rejected until the player asks again.
+ *   7. a decline the player OK'd (acknowledged) is no longer reported, so the
+ *      link offers Ask to join again; an un-OK'd one carries its request id.
  *
  * Run: pnpm test:run src/__tests__/database/get-team-join-view
  */
@@ -194,6 +196,42 @@ describe('Onboarding cascade Unit 2 — get_team_join_view', () => {
       await client.query(`INSERT INTO team_join_requests (team_id, requested_by_user_id) VALUES ($1, $2)`, [teamId, userId]);
       const again = await client.query(`SELECT get_team_join_view($1) AS v`, [token]);
       expect(again.rows[0].v.viewer_request_status).toBe('pending');
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
+  });
+
+  // 7. OK on a decline clears it from the join page (Ed 2026-12-28)
+  it("a decline the player OK'd is gone; an un-OK'd one carries its id for the OK", async () => {
+    expect(userId && teamId && token).toBeTruthy();
+    const client = await getPostgresPool().connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: userId })]);
+      const ins = await client.query(
+        `INSERT INTO team_join_requests (team_id, requested_by_user_id, status, created_at)
+         VALUES ($1, $2, 'rejected', now() - interval '1 day') RETURNING id`,
+        [teamId, userId]
+      );
+      const requestId = ins.rows[0].id;
+
+      const before = await client.query(`SELECT get_team_join_view($1) AS v`, [token]);
+      expect(before.rows[0].v.viewer_request_status).toBe('rejected');
+      expect(before.rows[0].v.viewer_request_id).toBe(requestId);
+
+      // The player taps OK (the same call My Teams' OK makes).
+      const ack = await client.query(`SELECT acknowledge_join_request($1) AS r`, [requestId]);
+      expect(ack.rows[0].r.ok).toBe(true);
+
+      const after = await client.query(`SELECT get_team_join_view($1) AS v`, [token]);
+      expect(after.rows[0].v.viewer_request_status).toBeNull();
+      expect(after.rows[0].v.viewer_request_id).toBeNull();
+
+      // An approved request stays reported even once acknowledged ("you're in").
+      await client.query(`UPDATE team_join_requests SET status = 'approved' WHERE id = $1`, [requestId]);
+      const approved = await client.query(`SELECT get_team_join_view($1) AS v`, [token]);
+      expect(approved.rows[0].v.viewer_request_status).toBe('approved');
     } finally {
       await client.query('ROLLBACK');
       client.release();

@@ -25,6 +25,11 @@ vi.mock('@/api/hooks/useUserProfile', () => ({
 }));
 
 // Stub the heavier steps so we assert *which* one rendered, not their innards.
+const mockDismiss = vi.fn();
+vi.mock('@/api/hooks/useMyJoinRequests', () => ({
+  useResolveMyJoinRequest: () => ({ mutateAsync: mockDismiss, isPending: false }),
+}));
+
 vi.mock('./components/JoinSignInStep', () => ({
   JoinSignInStep: () => <div>signin-step</div>,
 }));
@@ -52,6 +57,7 @@ function renderPage() {
     <MemoryRouter initialEntries={['/join/tok-123']}>
       <Routes>
         <Route path="/join/:token" element={<TeamJoinPage />} />
+        <Route path="/my-teams" element={<div>my-teams-page</div>} />
       </Routes>
     </MemoryRouter>
   );
@@ -123,9 +129,10 @@ describe('TeamJoinPage routing', () => {
     expect(screen.getByText('submit-step')).toBeInTheDocument();
   });
 
-  it('a declined player is told, and Ask again leads back to the join step', () => {
+  it('a declined player is told, with only OK: it marks the decline seen and goes to My Teams', async () => {
+    mockDismiss.mockResolvedValue(undefined);
     mockUseTeamJoinView.mockReturnValue({
-      data: { ...FOUND, viewer_request_status: 'rejected' },
+      data: { ...FOUND, viewer_request_status: 'rejected', viewer_request_id: 'req-9' },
       isLoading: false,
       isError: false,
     });
@@ -134,7 +141,11 @@ describe('TeamJoinPage routing', () => {
     renderPage();
     expect(screen.getByText('Not added this time')).toBeInTheDocument();
     expect(screen.queryByText('submit-step')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Ask again' }));
-    expect(screen.getByText('submit-step')).toBeInTheDocument();
+    // No way to ask again from here: scan the code or open the link again.
+    expect(screen.queryByRole('button', { name: 'Ask again' })).not.toBeInTheDocument();
+    expect(screen.getByText(/scan the team's QR code or open this link again/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(mockDismiss).toHaveBeenCalledWith({ requestId: 'req-9', action: 'dismiss' });
+    expect(await screen.findByText('my-teams-page')).toBeInTheDocument();
   });
 });

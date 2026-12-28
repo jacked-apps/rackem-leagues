@@ -7,7 +7,10 @@
  *   invalid/expired link        → invalid-link card
  *   already approved here        → "you're in" card → go to team
  *   already has a pending request→ "waiting" card
- *   last request was declined    → "not added this time" card, with Ask again
+ *   last request was declined    → "not added this time" card with only OK (Ed
+ *                                  2026-12-28): OK marks it seen and goes to My
+ *                                  Teams; opening the link again then offers Ask
+ *                                  to join (the view skips a seen decline)
  *   not signed in                → inline email-code sign-in (stays on /join)
  *   signed in, no profile yet     → the short profile form (returns here on done)
  *   signed in + registered        → the Join / claim step
@@ -30,6 +33,7 @@ import { useTeamJoinView } from '@/api/hooks/useTeamJoinView';
 import { JoinStatusCard } from './components/JoinStatusCard';
 import { JoinSignInStep } from './components/JoinSignInStep';
 import { JoinSubmitStep } from './components/JoinSubmitStep';
+import { useResolveMyJoinRequest } from '@/api/hooks/useMyJoinRequests';
 
 /** Centered shell shared by every card-based join state. */
 const JoinShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -44,8 +48,8 @@ export const TeamJoinPage: React.FC = () => {
   const { isLoggedIn } = useUser();
   const { member, loading: memberLoading } = useUserProfile();
   const { data: view, isLoading, isError } = useTeamJoinView(token);
-  // A declined player can choose to ask again (then the normal steps show).
-  const [askAgain, setAskAgain] = React.useState(false);
+  // OK on a decline marks it seen (the same as OK on My Teams).
+  const resolve = useResolveMyJoinRequest();
 
   // Loading the team behind the link.
   if (isLoading) {
@@ -98,15 +102,25 @@ export const TeamJoinPage: React.FC = () => {
   }
 
   // Last request was declined → say so, instead of acting as if they never asked.
-  if (view.viewer_request_status === 'rejected' && !askAgain) {
+  // Only OK: to ask again they scan the code or open the link again (Ed 2026-12-28).
+  if (view.viewer_request_status === 'rejected') {
     return (
       <JoinShell>
         <JoinStatusCard
           title="Not added this time"
-          message={`The captain of ${view.team_name} didn't add you from your last request. If you think that's a mistake, check with the captain, or ask again.`}
+          message={`The captain of ${view.team_name} didn't add you from your last request. If you think that's a mistake, check with the captain. To ask again later, scan the team's QR code or open this link again.`}
           action={
-            <Button loadingText="none" onClick={() => setAskAgain(true)}>
-              Ask again
+            <Button
+              loadingText="none"
+              isLoading={resolve.isPending}
+              onClick={async () => {
+                if (view.viewer_request_id) {
+                  await resolve.mutateAsync({ requestId: view.viewer_request_id, action: 'dismiss' }).catch(() => undefined);
+                }
+                navigate('/my-teams');
+              }}
+            >
+              OK
             </Button>
           }
         />
