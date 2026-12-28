@@ -18,12 +18,13 @@ vi.mock('@/utils/applySeasonStartChange', () => ({
 vi.mock('@/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // Stand-in for the calendar popup: a plain text box carrying the ISO date.
 vi.mock('@/components/ui/calendar', () => ({
-  Calendar: ({ value, onChange, allowedWeekdays }: {
-    value: string; onChange: (d: string) => void; allowedWeekdays?: number[];
+  Calendar: ({ value, onChange, allowedWeekdays, disabledDates }: {
+    value: string; onChange: (d: string) => void; allowedWeekdays?: number[]; disabledDates?: string[];
   }) => (
     <input
       aria-label="new start"
       data-allowed={allowedWeekdays?.join(',')}
+      data-disabled-dates={disabledDates?.join(',')}
       value={value}
       onChange={(e) => onChange(e.target.value)}
     />
@@ -44,21 +45,21 @@ describe('ChangeStartDateDialog', () => {
 
   it('is locked once games have been played', async () => {
     seasonHasPlay.mockResolvedValue(true);
-    render(<ChangeStartDateDialog seasonId="s1" currentStart="2046-07-04" onApplied={vi.fn()} />);
+    render(<ChangeStartDateDialog seasonId="s1" currentStart="2046-07-04" weeksOff={[]} onApplied={vi.fn()} />);
     expect(await screen.findByText(/Locked: games have been played/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Change Start Date' })).toBeDisabled();
   });
 
   it('stays open after the first night passed if no games were played (delayed league)', async () => {
     seasonHasPlay.mockResolvedValue(false);
-    render(<ChangeStartDateDialog seasonId="s1" currentStart="2020-01-01" onApplied={vi.fn()} />);
+    render(<ChangeStartDateDialog seasonId="s1" currentStart="2020-01-01" weeksOff={[]} onApplied={vi.fn()} />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Change Start Date' })).toBeEnabled());
     expect(screen.queryByText(/Locked/)).not.toBeInTheDocument();
   });
 
   it('refuses a different night of the week', async () => {
     seasonHasPlay.mockResolvedValue(false);
-    render(<ChangeStartDateDialog seasonId="s1" currentStart="2046-07-04" onApplied={vi.fn()} />);
+    render(<ChangeStartDateDialog seasonId="s1" currentStart="2046-07-04" weeksOff={[]} onApplied={vi.fn()} />);
     const open = screen.getByRole('button', { name: 'Change Start Date' });
     await waitFor(() => expect(open).toBeEnabled());
     await userEvent.click(open);
@@ -74,7 +75,7 @@ describe('ChangeStartDateDialog', () => {
     seasonHasPlay.mockResolvedValue(false);
     applySeasonStartChange.mockResolvedValue({ success: true, newStartDate: '2046-07-18', newEndDate: '2046-08-08' });
     const onApplied = vi.fn();
-    render(<ChangeStartDateDialog seasonId="s1" currentStart="2046-07-04" onApplied={onApplied} />);
+    render(<ChangeStartDateDialog seasonId="s1" currentStart="2046-07-04" weeksOff={[]} onApplied={onApplied} />);
     const open = screen.getByRole('button', { name: 'Change Start Date' });
     await waitFor(() => expect(open).toBeEnabled());
     await userEvent.click(open);
@@ -93,7 +94,7 @@ describe('ChangeStartDateDialog', () => {
       detail: 'START_STEP_FAILED: failed while landing week dates | step=landing week dates',
     });
     const onApplied = vi.fn();
-    render(<ChangeStartDateDialog seasonId="s1" currentStart="2046-07-04" onApplied={onApplied} />);
+    render(<ChangeStartDateDialog seasonId="s1" currentStart="2046-07-04" weeksOff={[]} onApplied={onApplied} />);
     const open = screen.getByRole('button', { name: 'Change Start Date' });
     await waitFor(() => expect(open).toBeEnabled());
     await userEvent.click(open);
@@ -105,5 +106,26 @@ describe('ChangeStartDateDialog', () => {
       { errorCode: 'SCH-02', detail: 'START_STEP_FAILED: failed while landing week dates | step=landing week dates' },
     );
     expect(onApplied).not.toHaveBeenCalled();
+  });
+
+  it('a blacked-out week off is greyed out, and typing it shows the reminder', async () => {
+    seasonHasPlay.mockResolvedValue(false);
+    render(
+      <ChangeStartDateDialog
+        seasonId="s1"
+        currentStart="2046-07-04"
+        weeksOff={[{ date: '2046-07-18', label: 'Fair Week' }]}
+        onApplied={vi.fn()}
+      />,
+    );
+    const open = screen.getByRole('button', { name: 'Change Start Date' });
+    await waitFor(() => expect(open).toBeEnabled());
+    await userEvent.click(open);
+    expect(screen.getByLabelText('new start')).toHaveAttribute('data-disabled-dates', '2046-07-18');
+    await pick('2046-07-18');
+    expect(
+      screen.getByText('Fair Week is blacked out on this date. Remove that week off to start the league on this date.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Move season' })).toBeDisabled();
   });
 });

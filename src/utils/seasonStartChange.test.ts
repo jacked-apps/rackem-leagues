@@ -80,6 +80,13 @@ describe('computeStartDateChange', () => {
     expect(plan.newEndDate).toBe('2026-06-17');
   });
 
+  it('refuses to start on a blacked-out week off, naming it', () => {
+    // 7/15 is the fixed Holiday week off in the sample schedule.
+    expect(() => computeStartDateChange(weeks, '2026-07-15', TODAY)).toThrow(
+      'Holiday is blacked out on this date. Remove that week off to start the league on this date.',
+    );
+  });
+
   it('refuses a different night of the week', () => {
     expect(() => computeStartDateChange(weeks, '2026-07-09', TODAY)).toThrow(/same night/);
   });

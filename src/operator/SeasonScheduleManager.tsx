@@ -21,6 +21,7 @@ import { isPastOrPlayed, decideToggle } from '@/utils/scheduleToggle';
 import { isLengthEditable } from '@/utils/seasonLengthEdit';
 import { ChangeSeasonLengthDialog } from '@/operator/components/ChangeSeasonLengthDialog';
 import { ChangeStartDateDialog } from '@/operator/components/ChangeStartDateDialog';
+import { SEASON_END_BREAK_LABEL } from '@/utils/seasonStartChange';
 import { InlineChangeButton } from '@/operator/components/InlineChangeButton';
 
 const WeekOffReasonModal = lazy(() => import('@/components/modals/WeekOffReasonModal').then(m => ({ default: m.WeekOffReasonModal })));
@@ -453,6 +454,10 @@ export const SeasonScheduleManager: React.FC = () => {
                   <ChangeStartDateDialog
                     seasonId={seasonId}
                     currentStart={schedule[0].date}
+                    weeksOff={schedule
+                      .filter((w) => w.dbWeekType === 'blackout')
+                      .map((w) => ({ date: w.date, label: w.notes ?? w.weekName }))
+                      .filter((w) => w.label !== SEASON_END_BREAK_LABEL)}
                     onApplied={() => { setSnapshot(null); loadSchedule(); }}
                   />
                 )}

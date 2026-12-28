@@ -24,6 +24,13 @@ import { parseLocalDate, formatLocalDate } from '@/utils/formatters';
 /** The label that marks a week off as the break before playoffs. */
 export const SEASON_END_BREAK_LABEL = 'Season End Break';
 
+/**
+ * The reminder shown when the picked first night is a blacked-out week off.
+ * The operator can turn that week off back into a play night, then move.
+ */
+export const blackoutStartMessage = (label: string): string =>
+  `${label} is blacked out on this date. Remove that week off to start the league on this date.`;
+
 /** Minimal projection of a `season_weeks` row this logic needs. */
 export interface StartChangeWeek {
   id: string;
@@ -70,7 +77,7 @@ export const movesWithSeason = (w: StartChangeWeek): boolean =>
  * @param newStart - The new first night, YYYY-MM-DD.
  * @param today - Today, YYYY-MM-DD (passed in so the logic stays pure).
  * @returns The plan to persist.
- * @throws If the schedule is empty, the new start is in the past or is the current start, or it is not on the same night of the week.
+ * @throws If the schedule is empty, the new start is a blacked-out week off, is in the past or is the current start, or it is not on the same night of the week.
  *
  * @example
  * // Wednesdays 7/01, 7/08, 7/15 + holiday 7/22 fixed; move start to 7/08:
@@ -96,6 +103,9 @@ export function computeStartDateChange(
 
   const moving = sorted.filter(movesWithSeason);
   const fixed = sorted.filter((w) => !movesWithSeason(w));
+  // A season can't start on its own night off (week 1 would silently slip a week).
+  const blockedStart = fixed.find((w) => w.date === newStart);
+  if (blockedStart) throw new Error(blackoutStartMessage(blockedStart.label));
   const fixedDates = new Set(fixed.map((w) => w.date));
 
   // Walk the weekly grid from the new first night, giving each moving row (in its

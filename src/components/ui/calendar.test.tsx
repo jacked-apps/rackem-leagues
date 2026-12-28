@@ -27,4 +27,11 @@ describe('Calendar allowedWeekdays', () => {
     expect(day(28)).toBeEnabled();
     expect(day(30)).toBeEnabled();
   });
+
+  it('greys out specific dates (a week off) among the allowed nights', async () => {
+    render(<Calendar value="2026-12-29" onChange={vi.fn()} allowedWeekdays={[2]} disabledDates={['2026-12-22']} />);
+    await openPopup();
+    expect(day(22)).toBeDisabled();
+    expect(day(29)).toBeEnabled();
+  });
 });

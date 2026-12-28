@@ -24,12 +24,19 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { formatLocalDate, getDayOfWeek, getDayOfWeekName, parseLocalDate } from '@/utils/formatters';
 import { applySeasonStartChange, seasonHasPlay } from '@/utils/applySeasonStartChange';
+import { blackoutStartMessage } from '@/utils/seasonStartChange';
 import { InlineChangeButton } from './InlineChangeButton';
 
 interface ChangeStartDateDialogProps {
   seasonId: string;
   /** The season's current first night, YYYY-MM-DD. */
   currentStart: string;
+  /**
+   * The season's blacked-out weeks off that stay on their dates (holidays,
+   * championships; NOT the Season End Break, which moves with the season).
+   * They're greyed out in the picker: a season can't start on its night off.
+   */
+  weeksOff: Array<{ date: string; label: string }>;
   /** Called after a successful change so the page reloads the schedule. */
   onApplied: () => void;
 }
@@ -37,7 +44,7 @@ interface ChangeStartDateDialogProps {
 const fmt = (iso: string) =>
   parseLocalDate(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
-export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: ChangeStartDateDialogProps) {
+export function ChangeStartDateDialog({ seasonId, currentStart, weeksOff, onApplied }: ChangeStartDateDialogProps) {
   const [open, setOpen] = useState(false);
   const [locked, setLocked] = useState<boolean | null>(null);
   const [newStart, setNewStart] = useState(currentStart);
@@ -58,6 +65,7 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
   const inPast = newStart < today;
   const wrongNight = getDayOfWeekName(newStart) !== night;
   const unchanged = newStart === currentStart;
+  const weekOffHere = weeksOff.find((w) => w.date === newStart);
 
   const openDialog = () => {
     setNewStart(currentStart);
@@ -110,6 +118,7 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
               value={newStart}
               minDate={today}
               allowedWeekdays={[getDayOfWeek(currentStart)]}
+              disabledDates={weeksOff.map((w) => w.date)}
               onChange={(d) => { setNewStart(d); setError(null); }}
             />
             {wrongNight && (
@@ -118,6 +127,8 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
                 different night, set up a new league.
               </p>
             )}
+            {/* A reminder, not a dead end: the operator can turn that week off back into a play night. */}
+            {weekOffHere && <p className="text-destructive font-medium">{blackoutStartMessage(weekOffHere.label)}</p>}
             {inPast && <p className="text-destructive font-medium">Pick today or a later date.</p>}
             {error && <p className="text-destructive font-medium">{error}</p>}
           </div>
@@ -128,7 +139,7 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
             </Button>
             <Button
               onClick={handleConfirm}
-              disabled={wrongNight || unchanged || inPast}
+              disabled={wrongNight || unchanged || inPast || !!weekOffHere}
               isLoading={processing}
               loadingText="Moving..."
             >

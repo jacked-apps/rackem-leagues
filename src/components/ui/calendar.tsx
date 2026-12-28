@@ -20,6 +20,8 @@ interface CalendarProps {
    * Omit to allow any day.
    */
   allowedWeekdays?: number[];
+  /** Specific dates (YYYY-MM-DD) greyed out in the popup, e.g. a league's weeks off. */
+  disabledDates?: string[];
 }
 
 /**
@@ -36,6 +38,7 @@ export const Calendar: React.FC<CalendarProps> = ({
   minDate,
   maxDate,
   allowedWeekdays,
+  disabledDates,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | null>(
@@ -130,6 +133,7 @@ export const Calendar: React.FC<CalendarProps> = ({
     if (minDate && checkDateISO < minDate) return true;
     if (maxDate && checkDateISO > maxDate) return true;
     if (allowedWeekdays && !allowedWeekdays.includes(checkDate.getDay())) return true;
+    if (disabledDates?.includes(checkDateISO)) return true;
 
     return false;
   };
