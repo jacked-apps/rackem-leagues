@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ChangeStartDateDialog } from './ChangeStartDateDialog';
+import { toast } from '@/lib/toast';
 
 const seasonHasPlay = vi.fn();
 const applySeasonStartChange = vi.fn();
@@ -81,5 +82,28 @@ describe('ChangeStartDateDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Move season' }));
     expect(applySeasonStartChange).toHaveBeenCalledWith('s1', '2046-07-18');
     await waitFor(() => expect(onApplied).toHaveBeenCalled());
+  });
+
+  it('a real failure shows the message plus a coded error with the step detail', async () => {
+    seasonHasPlay.mockResolvedValue(false);
+    applySeasonStartChange.mockResolvedValue({
+      success: false,
+      error: 'The start date could not be changed. Nothing was changed. Please try again.',
+      errorCode: 'SCH-02',
+      detail: 'START_STEP_FAILED: failed while landing week dates | step=landing week dates',
+    });
+    const onApplied = vi.fn();
+    render(<ChangeStartDateDialog seasonId="s1" currentStart="2046-07-04" onApplied={onApplied} />);
+    const open = screen.getByRole('button', { name: 'Change Start Date' });
+    await waitFor(() => expect(open).toBeEnabled());
+    await userEvent.click(open);
+    await pick('2046-07-18');
+    await userEvent.click(screen.getByRole('button', { name: 'Move season' }));
+    expect(await screen.findByText(/Nothing was changed/)).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith(
+      'The start date could not be changed. Nothing was changed. Please try again.',
+      { errorCode: 'SCH-02', detail: 'START_STEP_FAILED: failed while landing week dates | step=landing week dates' },
+    );
+    expect(onApplied).not.toHaveBeenCalled();
   });
 });

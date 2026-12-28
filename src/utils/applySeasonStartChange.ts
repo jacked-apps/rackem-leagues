@@ -1,26 +1,29 @@
 /**
  * @fileoverview Change a season's start date (persistence)
  *
- * Writes a {@link StartChangePlan} (from `seasonStartChange.ts`) to the database:
+ * Operators: Change Start Date on a season's Schedule page. This file:
  *
- *   1. refuse if any match of the season has really been played (the pure step also
- *      refuses a new date in the past). A first night that passed unplayed is fine.
- *   2. delete fixed weeks off that fall outside the moved season
- *   3. park every changing week on a far-future date, then set its new date
- *      (two passes, so UNIQUE(season_id, scheduled_date) never trips mid-way)
- *   4. update seasons.start_date / end_date
- *   5. clear the daily sweep's automatic forfeits (those nights never happened)
- *   6. if the league's "started" date was this season's start, move it too
+ *   1. loads the season's weeks,
+ *   2. works out the new date of every week (`computeStartDateChange`, pure),
+ *   3. hands that plan to the database function `change_season_start_date`
+ *      (migration 20261228192021), which does EVERY write in one transaction:
+ *      all of it happens, or none of it does.
  *
- * Matchups are never re-paired: week rows keep their ids, so every matchup stays
- * with its week. Like the week-off re-flow, the writes are not one transaction; a failure
- * part-way leaves dates that the operator can fix by applying the change again.
+ * The database function also locks the season (two moves can't collide),
+ * re-checks for played games, and refuses if the schedule changed after the
+ * plan was made. Its refusals carry a tag (START_GAMES_PLAYED, ...) that is
+ * turned into a plain sentence here. An unexpected failure carries the step it
+ * was on and Postgres's own reason; that goes to the log and to the error's
+ * Copy text (error code SCH-02), and the operator sees a plain message.
+ *
+ * Matchups are never re-paired: week rows keep their ids, so every matchup
+ * stays with its week.
  */
 import { supabase } from '@/supabaseClient';
 import { logger } from '@/utils/logger';
-import { tempParkingDate } from '@/utils/scheduleReflowApply';
 import { formatLocalDate } from '@/utils/formatters';
 import { computeStartDateChange, type StartChangeWeek } from '@/utils/seasonStartChange';
+import type { ErrorCode } from '@/lib/errorCodes';
 
 export interface StartChangeResult {
   success: boolean;
@@ -28,11 +31,16 @@ export interface StartChangeResult {
   newEndDate?: string;
   /** Plain reason for a failure, ready to show. */
   error?: string;
+  /** Set for real failures (not for expected refusals like "games were played"). */
+  errorCode?: ErrorCode;
+  /** Technical detail for the error's Copy text and the log. */
+  detail?: string;
 }
 
 /**
  * Whether any match in the season has really been played. Once play has begun the
  * start date can no longer move (the operator uses "Insert Week Off" instead).
+ * Used to grey out the button; the database function re-checks the same rule.
  *
  * "Played" = started, finished, waiting on verification, or forfeited by hand.
  * NOT played: a match the daily auto-forfeit sweep settled (`sweep_auto_forfeits`:
@@ -53,59 +61,42 @@ export async function seasonHasPlay(seasonId: string): Promise<boolean> {
   return (count ?? 0) > 0;
 }
 
-/**
- * Undo the daily sweep's automatic forfeits in a season that is being moved: the
- * nights they were settled for never happened, so those matches go back to
- * 'scheduled' with no winner. Only called once `seasonHasPlay` is false, so every
- * 'completed' match here is a sweep result (no start or finish time).
- */
-async function clearSweepForfeits(seasonId: string): Promise<string | null> {
-  const { error } = await supabase
-    .from('matches')
-    .update({ status: 'scheduled', winner_team_id: null })
-    .eq('season_id', seasonId)
-    .eq('status', 'completed')
-    .is('started_at', null)
-    .is('completed_at', null);
-  return error ? error.message : null;
-}
+/** The database function's expected refusals, as plain sentences. */
+const REFUSALS: Record<string, string> = {
+  START_GAMES_PLAYED:
+    'Games have already been played, so the start date can no longer move. Use Insert Week Off instead.',
+  START_SCHEDULE_CHANGED:
+    'The schedule changed after you opened this window (someone may have just moved it). Nothing was changed. Close the window and try again.',
+  START_SEASON_NOT_FOUND: 'This season could not be found. Nothing was changed. Reload the page.',
+  START_WEEK_NOT_IN_SEASON:
+    'The schedule changed while you were working. Nothing was changed. Reload the page and try again.',
+};
 
 /**
- * Move a season to a new first night and re-date its weeks.
+ * Move a season to a new first night and re-date its weeks, all or nothing.
  *
  * @param seasonId - The season to move.
  * @param newStart - The new first night, YYYY-MM-DD (same night of the week).
- * @returns Success with the new start/end, or a plain failure reason. Never throws.
+ * @returns Success with the new start/end, or a plain failure reason (plus an
+ *   error code and detail for real failures). Never throws.
  */
 export async function applySeasonStartChange(
   seasonId: string,
   newStart: string,
 ): Promise<StartChangeResult> {
-  const fail = (message: string, detail?: string): StartChangeResult => {
-    if (detail) logger.error('Start date change failed', { seasonId, error: detail });
-    return { success: false, error: message };
-  };
-
-  try {
-    if (await seasonHasPlay(seasonId)) {
-      return fail('Games have already been played, so the start date can no longer move. Use Insert Week Off instead.');
-    }
-  } catch (err) {
-    return fail('Could not check the season. Please try again.', String(err));
-  }
-
-  const { data: season, error: seasonErr } = await supabase
-    .from('seasons')
-    .select('league_id, start_date')
-    .eq('id', seasonId)
-    .single();
-  if (seasonErr || !season) return fail('Could not load the season. Please try again.', seasonErr?.message);
-
   const { data: rows, error: weeksErr } = await supabase
     .from('season_weeks')
     .select('id, scheduled_date, week_name, week_type, notes')
     .eq('season_id', seasonId);
-  if (weeksErr) return fail('Could not load the schedule. Please try again.', weeksErr.message);
+  if (weeksErr) {
+    logger.error('Start date change: loading the schedule failed', { seasonId, error: weeksErr.message });
+    return {
+      success: false,
+      error: 'Could not load the schedule. Nothing was changed. Please try again.',
+      errorCode: 'SCH-01',
+      detail: `loading season_weeks: ${weeksErr.message}`,
+    };
+  }
 
   const weeks: StartChangeWeek[] = (rows ?? []).map((r) => ({
     id: r.id,
@@ -114,49 +105,41 @@ export async function applySeasonStartChange(
     label: r.notes ?? r.week_name,
   }));
 
+  // Wrong night, a past date, the same date: plain refusals from the pure step.
   let plan;
   try {
     plan = computeStartDateChange(weeks, newStart, formatLocalDate(new Date()));
   } catch (err) {
-    return fail(err instanceof Error ? err.message : String(err));
+    return { success: false, error: err instanceof Error ? err.message : String(err) };
   }
+  // The first night the plan was made from; the database refuses if it moved since.
+  const expectedStart = weeks.map((w) => w.date).sort()[0];
 
-  if (plan.deleteWeekIds.length > 0) {
-    const { error } = await supabase.from('season_weeks').delete().in('id', plan.deleteWeekIds);
-    if (error) return fail('Could not move the schedule. Please try again.', error.message);
+  const { error } = await supabase.rpc('change_season_start_date', {
+    p_season_id: seasonId,
+    p_expected_start: expectedStart,
+    p_new_start: plan.newStartDate,
+    p_new_end: plan.newEndDate,
+    p_delete_week_ids: plan.deleteWeekIds,
+    p_date_updates: plan.dateUpdates,
+  });
+
+  if (error) {
+    const tag = /^(START_[A-Z_]+):/.exec(error.message)?.[1];
+    if (tag && REFUSALS[tag]) {
+      logger.warn('Start date change refused', { seasonId, newStart, reason: error.message });
+      return { success: false, error: REFUSALS[tag] };
+    }
+    // Unexpected: the database names the step and its own reason in `details`.
+    const detail = [error.message, error.details].filter(Boolean).join(' | ');
+    logger.error('Start date change failed; nothing was changed', { seasonId, newStart, detail });
+    return {
+      success: false,
+      error: 'The start date could not be changed. Nothing was changed. Please try again.',
+      errorCode: 'SCH-02',
+      detail,
+    };
   }
-
-  // Pass 1 parks, pass 2 lands: no two rows ever share a night in between.
-  for (let i = 0; i < plan.dateUpdates.length; i++) {
-    const { error } = await supabase
-      .from('season_weeks')
-      .update({ scheduled_date: tempParkingDate(i) })
-      .eq('id', plan.dateUpdates[i].id);
-    if (error) return fail('Could not move the schedule. Please try again.', error.message);
-  }
-  for (const u of plan.dateUpdates) {
-    const { error } = await supabase.from('season_weeks').update({ scheduled_date: u.date }).eq('id', u.id);
-    if (error) return fail('The schedule only partly moved. Apply the change again to finish it.', error.message);
-  }
-
-  const { error: datesErr } = await supabase
-    .from('seasons')
-    .update({ start_date: plan.newStartDate, end_date: plan.newEndDate })
-    .eq('id', seasonId);
-  if (datesErr) return fail('The weeks moved, but the season dates did not update. Apply the change again.', datesErr.message);
-
-  const sweepErr = await clearSweepForfeits(seasonId);
-  if (sweepErr) {
-    return fail('The season moved, but some automatic forfeits were not cleared. Apply the change again.', sweepErr);
-  }
-
-  // The league's "Started" date follows its first season's start.
-  const { error: leagueErr } = await supabase
-    .from('leagues')
-    .update({ league_start_date: plan.newStartDate })
-    .eq('id', season.league_id)
-    .eq('league_start_date', season.start_date);
-  if (leagueErr) logger.error('Start date change: league start not updated', { seasonId, error: leagueErr.message });
 
   return { success: true, newStartDate: plan.newStartDate, newEndDate: plan.newEndDate };
 }

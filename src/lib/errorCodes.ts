@@ -25,6 +25,10 @@ export const ERROR_CODES = {
   'INV-07': 'Something unexpected broke during Invite Only. The detail has the thrown error.',
   'INV-08': 'A new player was added with an email, but the invite email did not go out. Check send-invite / SMTP.',
   'INV-09': 'Creating a placeholder player failed. Check the detail (permissions, missing name/city).',
+
+  // Schedule (Change Start Date: utils/applySeasonStartChange.ts)
+  'SCH-01': 'Change Start Date could not load the season\'s weeks (season_weeks select). Nothing was changed. Check the detail.',
+  'SCH-02': 'The change_season_start_date database function failed; it rolled back, nothing was changed. The detail names the step (step=...) and the Postgres error.',
 } as const;
 
 /** A known error code. */

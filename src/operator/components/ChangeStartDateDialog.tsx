@@ -71,7 +71,10 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
     const result = await applySeasonStartChange(seasonId, newStart);
     setProcessing(false);
     if (!result.success) {
-      setError(result.error ?? 'Could not change the start date. Please try again.');
+      const message = result.error ?? 'Could not change the start date. Please try again.';
+      setError(message);
+      // Real failures also get a toast with the error code and a Copy button.
+      if (result.errorCode) toast.error(message, { errorCode: result.errorCode, detail: result.detail });
       return;
     }
     toast.success(`Season now starts ${fmt(newStart)}${result.newEndDate ? ` and ends ${fmt(result.newEndDate)}` : ''}.`);

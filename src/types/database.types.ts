@@ -4509,6 +4509,17 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: Json
       }
+      change_season_start_date: {
+        Args: {
+          p_date_updates: Json
+          p_delete_week_ids: string[]
+          p_expected_start: string
+          p_new_end: string
+          p_new_start: string
+          p_season_id: string
+        }
+        Returns: Json
+      }
       claim_invite_token: {
         Args: { p_token: string; p_user_id: string }
         Returns: {

@@ -10,12 +10,15 @@
  *  - leaves ANOTHER season's weeks alone,
  *  - still moves after the daily sweep auto-forfeited its first night (the night
  *    never happened), and clears those forfeits; another season's are left alone,
+ *  - is all or nothing: a failure halfway changes nothing and names the step;
+ *    a plan from an out-of-date schedule or touching another season is refused,
  *  - is refused once a match has been started.
  * Dates sit ~20 years ahead so every new start is in the future.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'crypto';
 import { executeSql } from '@/test/dbTestUtils';
+import { supabase } from '@/supabaseClient';
 import { applySeasonStartChange, seasonHasPlay } from '@/utils/applySeasonStartChange';
 
 const ids = {
@@ -175,6 +178,47 @@ describe('applySeasonStartChange', () => {
     const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
     expect(byId[ids.m1]).toMatchObject({ status: 'scheduled', winner_team_id: null });
     expect(byId[ids.mOther]).toMatchObject({ status: 'completed', winner_team_id: ids.team });
+  });
+
+  // --- All or nothing: the database function rolls back every write on failure ---
+
+  /** Call the database function directly with a hand-made (bad) plan. */
+  const rawMove = (over: Record<string, unknown>) =>
+    supabase.rpc('change_season_start_date', {
+      p_season_id: ids.season,
+      p_expected_start: '2046-06-13',
+      p_new_start: '2046-06-20',
+      p_new_end: '2046-07-11',
+      p_delete_week_ids: [],
+      p_date_updates: [],
+      ...over,
+    } as never);
+
+  it('a failure halfway through changes nothing, and names the step', async () => {
+    const before = await readWeeks();
+    const seasonBefore = await readSeason();
+    // Landing week 1 on week 2's night (week 2 isn't moving) breaks the
+    // one-week-per-night rule AFTER the parking step has already run.
+    const { error } = await rawMove({
+      p_date_updates: [{ id: ids.w1, date: '2046-06-20' }],
+    });
+    expect(error?.message).toMatch(/^START_STEP_FAILED: failed while landing week dates/);
+    expect(error?.details).toMatch(/step=landing week dates; sqlstate=23505/);
+    // Nothing moved: no week left parked, season dates untouched.
+    expect(await readWeeks()).toEqual(before);
+    expect(await readSeason()).toEqual(seasonBefore);
+  });
+
+  it('refuses a plan made from an out-of-date schedule', async () => {
+    const { error } = await rawMove({ p_expected_start: '2046-06-06' });
+    expect(error?.message).toMatch(/^START_SCHEDULE_CHANGED/);
+    expect((await readWeeks())[0].date).toBe('2046-06-13');
+  });
+
+  it("refuses a plan that touches another season's week", async () => {
+    const { error } = await rawMove({ p_date_updates: [{ id: ids.otherWeek, date: '2046-06-20' }] });
+    expect(error?.message).toMatch(/^START_WEEK_NOT_IN_SEASON/);
+    expect(await readWeeks(ids.other)).toEqual([{ id: ids.otherWeek, date: '2046-06-06' }]);
   });
 
   it('is locked once a match has been started', async () => {
