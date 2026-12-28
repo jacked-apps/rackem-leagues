@@ -37,10 +37,13 @@ export interface TeamJoinView {
   /**
    * The signed-in caller's existing request status on this team, if any —
    * 'pending' (already waiting), 'approved' (already in) or 'rejected' (their
-   * latest request was declined). Null for an anonymous reader or someone
-   * with no request yet.
+   * latest request was declined and they haven't OK'd it yet). Null for an
+   * anonymous reader, someone with no request yet, or a decline already OK'd
+   * (so the link offers Ask to join again).
    */
   viewer_request_status: 'pending' | 'approved' | 'rejected' | null;
+  /** That request's id (the decline's OK acknowledges it). */
+  viewer_request_id?: string | null;
 }
 
 /** Empty/invalid view, used when the token resolves to nothing. */
