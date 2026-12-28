@@ -1,0 +1,7 @@
+[
+  {
+    "text": "Captains: a join request is now a short card that says who asked to join your team, with the buttons right on it. No placeholders on the team? Just Add to team or Decline. If there are, it asks whether they've played as one of your placeholders, and Yes, pick who lists only your placeholders, the likely match and similar names first.",
+    "kind": "improvement",
+    "audience": "captains"
+  }
+]
