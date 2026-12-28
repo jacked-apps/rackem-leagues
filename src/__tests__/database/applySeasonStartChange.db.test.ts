@@ -9,6 +9,7 @@
  *  - updates seasons.start_date / end_date and the league's start date,
  *  - leaves ANOTHER season's weeks alone,
  *  - is refused once a match has been started.
+ * Dates sit ~20 years ahead so the season never counts as already started.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'crypto';
@@ -63,23 +64,23 @@ beforeAll(async () => {
   );
   await executeSql(
     `INSERT INTO leagues (id, organization_id, game_type, day_of_week, league_start_date)
-     VALUES ($1,$2,'eight_ball','wednesday','2026-07-01')`,
+     VALUES ($1,$2,'eight_ball','wednesday','2046-06-06')`,
     [ids.league, ids.org],
   );
   await executeSql(
     `INSERT INTO seasons (id, league_id, season_name, start_date, end_date, season_length)
-     VALUES ($1,$3,'Start Season','2026-07-01','2026-07-29',10),
-            ($2,$3,'Other Season','2026-07-01','2026-07-01',10)`,
+     VALUES ($1,$3,'Start Season','2046-06-06','2046-07-04',10),
+            ($2,$3,'Other Season','2046-06-06','2046-06-06',10)`,
     [ids.season, ids.other, ids.league],
   );
   const weekRows: Array<[string, string, string, string, string, string | null]> = [
-    [ids.w1, ids.season, '2026-07-01', 'Week 1', 'regular', null],
-    [ids.hol, ids.season, '2026-07-08', 'Holiday', 'blackout', 'Holiday'],
-    [ids.w2, ids.season, '2026-07-15', 'Week 2', 'regular', null],
-    [ids.brk, ids.season, '2026-07-22', 'Season End Break', 'blackout', null],
-    [ids.po, ids.season, '2026-07-29', 'Playoffs', 'playoffs', null],
+    [ids.w1, ids.season, '2046-06-06', 'Week 1', 'regular', null],
+    [ids.hol, ids.season, '2046-06-13', 'Holiday', 'blackout', 'Holiday'],
+    [ids.w2, ids.season, '2046-06-20', 'Week 2', 'regular', null],
+    [ids.brk, ids.season, '2046-06-27', 'Season End Break', 'blackout', null],
+    [ids.po, ids.season, '2046-07-04', 'Playoffs', 'playoffs', null],
     // A different season on the same night: must not move.
-    [ids.otherWeek, ids.other, '2026-07-01', 'Week 1', 'regular', null],
+    [ids.otherWeek, ids.other, '2046-06-06', 'Week 1', 'regular', null],
   ];
   for (const [id, season, date, name, type, notes] of weekRows) {
     await executeSql(
@@ -110,44 +111,44 @@ describe('applySeasonStartChange', () => {
   it('moves the season two weeks later around the holiday, matches stay bound', async () => {
     const before = await readBindings();
     // New start 7/15: the 7/08 holiday is now before the season and is dropped.
-    const result = await applySeasonStartChange(ids.season, '2026-07-15');
-    expect(result).toEqual({ success: true, newStartDate: '2026-07-15', newEndDate: '2026-08-05' });
+    const result = await applySeasonStartChange(ids.season, '2046-06-20');
+    expect(result).toEqual({ success: true, newStartDate: '2046-06-20', newEndDate: '2046-07-11' });
     expect(await readWeeks()).toEqual([
-      { id: ids.w1, date: '2026-07-15' },
-      { id: ids.w2, date: '2026-07-22' },
-      { id: ids.brk, date: '2026-07-29' },
-      { id: ids.po, date: '2026-08-05' },
+      { id: ids.w1, date: '2046-06-20' },
+      { id: ids.w2, date: '2046-06-27' },
+      { id: ids.brk, date: '2046-07-04' },
+      { id: ids.po, date: '2046-07-11' },
     ]);
-    expect(await readSeason()).toEqual({ start: '2026-07-15', end: '2026-08-05', league: '2026-07-15' });
+    expect(await readSeason()).toEqual({ start: '2046-06-20', end: '2046-07-11', league: '2046-06-20' });
     expect(await readBindings()).toEqual(before);
-    expect(await readWeeks(ids.other)).toEqual([{ id: ids.otherWeek, date: '2026-07-01' }]);
+    expect(await readWeeks(ids.other)).toEqual([{ id: ids.otherWeek, date: '2046-06-06' }]);
   });
 
   it('moves it back earlier', async () => {
-    const result = await applySeasonStartChange(ids.season, '2026-07-01');
+    const result = await applySeasonStartChange(ids.season, '2046-06-06');
     expect(result.success).toBe(true);
     expect(await readWeeks()).toEqual([
-      { id: ids.w1, date: '2026-07-01' },
-      { id: ids.w2, date: '2026-07-08' },
-      { id: ids.brk, date: '2026-07-15' },
-      { id: ids.po, date: '2026-07-22' },
+      { id: ids.w1, date: '2046-06-06' },
+      { id: ids.w2, date: '2046-06-13' },
+      { id: ids.brk, date: '2046-06-20' },
+      { id: ids.po, date: '2046-06-27' },
     ]);
-    expect(await readSeason()).toEqual({ start: '2026-07-01', end: '2026-07-22', league: '2026-07-01' });
+    expect(await readSeason()).toEqual({ start: '2046-06-06', end: '2046-06-27', league: '2046-06-06' });
   });
 
   it('refuses a different night of the week and changes nothing', async () => {
-    const result = await applySeasonStartChange(ids.season, '2026-07-02');
+    const result = await applySeasonStartChange(ids.season, '2046-06-07');
     expect(result.success).toBe(false);
-    expect((await readWeeks())[0].date).toBe('2026-07-01');
+    expect((await readWeeks())[0].date).toBe('2046-06-06');
   });
 
   it('is locked once a match has been started', async () => {
     expect(await seasonHasPlay(ids.season)).toBe(false);
     await executeSql(`UPDATE matches SET started_at=now() WHERE id=$1`, [ids.m1]);
     expect(await seasonHasPlay(ids.season)).toBe(true);
-    const result = await applySeasonStartChange(ids.season, '2026-07-08');
+    const result = await applySeasonStartChange(ids.season, '2046-06-13');
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/already been played/);
-    expect((await readWeeks())[0].date).toBe('2026-07-01');
+    expect((await readWeeks())[0].date).toBe('2046-06-06');
   });
 });

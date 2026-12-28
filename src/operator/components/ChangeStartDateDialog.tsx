@@ -4,8 +4,9 @@
  * Operators: the "Change Start Date" button on a season's Schedule page and the
  * dialog it opens. The operator picks a new first night (same night of the week);
  * every week moves with it, matchups stay with their weeks, and holiday / championship
- * weeks off stay on their real dates. Once any game has been played the button is
- * locked (the operator uses "Insert Week Off" instead).
+ * weeks off stay on their real dates. Only a season that hasn't started can move: the
+ * button locks once its first night has passed or any game has been played (the
+ * operator uses "Insert Week Off" instead).
  *
  * The work is done by `applySeasonStartChange`; this file is only the UI.
  */
@@ -21,7 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
-import { getDayOfWeekName, parseLocalDate } from '@/utils/formatters';
+import { formatLocalDate, getDayOfWeekName, parseLocalDate } from '@/utils/formatters';
 import { applySeasonStartChange, seasonHasPlay } from '@/utils/applySeasonStartChange';
 
 interface ChangeStartDateDialogProps {
@@ -51,7 +52,10 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
     return () => { live = false; };
   }, [seasonId, currentStart]);
 
+  const today = formatLocalDate(new Date());
+  const started = currentStart < today;
   const night = getDayOfWeekName(currentStart);
+  const inPast = newStart < today;
   const wrongNight = getDayOfWeekName(newStart) !== night;
   const unchanged = newStart === currentStart;
 
@@ -77,11 +81,13 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
 
   return (
     <div className="mt-2">
-      <Button size="sm" variant="outline" disabled={locked !== false} onClick={openDialog} loadingText="none">
+      <Button size="sm" variant="outline" disabled={started || locked !== false} onClick={openDialog} loadingText="none">
         Change Start Date
       </Button>
-      {locked && (
-        <p className="text-xs text-muted-foreground mt-1">Locked: games have been played.</p>
+      {(started || locked) && (
+        <p className="text-xs text-muted-foreground mt-1">
+          {started ? 'Locked: the season has started.' : 'Locked: games have been played.'}
+        </p>
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -96,12 +102,13 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
           </DialogHeader>
 
           <div className="py-2 space-y-2 text-sm">
-            <Calendar value={newStart} onChange={(d) => { setNewStart(d); setError(null); }} />
+            <Calendar value={newStart} minDate={today} onChange={(d) => { setNewStart(d); setError(null); }} />
             {wrongNight && (
               <p className="text-destructive font-medium">
                 That's a {getDayOfWeekName(newStart)}. This league plays on {night}s.
               </p>
             )}
+            {inPast && <p className="text-destructive font-medium">Pick today or a later date.</p>}
             {error && <p className="text-destructive font-medium">{error}</p>}
           </div>
 
@@ -111,7 +118,7 @@ export function ChangeStartDateDialog({ seasonId, currentStart, onApplied }: Cha
             </Button>
             <Button
               onClick={handleConfirm}
-              disabled={wrongNight || unchanged}
+              disabled={wrongNight || unchanged || inPast}
               isLoading={processing}
               loadingText="Moving..."
             >

@@ -1,6 +1,6 @@
 [
   {
-    "text": "Operators: a season's start date can now be changed on its Schedule page, until the first game is played. Every week moves with it and the matchups stay the same.",
+    "text": "Operators: a season's start date can now be changed on its Schedule page, before the season's first night. Every week moves with it and the matchups stay the same.",
     "kind": "feature",
     "audience": "operators"
   }

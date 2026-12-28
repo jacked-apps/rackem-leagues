@@ -34,20 +34,20 @@
 --   [x] Step 4: 130 placeholder members from seed_fake_members.sql
 --               (Florida-spread pool to fill rosters / test player search).
 --   [x] Step 5: League 1 — "3v3 old school" (8-Ball Tuesday) starting
---               today. 16-week season + break + playoffs, 4 teams (each
+--               the next Tuesday. 16-week season + break + playoffs, 4 teams (each
 --               rostered captain + 4 placeholders = 5), 34 matches.
 --   [x] Step 6: League 2 — "Standard 5v5" (8-Ball Wednesday) starting
---               today+1. Same shape as League 1 but lineup_size=5,
+--               the next Wednesday. Same shape as League 1 but lineup_size=5,
 --               handicap_type=percentage, points_system=bca_tiered,
 --               team_format=8_man. Different 16 placeholders for rosters.
 --   [x] Step 7: League 3 — "Fargo 5v5" (8-Ball Thursday) starting
---               today+2. lineup_size=5, handicap_type=fargo,
+--               the next Thursday. lineup_size=5, handicap_type=fargo,
 --               points_system=differential, team_format=5_man. Another
 --               16 distinct placeholders for rosters.
 --
--- Date handling: all dates are computed with CURRENT_DATE and offsets,
--- so the leagues always "start today / today+1 / today+2" regardless of
--- when you run this script.
+-- Date handling: each league starts on its own night — the next Tuesday /
+-- Wednesday / Thursday on or after the day you run this script — so the
+-- seasons are always current and the dates match the league's night.
 --
 -- Captain assignment across all 3 leagues
 --
@@ -522,8 +522,8 @@ INSERT INTO members (first_name, last_name, nickname, phone, email, address, cit
 --
 -- All in one DO block so we can use variables for IDs and arrays. The
 -- league captures the "3v3 old school" setup from the LO wizard. Dates
--- are dynamic (CURRENT_DATE + offsets) so the league always starts
--- "today" no matter when this script runs.
+-- are dynamic (the next Tuesday on or after today) so the league is
+-- always current no matter when this script runs.
 -- ============================================================================
 
 DO $$
@@ -566,6 +566,8 @@ DECLARE
     ARRAY[4,1], ARRAY[3,2]
   ];
   v_pair_idx    INT;
+  -- First night = the next Tuesday on or after today (the league plays Tuesdays).
+  v_start       DATE := (CURRENT_DATE + ((2 - EXTRACT(DOW FROM CURRENT_DATE)::int + 7) % 7));
 BEGIN
   ----------------------------------------------------------------------------
   -- League + preferences (trigger created the empty prefs row; UPSERT into it)
@@ -580,7 +582,7 @@ BEGIN
     golden_break_counts_as_win
   ) VALUES (
     v_league_id, v_org_id, 'eight_ball', 'tuesday', '3v3 old school',
-    CURRENT_DATE, 'active',
+    v_start, 'active',
     'standard', 'standard', 'standard',
     FALSE
   );
@@ -606,7 +608,9 @@ BEGIN
     v_venue_id, v_org_id, 'Sams''s Billiards',
     '123 Main St', 'Springfield', 'FL', '11111', '111-111-1111',
     0, 0, ARRAY[1, 2, 3, 4]
-  );
+  )
+  -- Kept when only the leagues are rebuilt (scripts/dev-fresh-seasons.mjs).
+  ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO league_venues (
     league_id, venue_id,
@@ -628,7 +632,7 @@ BEGIN
   ) VALUES (
     v_season_id, v_league_id,
     '8-Ball Tuesday 3v3 old school Spring 2026',
-    CURRENT_DATE, CURRENT_DATE + INTERVAL '16 weeks', 16, 'active'
+    v_start, v_start + INTERVAL '16 weeks', 16, 'active'
   );
 
   -- 16 regular weeks (capture ids in array for match scheduling).
@@ -636,7 +640,7 @@ BEGIN
     INSERT INTO season_weeks (season_id, scheduled_date, week_name, week_type)
     VALUES (
       v_season_id,
-      CURRENT_DATE + ((v_i - 1) * INTERVAL '7 days'),
+      v_start + ((v_i - 1) * INTERVAL '7 days'),
       'Week ' || v_i,
       'regular'
     )
@@ -648,7 +652,7 @@ BEGIN
   INSERT INTO season_weeks (season_id, scheduled_date, week_name, week_type)
   VALUES (
     v_season_id,
-    CURRENT_DATE + (16 * INTERVAL '7 days'),
+    v_start + (16 * INTERVAL '7 days'),
     'Season End Break',
     'blackout'
   );
@@ -657,7 +661,7 @@ BEGIN
   INSERT INTO season_weeks (season_id, scheduled_date, week_name, week_type)
   VALUES (
     v_season_id,
-    CURRENT_DATE + (17 * INTERVAL '7 days'),
+    v_start + (17 * INTERVAL '7 days'),
     'Playoffs',
     'playoffs'
   )
@@ -772,8 +776,8 @@ END $$;
 -- chunk of the placeholder pool for rosters.
 --
 -- v_l index meaning:
---   v_l = 1  →  Standard 5v5  (Wednesday, today+1, percentage handicap)
---   v_l = 2  →  Fargo 5v5     (Thursday,  today+2, fargo handicap)
+--   v_l = 1  →  Standard 5v5  (next Wednesday, percentage handicap)
+--   v_l = 2  →  Fargo 5v5     (next Thursday, fargo handicap)
 -- ============================================================================
 
 DO $$
@@ -819,7 +823,7 @@ DECLARE
     '7e7e7e7e-bbbb-3333-3333-7e7e7e7e7e7e'::uuid,
     '7e7e7e7e-bbbb-4444-4444-7e7e7e7e7e7e'::uuid
   ];
-  v_day_offsets        INT[]  := ARRAY[1, 2];           -- start_date offsets from CURRENT_DATE
+  v_day_numbers        INT[]  := ARRAY[3, 4];           -- start on the next Wednesday / Thursday
   v_days_of_week       TEXT[] := ARRAY['wednesday', 'thursday'];
   v_divisions          TEXT[] := ARRAY['Standard 5v5', 'Fargo 5v5'];
   v_season_names       TEXT[] := ARRAY[
@@ -857,7 +861,7 @@ BEGIN
     ];
     v_week_ids   := ARRAY[]::UUID[];
     v_pidx       := 1;
-    v_start_date := CURRENT_DATE + v_day_offsets[v_l];
+    v_start_date := CURRENT_DATE + ((v_day_numbers[v_l] - EXTRACT(DOW FROM CURRENT_DATE)::int + 7) % 7);
 
     --------------------------------------------------------------------------
     -- League + preferences (trigger created the empty prefs row; UPDATE it)
@@ -1067,9 +1071,9 @@ BEGIN
   RAISE NOTICE '  Tester Org — dev as owner, mock Stripe payment-verified';
   RAISE NOTICE '  Sams''s Billiards venue (4 bar-box tables, shared across leagues)';
   RAISE NOTICE '  % leagues:', v_league_count;
-  RAISE NOTICE '    L1 "3v3 old school"     — Tuesday   — starts %', CURRENT_DATE;
-  RAISE NOTICE '    L2 "Standard 5v5"       — Wednesday — starts %', CURRENT_DATE + 1;
-  RAISE NOTICE '    L3 "Fargo 5v5"          — Thursday  — starts %', CURRENT_DATE + 2;
+  RAISE NOTICE '    L1 "3v3 old school"     — Tuesday   — starts %', (CURRENT_DATE + ((2 - EXTRACT(DOW FROM CURRENT_DATE)::int + 7) % 7));
+  RAISE NOTICE '    L2 "Standard 5v5"       — Wednesday — starts %', (CURRENT_DATE + ((3 - EXTRACT(DOW FROM CURRENT_DATE)::int + 7) % 7));
+  RAISE NOTICE '    L3 "Fargo 5v5"          — Thursday  — starts %', (CURRENT_DATE + ((4 - EXTRACT(DOW FROM CURRENT_DATE)::int + 7) % 7));
   RAISE NOTICE '  Each league: 16 regular weeks + break + playoffs, 4 teams, captain+4 roster';
   RAISE NOTICE '  % teams across the 3 leagues', v_team_count;
   RAISE NOTICE '  % matches scheduled (auto match_lineups via trigger)', v_match_count;

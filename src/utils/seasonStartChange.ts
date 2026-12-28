@@ -15,7 +15,8 @@
  *    or after the new last night) no longer belongs to it and is deleted.
  *
  * The new start must land on the season's weekly grid (the same night of the week),
- * so the league's play night never changes here.
+ * so the league's play night never changes here. Only a season that hasn't started
+ * can move: its first night must still be today or later, and so must the new one.
  */
 import { parseLocalDate, formatLocalDate } from '@/utils/formatters';
 
@@ -66,9 +67,10 @@ export const movesWithSeason = (w: StartChangeWeek): boolean =>
  *
  * @param weeks - All `season_weeks` rows of the season (any order).
  * @param newStart - The new first night, YYYY-MM-DD.
+ * @param today - Today, YYYY-MM-DD (passed in so the logic stays pure).
  * @returns The plan to persist.
- * @throws If the schedule is empty, the new start is the current start, or it is not
- *   on the same night of the week as the current schedule.
+ * @throws If the schedule is empty, the season has already started, the new start is
+ *   in the past or is the current start, or it is not on the same night of the week.
  *
  * @example
  * // Wednesdays 7/01, 7/08, 7/15 + holiday 7/22 fixed; move start to 7/08:
@@ -77,11 +79,16 @@ export const movesWithSeason = (w: StartChangeWeek): boolean =>
 export function computeStartDateChange(
   weeks: StartChangeWeek[],
   newStart: string,
+  today: string,
 ): StartChangePlan {
   if (weeks.length === 0) throw new Error('This season has no schedule to move.');
 
   const sorted = [...weeks].sort((a, b) => a.date.localeCompare(b.date));
   const currentStart = sorted[0].date;
+  if (currentStart < today) {
+    throw new Error('This season has already started, so its start date can no longer change.');
+  }
+  if (newStart < today) throw new Error('Pick today or a later date.');
   if (newStart === currentStart) throw new Error('That is already the start date.');
   if (daysBetween(currentStart, newStart) % 7 !== 0) {
     throw new Error('The new start must be on the same night of the week as the season.');

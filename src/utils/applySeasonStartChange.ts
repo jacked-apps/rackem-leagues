@@ -3,7 +3,8 @@
  *
  * Writes a {@link StartChangePlan} (from `seasonStartChange.ts`) to the database:
  *
- *   1. refuse if any match of the season has been started or played
+ *   1. refuse if any match of the season has been started or played (the pure step
+ *      also refuses a season whose first night has passed, or a new date in the past)
  *   2. delete fixed weeks off that fall outside the moved season
  *   3. park every changing week on a far-future date, then set its new date
  *      (two passes, so UNIQUE(season_id, scheduled_date) never trips mid-way)
@@ -17,6 +18,7 @@
 import { supabase } from '@/supabaseClient';
 import { logger } from '@/utils/logger';
 import { tempParkingDate } from '@/utils/scheduleReflowApply';
+import { formatLocalDate } from '@/utils/formatters';
 import { computeStartDateChange, type StartChangeWeek } from '@/utils/seasonStartChange';
 
 export interface StartChangeResult {
@@ -90,7 +92,7 @@ export async function applySeasonStartChange(
 
   let plan;
   try {
-    plan = computeStartDateChange(weeks, newStart);
+    plan = computeStartDateChange(weeks, newStart, formatLocalDate(new Date()));
   } catch (err) {
     return fail(err instanceof Error ? err.message : String(err));
   }

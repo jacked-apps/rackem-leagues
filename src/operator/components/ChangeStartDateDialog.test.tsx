@@ -36,33 +36,40 @@ describe('ChangeStartDateDialog', () => {
 
   it('is locked once games have been played', async () => {
     seasonHasPlay.mockResolvedValue(true);
-    render(<ChangeStartDateDialog seasonId="s1" currentStart="2026-07-01" onApplied={vi.fn()} />);
+    render(<ChangeStartDateDialog seasonId="s1" currentStart="2046-07-04" onApplied={vi.fn()} />);
     expect(await screen.findByText(/Locked: games have been played/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change Start Date' })).toBeDisabled();
+  });
+
+  it('is locked once the first night has passed, even with no games played', async () => {
+    seasonHasPlay.mockResolvedValue(false);
+    render(<ChangeStartDateDialog seasonId="s1" currentStart="2020-01-01" onApplied={vi.fn()} />);
+    expect(await screen.findByText(/Locked: the season has started/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Change Start Date' })).toBeDisabled();
   });
 
   it('refuses a different night of the week', async () => {
     seasonHasPlay.mockResolvedValue(false);
-    render(<ChangeStartDateDialog seasonId="s1" currentStart="2026-07-01" onApplied={vi.fn()} />);
+    render(<ChangeStartDateDialog seasonId="s1" currentStart="2046-07-04" onApplied={vi.fn()} />);
     const open = screen.getByRole('button', { name: 'Change Start Date' });
     await waitFor(() => expect(open).toBeEnabled());
     await userEvent.click(open);
-    await pick('2026-07-09');
+    await pick('2046-07-12');
     expect(screen.getByText(/That's a Thursday. This league plays on Wednesdays./)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Move season' })).toBeDisabled();
   });
 
   it('moves the season to the picked night', async () => {
     seasonHasPlay.mockResolvedValue(false);
-    applySeasonStartChange.mockResolvedValue({ success: true, newStartDate: '2026-07-15', newEndDate: '2026-08-05' });
+    applySeasonStartChange.mockResolvedValue({ success: true, newStartDate: '2046-07-18', newEndDate: '2046-08-08' });
     const onApplied = vi.fn();
-    render(<ChangeStartDateDialog seasonId="s1" currentStart="2026-07-01" onApplied={onApplied} />);
+    render(<ChangeStartDateDialog seasonId="s1" currentStart="2046-07-04" onApplied={onApplied} />);
     const open = screen.getByRole('button', { name: 'Change Start Date' });
     await waitFor(() => expect(open).toBeEnabled());
     await userEvent.click(open);
-    await pick('2026-07-15');
+    await pick('2046-07-18');
     await userEvent.click(screen.getByRole('button', { name: 'Move season' }));
-    expect(applySeasonStartChange).toHaveBeenCalledWith('s1', '2026-07-15');
+    expect(applySeasonStartChange).toHaveBeenCalledWith('s1', '2046-07-18');
     await waitFor(() => expect(onApplied).toHaveBeenCalled());
   });
 });

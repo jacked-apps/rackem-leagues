@@ -65,9 +65,9 @@ without filling out registration / profile / LO-application forms by hand.
   application)
 - **Sams's Billiards** venue (4 bar-box tables)
 - **3 leagues**, each with a 16-week season + season-end-break + playoffs:
-  - "3v3 old school" — 8-Ball Tuesday — starts today
-  - "Standard 5v5" — 8-Ball Wednesday — starts today+1 (percentage handicap)
-  - "Fargo 5v5" — 8-Ball Thursday — starts today+2 (fargo handicap)
+  - "3v3 old school" — 8-Ball Tuesday — starts the next Tuesday
+  - "Standard 5v5" — 8-Ball Wednesday — starts the next Wednesday (percentage handicap)
+  - "Fargo 5v5" — 8-Ball Thursday — starts the next Thursday (fargo handicap)
 - **4 teams per league**, each rostered with captain + 4 unique placeholder
   players (no roster overlap across leagues)
 - **~102 matches** scheduled across the 3 seasons (match_lineups auto-created
@@ -82,6 +82,12 @@ time — it cleans up its own state at the top before re-inserting. After a
 > **Heads-up:** `dev_starting_point.sql` only runs against the local Postgres
 > database (the DO block at the top refuses anything else). Never run it
 > against a hosted Supabase project.
+
+### Just want fresh leagues?
+
+Seasons going stale (end-of-season buttons showing)? Run `pnpm run dev:fresh-seasons`.
+It rebuilds only the three seed leagues so they start this week, and keeps your
+logins, players and anything else you made. Local database only.
 
 ### Re-running from scratch
 

@@ -17,6 +17,9 @@ const weeks: StartChangeWeek[] = [
   { id: 'po', date: '2026-08-05', weekType: 'playoffs', label: 'Playoffs' },
 ];
 
+// The seasons below haven't started yet.
+const TODAY = '2026-06-01';
+
 const datesAfter = (plan: ReturnType<typeof computeStartDateChange>) => {
   const moved = Object.fromEntries(plan.dateUpdates.map((u) => [u.id, u.date]));
   return weeks
@@ -26,7 +29,7 @@ const datesAfter = (plan: ReturnType<typeof computeStartDateChange>) => {
 
 describe('computeStartDateChange', () => {
   it('later by a week: weeks flow around the fixed holiday, break stays before playoffs', () => {
-    const plan = computeStartDateChange(weeks, '2026-07-08');
+    const plan = computeStartDateChange(weeks, '2026-07-08', TODAY);
     expect(datesAfter(plan)).toEqual([
       ['w1', '2026-07-08'],
       ['w2', '2026-07-22'], // 7/15 is the holiday
@@ -41,7 +44,7 @@ describe('computeStartDateChange', () => {
   });
 
   it('later past a holiday: the holiday now before the season is dropped', () => {
-    const plan = computeStartDateChange(weeks, '2026-07-22');
+    const plan = computeStartDateChange(weeks, '2026-07-22', TODAY);
     expect(plan.deleteWeekIds).toEqual(['hol']);
     expect(datesAfter(plan)).toEqual([
       ['w1', '2026-07-22'],
@@ -53,7 +56,7 @@ describe('computeStartDateChange', () => {
   });
 
   it('earlier by two weeks: everything pulls in, holiday still skipped', () => {
-    const plan = computeStartDateChange(weeks, '2026-06-17');
+    const plan = computeStartDateChange(weeks, '2026-06-17', TODAY);
     expect(datesAfter(plan)).toEqual([
       ['w1', '2026-06-17'],
       ['w2', '2026-06-24'],
@@ -72,16 +75,28 @@ describe('computeStartDateChange', () => {
       { id: 'hol', date: '2026-07-15', weekType: 'blackout', label: 'Holiday' },
       { id: 'c', date: '2026-07-22', weekType: 'regular', label: 'x' },
     ];
-    const plan = computeStartDateChange(short, '2026-06-03');
+    const plan = computeStartDateChange(short, '2026-06-03', TODAY);
     expect(plan.deleteWeekIds).toEqual(['hol']);
     expect(plan.newEndDate).toBe('2026-06-17');
   });
 
   it('refuses a different night of the week', () => {
-    expect(() => computeStartDateChange(weeks, '2026-07-09')).toThrow(/same night/);
+    expect(() => computeStartDateChange(weeks, '2026-07-09', TODAY)).toThrow(/same night/);
+  });
+
+  it('refuses a season whose first night has passed', () => {
+    expect(() => computeStartDateChange(weeks, '2026-07-08', '2026-07-02')).toThrow(/already started/);
+  });
+
+  it('allows a season that starts today', () => {
+    expect(computeStartDateChange(weeks, '2026-07-08', '2026-07-01').newStartDate).toBe('2026-07-08');
+  });
+
+  it('refuses a new date in the past', () => {
+    expect(() => computeStartDateChange(weeks, '2026-06-24', '2026-06-25')).toThrow(/today or a later/);
   });
 
   it('refuses the current start', () => {
-    expect(() => computeStartDateChange(weeks, '2026-07-01')).toThrow(/already/);
+    expect(() => computeStartDateChange(weeks, '2026-07-01', TODAY)).toThrow(/already/);
   });
 });
