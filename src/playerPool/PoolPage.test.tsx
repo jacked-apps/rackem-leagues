@@ -190,4 +190,27 @@ describe('PoolPage', () => {
     handlers.onSuccess({ ok: true, reason: 'left' });
     expect(toastSuccess).toHaveBeenCalledWith('You were removed from this list.');
   });
+  // Ed 2026-12-28: a team player (or the organization's staff) is known here.
+  it('someone who plays here sees they are part of it and the QR code to share, with nothing to join', () => {
+    pool = { ...BASE, via_link: false, me: { ...ME, hello_sent: false, belongs: true, is_staff: false, share_token: 'tok-9' } };
+    renderAt('/pool/pool-1', '/my-teams');
+    expect(screen.getByText("You're part of Valley League")).toBeTruthy();
+    expect(screen.getByText(/You play here, so you're in the Valley League Player Pool already\./)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add me to the pool' })).toBeNull();
+    expect(screen.queryByRole('button', { name: "Just tell them I'm here" })).toBeNull();
+    expect(screen.getByDisplayValue(`${window.location.origin}/pool/join/tok-9`)).toBeTruthy();
+  });
+
+  it('staff are told they help run it', () => {
+    pool = { ...BASE, me: { opted_out: false, in_pool: false, hello_sent: false, hello_conversation_id: null, belongs: true, is_staff: true, share_token: 'tok-9' } };
+    renderAt('/pool/pool-1');
+    expect(screen.getByText(/You help run Valley League\./)).toBeTruthy();
+  });
+
+  it('a team player who removed themselves is not treated as in it', () => {
+    pool = { ...BASE, me: { ...ME, in_pool: false, opted_out: true, belongs: true, share_token: 'tok-9' } };
+    renderAt('/pool/pool-1');
+    expect(screen.queryByText("You're part of Valley League")).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add me to the pool' })).toBeTruthy();
+  });
 });

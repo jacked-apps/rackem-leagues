@@ -14,6 +14,11 @@
  *      The picks only go into that message, nothing stores them (Ed,
  *      2026-12-09: specifics belong to the planned "looking for a team" want ads).
  *   5. In the pool: "Message <operators>" (the same chat) and "Remove me from this list".
+ *
+ * Someone who already belongs (plays on one of its teams, or is its staff)
+ * skips all of that (Ed 2026-12-28): team players are put in the pool
+ * automatically, so the page says they're part of it and offers the QR code
+ * and link to bring friends (PoolMemberCard).
 
  */
 
@@ -35,6 +40,7 @@ import { PoolInfoCard } from './PoolInfoCard';
 import type { PoolHelloAnswers } from '@/api/mutations/playerPool';
 import { PoolInterestsForm } from './PoolInterestsForm';
 import { PoolJoinedCard } from './PoolJoinedCard';
+import { PoolMemberCard } from './PoolMemberCard';
 import { operatorNames } from './poolText';
 
 interface ShellProps { title: string; backTo: string; children: React.ReactNode }
@@ -112,6 +118,9 @@ export function PoolPage() {
     action = <p className="text-muted-foreground">Loading your profile...</p>;
   } else if (!member) {
     return <CompleteProfileForm redirectTo={pathname} />;
+  } else if (me?.belongs && !me.opted_out) {
+    // Plays here or runs it: known, nothing to join.
+    action = <PoolMemberCard ownerName={pool.owner_name} isStaff={!!me.is_staff} shareToken={me.share_token ?? null} />;
   } else if (!me?.in_pool) {
     action = (
       <Card>

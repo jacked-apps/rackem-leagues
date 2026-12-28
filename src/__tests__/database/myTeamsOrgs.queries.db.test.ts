@@ -8,7 +8,8 @@
  * the existing new-organization trigger) and deleted after, which cascades to
  * their leagues, teams and pool rows. Expected values come from the rule "in a
  * pool = joined and not removed themselves; a 'previous' row is not in"
- * (same as the pool page's me.in_pool).
+ * (same as the pool page's me.in_pool), plus (Ed 2026-12-28) "being put on a
+ * team puts a registered player in its organization's pool".
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -44,6 +45,7 @@ describe('My Teams organizations (real DB)', () => {
   let joined: { orgId: string; poolId: string };
   let left: { orgId: string; poolId: string };
   let previous: { orgId: string; poolId: string };
+  let pastOnly: { orgId: string; poolId: string };
 
   beforeAll(async () => {
     const [p] = await executeSql(
@@ -58,13 +60,17 @@ describe('My Teams organizations (real DB)', () => {
     joined = await createOrg('Mytest Joined Org', other);
     left = await createOrg('Mytest Left Org', other);
     previous = await createOrg('Mytest Previous Org', other);
+    pastOnly = await createOrg('Mytest Past Only Org', other);
     await poolRow(joined.poolId, player, 'prospect');
     await poolRow(left.poolId, player, 'invited', true);
     await poolRow(previous.poolId, player, 'previous');
+    // Played there once, never joined, not on a team there now: not in.
+    await poolRow(pastOnly.poolId, player, 'previous');
     // Someone else in the left org's pool: never the player's.
     await poolRow(left.poolId, other, 'prospect');
 
-    // A team for the player in the "previous" org (closed pool, not in it).
+    // A team for the player in the "previous" org (closed pool). Being put on
+    // the team turns their 'previous' row into 'team': they're in it now.
     await executeSql(`UPDATE player_pools SET is_open = false WHERE id = $1`, [previous.poolId]);
     const leagueId = randomUUID();
     const seasonId = randomUUID();
@@ -79,13 +85,16 @@ describe('My Teams organizations (real DB)', () => {
   });
 
   afterAll(async () => {
-    await executeSql(`DELETE FROM organizations WHERE id = ANY($1)`, [[joined?.orgId, left?.orgId, previous?.orgId]]);
+    await executeSql(`DELETE FROM organizations WHERE id = ANY($1)`, [[joined?.orgId, left?.orgId, previous?.orgId, pastOnly?.orgId]]);
     await closePostgresPool();
   });
 
-  it('lists only the pools the player joined and has not left', async () => {
+  it('lists the pools the player joined and has not left, and the ones they play in', async () => {
     const mine = (await fetchMyPlayerPools(player)).filter((p) => p.organizationName.startsWith('Mytest'));
-    expect(mine).toEqual([{ poolId: joined.poolId, organizationId: joined.orgId, organizationName: 'Mytest Joined Org' }]);
+    expect(mine).toEqual([
+      { poolId: joined.poolId, organizationId: joined.orgId, organizationName: 'Mytest Joined Org' },
+      { poolId: previous.poolId, organizationId: previous.orgId, organizationName: 'Mytest Previous Org' },
+    ]);
   });
 
   it('does not list a pool for someone who is not in it', async () => {

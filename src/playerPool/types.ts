@@ -14,7 +14,8 @@ export type GameType = 'eight_ball' | 'nine_ball' | 'ten_ball';
 export type LookingFor = 'need_team' | 'have_team' | 'sub_only';
 
 /** How someone came into a pool. */
-export type PoolSource = 'prospect' | 'invited' | 'previous';
+/** 'team': added because they play on one of its teams (2026-12-28). */
+export type PoolSource = 'prospect' | 'invited' | 'previous' | 'team';
 
 /** An organization's own pool, for its staff. */
 export interface OrganizationPlayerPool {
@@ -77,6 +78,11 @@ export interface PublicPlayerPool {
     hello_sent: boolean;
     /** The chat it went to, so "Message ..." opens the same conversation. */
     hello_conversation_id: string | null;
+    /** Plays on one of its teams (any season) or is its staff (2026-12-28). */
+    belongs?: boolean;
+    is_staff?: boolean;
+    /** The pool's join token, for the invite-your-friends QR and link; null for outsiders. */
+    share_token?: string | null;
   } | null;
 }
 
