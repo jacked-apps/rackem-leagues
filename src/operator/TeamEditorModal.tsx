@@ -17,6 +17,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CapitalizeInput } from '@/components/ui/capitalize-input';
 import { MemberCombobox } from '@/components/MemberCombobox';
+import { ScanPlayerCodeButton } from '@/onboarding/ScanPlayerCodeButton';
+import { placeScannedPlayer } from '@/onboarding/playerCodeRoster';
 import { PlayerNameLink } from '@/components/PlayerNameLink';
 import { InfoButton } from '@/components/InfoButton';
 import { InviteStatusBadge } from '@/components/InviteStatusBadge';
@@ -170,6 +172,9 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
     setNewPlaceholders(prev => [...prev, newMember]);
   };
 
+  // "Scan a player's code" (Ed 2026-12-28): what happened to the last scan.
+  const [scanNote, setScanNote] = useState('');
+
   // Mutation hooks
   const createTeamMutation = useCreateTeam();
   const updateTeamMutation = useUpdateTeam();
@@ -194,6 +199,23 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
     allTeams,
     seasonId,
   });
+
+  /**
+   * A scanned player drops into the first empty roster slot, exactly as if
+   * picked from a dropdown; Save puts them on the team (this screen saves the
+   * whole roster at once). Already on it, or no room: say so instead.
+   */
+  const handleScannedPlayer = (scanned: PartialMember) => {
+    const name = `${scanned.first_name} ${scanned.last_name}`.trim();
+    const placed = placeScannedPlayer(playerIds, captainId, rosterSize, scanned.id, name);
+    if (!placed.ok) {
+      setScanNote(placed.message);
+      return;
+    }
+    handlePlaceholderCreated(scanned); // makes the name known to the slot
+    handlePlayerChange(placed.index, scanned.id);
+    setScanNote(`${name} added. Tap ${isEditing ? 'Save Changes' : 'Create Team'} to put them on the team.`);
+  };
 
   // Show enough slots to cover (a) the lineup
   // baseline, (b) every already-filled slot, and (c) ONE extra empty
@@ -507,6 +529,10 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
             <p className="text-xs text-muted-foreground mb-4">
               Captain is automatically added to the roster. You can add up to {rosterSize - 1} additional players.
             </p>
+            <div className="mb-4 space-y-2">
+              <ScanPlayerCodeButton onFound={handleScannedPlayer} />
+              {scanNote && <p className="text-sm" role="status">{scanNote}</p>}
+            </div>
             <div className="space-y-3">
               {Array.from({ length: visibleSlotCount }).map((_, index) => {
                 const currentPlayerId = playerIds[index];

@@ -30,6 +30,7 @@ import { Link } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { MyPlayerCodeCard } from './MyPlayerCodeCard';
 import { PageHeader } from '@/components/PageHeader';
 import { ShareAppCard } from '@/components/ShareAppCard';
 import { InstallAppCard } from '@/components/InstallAppCard';
@@ -118,6 +119,9 @@ export const Profile: React.FC = () => {
           {/* Install the app — top of settings. Renders nothing when the app is
               already installed or the browser can't install. */}
           <InstallAppCard />
+
+          {/* In person: a captain or operator scans this from Edit Team. */}
+          <MyPlayerCodeCard />
 
           {/* Editable Sections */}
           <PersonalInfoSection

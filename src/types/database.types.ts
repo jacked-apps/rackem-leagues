@@ -4529,6 +4529,7 @@ export type Database = {
           team_id: string
         }[]
       }
+      close_my_player_code: { Args: Record<PropertyKey, never>; Returns: undefined }
       close_room: {
         Args: { p_room_id: string }
         Returns: Json
@@ -4913,6 +4914,7 @@ export type Database = {
           total_rows_updated: number
         }[]
       }
+      open_my_player_code: { Args: Record<PropertyKey, never>; Returns: string }
       open_room_race: {
         Args: { p_room_id: string }
         Returns: Json
@@ -5026,6 +5028,7 @@ export type Database = {
         Args: { p_pool_id: string; p_token: string | null }
         Returns: Json
       }
+      resolve_player_code: { Args: { p_code: string }; Returns: Json }
       send_player_pool_hello: {
         Args: {
           p_games?: string[]

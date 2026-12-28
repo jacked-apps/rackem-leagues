@@ -72,7 +72,7 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Developer-only customer view - every organization's activity, to spot who to reward](docs/list/2026-12-08-dev-customer-view.md)
 - [Staging-only dev tools to set up invite and email tests in one tap](docs/list/2026-12-23-dev-test-tools.md)
 - [See another player's stats from their name](docs/list/2026-12-23-view-another-players-stats.md)
-- [Limit placeholder players once onboarding is as simple as it can be](docs/list/2026-12-28-limit-placeholders.md)
+- [Make placeholder players an edge case - registering is the easy path, placeholders harder to find with more explanation](docs/list/2026-12-28-limit-placeholders.md)
 
 ## Gated
 
