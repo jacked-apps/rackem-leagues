@@ -20,6 +20,7 @@ import type { ReflowAction } from '@/utils/scheduleReflow';
 import { isPastOrPlayed, decideToggle } from '@/utils/scheduleToggle';
 import { isLengthEditable } from '@/utils/seasonLengthEdit';
 import { ChangeSeasonLengthDialog } from '@/operator/components/ChangeSeasonLengthDialog';
+import { ChangeStartDateDialog } from '@/operator/components/ChangeStartDateDialog';
 
 const WeekOffReasonModal = lazy(() => import('@/components/modals/WeekOffReasonModal').then(m => ({ default: m.WeekOffReasonModal })));
 import type { WeekEntry, ChampionshipEvent } from '@/types/season';
@@ -443,6 +444,15 @@ export const SeasonScheduleManager: React.FC = () => {
                 <span className="ml-2 text-foreground">
                   {season?.start_date ? new Date(season.start_date + 'T00:00:00').toLocaleDateString() : 'N/A'}
                 </span>
+                {/* Change Start Date — moves the whole schedule; locked once games are played.
+                    A start change is its own confirmed step, so it ends any revertable edit. */}
+                {season && seasonId && schedule.length > 0 && (
+                  <ChangeStartDateDialog
+                    seasonId={seasonId}
+                    currentStart={schedule[0].date}
+                    onApplied={() => { setSnapshot(null); loadSchedule(); }}
+                  />
+                )}
               </div>
               <div>
                 <span className="font-semibold text-info">Season Length:</span>

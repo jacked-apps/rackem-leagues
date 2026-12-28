@@ -151,7 +151,7 @@ const isSnapshotPlay = (w: SnapshotWeek): boolean =>
   w.weekType === 'regular' || w.weekType === 'playoffs';
 
 /** A far-future, unique parking date so re-dates never collide mid-restore. */
-const tempParkingDate = (index: number): string => {
+export const tempParkingDate = (index: number): string => {
   const d = parseLocalDate('2999-01-01');
   d.setDate(d.getDate() + index);
   return formatLocalDate(d);
