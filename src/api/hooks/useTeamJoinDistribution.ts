@@ -1,7 +1,7 @@
 /**
  * @fileoverview Hooks for the join-link distribution surfaces.
  *
- * - useTeamJoinToken: a team's current join token (captain "Invite my team").
+ * - useTeamJoinToken: a team's current join token (captain "Team QR code").
  * - useRotateTeamJoinToken: regenerate it on a leak; refreshes the token query.
  * - useLeagueTeamsForOnboarding: the LO's per-team captain + link list, scoped
  *   to one league and limited to captains not yet registered.

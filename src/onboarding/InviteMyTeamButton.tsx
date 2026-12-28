@@ -1,8 +1,11 @@
 /**
- * @fileoverview Captain's "Invite my team" control (Unit 7).
+ * @fileoverview Captain's "Team QR code" control (Unit 7; renamed from "Invite my
+ * team" 2026-12-28).
  *
- * Shares the team's persistent /join/:token link (the "address") via the
- * existing ShareLinkSection (copy + QR). Includes a "Generate new link" rotate
+ * Shows the team's QR code first (Ed 2026-12-28: "call the code the team's QR
+ * code... you scan the code to request to join the team"), then the ready-to-send
+ * message and the link. All three are the team's persistent /join/:token link
+ * (the "address"), via ShareLinkSection in QR-first mode. Includes a "Generate new link" rotate
  * affordance for a leaked link (submitted requests are unaffected — they key on
  * team_id). The first-run "fill your roster" tip now lives once at the top of
  * the My Teams page rather than on every captain card.
@@ -54,23 +57,25 @@ export const InviteMyTeamButton: React.FC<InviteMyTeamButtonProps> = ({
         <div className="relative">
           <DialogTrigger asChild>
             <Button variant="outline" loadingText="none" className="w-full">
-              Invite my team
+              Team QR code
             </Button>
           </DialogTrigger>
           <span className="absolute right-1 top-1/2 -translate-y-1/2">
-            <InfoButton title="How to invite your team">
+            <InfoButton title="How players join your team">
               <InviteHelpContent />
             </InfoButton>
           </span>
         </div>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Invite players to {teamName}</DialogTitle>
+            <DialogTitle>Team QR code</DialogTitle>
           </DialogHeader>
 
           {joinUrl ? (
             <ShareLinkSection
               registrationLink={joinUrl}
+              qrTitle={teamName}
+              qrCaption={`Players scan this to ask to join ${teamName}. You approve or decline each request.`}
               shareMessage={buildJoinShareMessage(captainName, teamName, joinUrl)}
             />
           ) : (

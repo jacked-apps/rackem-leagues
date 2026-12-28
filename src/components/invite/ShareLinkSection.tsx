@@ -38,6 +38,15 @@ interface ShareLinkSectionProps {
    * behaves exactly as before (link-only).
    */
   shareMessage?: string;
+  /**
+   * QR-first mode (Ed 2026-12-28: scanning is the fastest way in). When set, the
+   * QR code is shown open at the TOP under this title (e.g. "Eight Ballers' QR
+   * code"), with `qrCaption` saying what scanning it does. The message and
+   * link follow as "or send it" options. Omit for the old link-first layout.
+   */
+  qrTitle?: string;
+  /** One plain sentence under the QR: what happens when someone scans it. */
+  qrCaption?: string;
 }
 
 
@@ -50,6 +59,8 @@ export const ShareLinkSection: React.FC<ShareLinkSectionProps> = ({
   registrationLink,
   isStaging = false,
   shareMessage,
+  qrTitle,
+  qrCaption,
 }) => {
   const [copied, setCopied] = useState(false);
   const [copiedMessage, setCopiedMessage] = useState(false);
@@ -76,6 +87,18 @@ export const ShareLinkSection: React.FC<ShareLinkSectionProps> = ({
 
   return (
     <div className="space-y-4">
+      {/* QR-first: the code, big and open, with what scanning it does. */}
+      {qrTitle && (
+        <div className="space-y-2 text-center">
+          <p className="text-base font-semibold">{qrTitle}</p>
+          {qrCaption && <p className="text-sm text-muted-foreground">{qrCaption}</p>}
+          <div className="flex justify-center p-2 bg-card rounded-lg border">
+            <QRCodeSVG value={registrationLink} size={220} level="M" includeMargin={true} />
+          </div>
+          <p className="pt-2 text-xs text-muted-foreground">Not together? Send it instead:</p>
+        </div>
+      )}
+
       {/* Ready-to-send invite message — only when a shareMessage is supplied.
           This is the primary action for the captain flow: one tap copies a
           friendly, self-explanatory text the player can act on. */}
@@ -157,7 +180,8 @@ export const ShareLinkSection: React.FC<ShareLinkSectionProps> = ({
         )}
       </div>
 
-      {/* QR Code */}
+      {/* QR Code (collapsed; QR-first mode already shows it at the top) */}
+      {!qrTitle && (
       <div className="space-y-3">
         <button
           type="button"
@@ -191,6 +215,7 @@ export const ShareLinkSection: React.FC<ShareLinkSectionProps> = ({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 };

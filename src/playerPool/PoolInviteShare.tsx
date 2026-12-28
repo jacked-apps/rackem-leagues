@@ -1,6 +1,8 @@
 /**
- * @fileoverview An organization's Player Pool invite: the ready-to-send
- * message, the bare link and its QR code (ShareLinkSection). One block, used
+ * @fileoverview An organization's QR code (its Player Pool invite): the QR
+ * first, then the ready-to-send message and the bare link (ShareLinkSection in
+ * QR-first mode). Ed 2026-12-28: anyone in an organization can show its QR
+ * code so a friend can scan it and join the Player Pool; no restriction for now. One block, used
  * by the LO's Player Pool card and by every player's Invite a Friend page
  * (Ed 2026-12-22: "it should be stupid easy to get into a player pool").
  *
@@ -22,7 +24,15 @@ interface PoolInviteShareProps {
 export function PoolInviteShare({ organizationName, joinToken }: PoolInviteShareProps) {
   const link = poolJoinLink(joinToken);
   const message = `Want to play pool with ${organizationName}? Tap to join our Player Pool and tell us which nights you can play: ${link}`;
-  return <ShareLinkSection registrationLink={link} shareMessage={message} isStaging={isStaging} />;
+  return (
+    <ShareLinkSection
+      registrationLink={link}
+      shareMessage={message}
+      isStaging={isStaging}
+      qrTitle={`${organizationName} QR code`}
+      qrCaption={`Anyone can scan this to join the Player Pool for ${organizationName} and say which nights they can play.`}
+    />
+  );
 }
 
 /** The public join link for a pool token, on this site. */

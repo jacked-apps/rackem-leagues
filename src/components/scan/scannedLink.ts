@@ -1,7 +1,7 @@
 /**
  * @fileoverview What to do with a scanned QR code (Ed 2026-12-27).
  *
- * The in-app scanner reads any QR. Our own codes (a team's Invite my team QR,
+ * The in-app scanner reads any QR. Our own codes (a team's QR code, an organization's QR code,
  * and later rooms and tournaments) are links to this site, so we open them in
  * the app. A Rack'em Leagues link for a different copy of the site (a
  * production code scanned on staging) opens there. Anything else is refused,
