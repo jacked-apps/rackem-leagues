@@ -97,6 +97,12 @@ export const queryKeys = {
     top: () => [...queryKeys.playerPool.all, 'top'] as const,
     /** Public search results */
     search: (query: string) => [...queryKeys.playerPool.all, 'search', query] as const,
+    /**
+     * The Player Picker's search. Lives under playerPool so any pool change
+     * (join, leave, put on a team) refreshes it.
+     */
+    picker: (scope: string, orgId: string | null, query: string) =>
+      [...queryKeys.playerPool.all, 'picker', scope, orgId, query] as const,
     /** The public organization page, by pool id or link token */
     /** Per viewer: the page includes the signed-in person's own status. */
     publicView: (key: string, viewer: string) => [...queryKeys.playerPool.all, 'public', key, viewer] as const,

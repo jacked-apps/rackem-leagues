@@ -5052,6 +5052,17 @@ export type Database = {
           state: string
         }[]
       }
+      search_players: {
+        Args: { p_organization_id?: string; p_query: string; p_scope: string }
+        Returns: {
+          bca_member_number: string | null
+          first_name: string
+          id: string
+          last_name: string
+          system_player_number: number
+          user_id: string | null
+        }[]
+      }
       search_player_pools: {
         Args: { p_query: string }
         Returns: {
