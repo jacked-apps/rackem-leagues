@@ -30,3 +30,15 @@ describe('AddRosterPlayerDialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
+
+describe('AddRosterPlayerDialog: Cancel', () => {
+  it('a Cancel button at the bottom closes without adding anyone', () => {
+    search.mockReturnValue({ data: [], isFetching: false, isError: false });
+    const onAdd = vi.fn();
+    const onOpenChange = vi.fn();
+    render(<AddRosterPlayerDialog open onOpenChange={onOpenChange} organizationId="org-1" excludeIds={[]} onAdd={onAdd} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+});

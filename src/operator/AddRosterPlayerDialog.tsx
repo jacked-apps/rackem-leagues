@@ -3,7 +3,8 @@
  * Picker over the organization's Player Pool, with Scan player first and
  * "+ Placeholder" as the quieter fallback. Full screen on phones.
  */
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { PlayerPicker } from '@/components/playerPicker/PlayerPicker';
 import { ScanPlayerButton } from '@/components/playerPicker/ScanPlayerButton';
 import { NewPlaceholderButton } from '@/components/playerPicker/NewPlaceholderButton';
@@ -43,6 +44,11 @@ export function AddRosterPlayerDialog({
             <ScanPlayerButton onPick={add} />
             <NewPlaceholderButton onCreated={add} teamId={teamId} teamName={teamName} captainName={captainName} />
           </>} />
+        {/* Ed 2026-12-29: the corner X is easy to miss on a phone, so a plain
+            Cancel sits at the bottom too. */}
+        <DialogFooter>
+          <Button variant="outline" loadingText="none" onClick={() => onOpenChange(false)}>Cancel</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
