@@ -86,3 +86,4 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Email invites - a captain or operator emails a player their invite link (staging only)](docs/list/2026-12-14-gated-email-invites.md)
 - [One-tap email invites - the email signs the player in; new players get their name prefilled, then Join](docs/list/2026-12-22-gated-one-tap-invites.md)
 - [Leaving a Player Pool while on a team (takes you off the organization's current teams) - DON'T un-gate until Ed tests it](docs/list/2026-12-29-gated-leave-pool-teams.md)
+- [Player codes - My player code on Profile and Scan player in Edit Team (needs a real phone camera test)](docs/list/2026-12-29-gated-player-codes.md)

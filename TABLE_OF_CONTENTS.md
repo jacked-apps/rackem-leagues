@@ -1463,6 +1463,7 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
   - `ScanPlayerButton.tsx` - "Scan player": the Scanner for player codes only; an open code hands back the player (closed code / placeholder claim code say why). Test: `ScanPlayerButton.test.tsx`
   - `scannedPlayerProblem.ts` - A player code read while adding can be a placeholder's claim code: refused with what to do instead
   - `NewPlaceholderButton.tsx` - "+ Placeholder": explains first why registering is better, then the existing placeholder form. Test: `NewPlaceholderButton.test.tsx`
+  - `playerCodeGate.ts` - Gate: player codes (Scan player, My player code, /player-code page) are staging-only until Ed tests with a real phone. Test: `playerCodeGate.test.ts`
 - `PaymentCardForm.tsx` - Low-level card-entry form ($0 mock verify → returns a tokenized `PaymentCardData`). Used inside `PaymentMethodSetup`.
 - `PaymentMethodSetup.tsx` - **Reusable "set up a payment method" panel** — the no-charge-now reassurance (caller supplies the charge timing) + `PaymentCardForm` verify → returns the card. Used by the tournament paid flow (`PaymentMethodDialog`); the LO application should adopt it (see `LIST_FOR_ED.md`). Test: `PaymentMethodSetup.test.tsx`.
 - `NameLinkTrigger.tsx` - The tappable name shared by PlayerNameLink and TeamNameLink (same look everywhere). Test: `NameLinkTrigger.test.tsx`

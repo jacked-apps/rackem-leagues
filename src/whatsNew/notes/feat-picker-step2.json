@@ -4,12 +4,8 @@
     "kind": "improvement"
   },
   {
-    "text": "Players: your profile now shows your own QR code, My player code, at the bottom. Show it when someone is connecting you to something in the app, like a captain adding you to their team. It only works while that page is open.",
-    "kind": "feature"
-  },
-  {
     "audience": "captains",
-    "text": "Captains: adding a player in Edit Team now opens one \"Add a player\" window. Search your Player Pool, tap Scan player to scan their My player code, or add a placeholder if they won't register.",
+    "text": "Captains: adding a player in Edit Team now opens one \"Add a player\" window. Search your Player Pool, or add a placeholder if they don't want to register right away.",
     "kind": "improvement"
   },
   {

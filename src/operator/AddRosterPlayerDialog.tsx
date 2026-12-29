@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { PlayerPicker } from '@/components/playerPicker/PlayerPicker';
 import { ScanPlayerButton } from '@/components/playerPicker/ScanPlayerButton';
 import { NewPlaceholderButton } from '@/components/playerPicker/NewPlaceholderButton';
+import { showPlayerCodes } from '@/components/playerPicker/playerCodeGate';
 import type { PartialMember } from '@/types/member';
 
 interface AddRosterPlayerDialogProps {
@@ -41,7 +42,8 @@ export function AddRosterPlayerDialog({
         </DialogHeader>
         <PlayerPicker organizationId={organizationId} excludeIds={excludeIds} onPick={add}
           actions={<>
-            <ScanPlayerButton onPick={add} />
+            {/* Gated: staging only until scanned with a real phone. */}
+            {showPlayerCodes() && <ScanPlayerButton onPick={add} />}
             <NewPlaceholderButton onCreated={add} teamId={teamId} teamName={teamName} captainName={captainName} />
           </>} />
         {/* Ed 2026-12-29: the corner X is easy to miss on a phone, so a plain

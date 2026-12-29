@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/PageHeader';
 import { InstallAppCard } from '@/components/InstallAppCard';
 import { MyPlayerCodeCard } from './MyPlayerCodeCard';
+import { showPlayerCodes } from '@/components/playerPicker/playerCodeGate';
 import { ThemeToggle } from '@/components/ThemeToggle';
 // --- Handicap Calculator entry point (dev/staging only) — remove this import + the marked block at the bottom of the page to remove the entry point ---
 import { isProduction } from '@/config/environment';
@@ -174,7 +175,8 @@ export const Profile: React.FC = () => {
           {/* Ed 2026-12-29: the player's own QR, open at the bottom where the app
               code used to be, so it's plainly a QR code. A captain or operator
               scans it from Edit Team. */}
-          <MyPlayerCodeCard playerName={`${member.first_name} ${member.last_name}`} />
+          {/* Gated: staging only until scanned with a real phone. */}
+          {showPlayerCodes() && <MyPlayerCodeCard playerName={`${member.first_name} ${member.last_name}`} />}
 
           {/* Become League Operator CTA — only for members who aren't operators yet */}
           {!canAccessLeagueOperatorFeatures() && (

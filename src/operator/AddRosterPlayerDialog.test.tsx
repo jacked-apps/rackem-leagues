@@ -42,3 +42,16 @@ describe('AddRosterPlayerDialog: Cancel', () => {
     expect(onAdd).not.toHaveBeenCalled();
   });
 });
+
+describe('AddRosterPlayerDialog: player codes gated in production', () => {
+  it('no Scan player in production; + Placeholder stays', async () => {
+    vi.resetModules();
+    vi.doMock('@/config/environment', async (orig) => ({ ...(await orig<object>()), isProduction: true }));
+    const { AddRosterPlayerDialog: Gated } = await import('./AddRosterPlayerDialog');
+    search.mockReturnValue({ data: [], isFetching: false, isError: false });
+    render(<Gated open onOpenChange={vi.fn()} organizationId="org-1" excludeIds={[]} onAdd={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Scan player' })).toBeNull();
+    expect(screen.getByRole('button', { name: '+ Placeholder' })).toBeTruthy();
+    vi.doUnmock('@/config/environment');
+  });
+});
