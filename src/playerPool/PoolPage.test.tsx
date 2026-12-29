@@ -161,7 +161,8 @@ describe('PoolPage', () => {
     expect(screen.getByText("You're in the Valley League Player Pool")).toBeTruthy();
     expect(screen.queryByText("Great! You're in the Valley League Player Pool.")).toBeNull();
     expect(screen.getByRole('link', { name: 'Message Mike Smith' }).getAttribute('href')).toBe('/messages/conv-1');
-    fireEvent.click(screen.getByRole('button', { name: 'Remove me from this list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave Valley League' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
     expect(leaveMutate).toHaveBeenCalledWith('pool-1', expect.anything());
   });
 
@@ -169,7 +170,7 @@ describe('PoolPage', () => {
     pool = { ...BASE, me: { ...ME, hello_conversation_id: null } };
     renderAt('/pool/pool-1');
     expect(screen.queryByRole('link', { name: /Message/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Remove me from this list' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Leave Valley League' })).toBeTruthy();
   });
 
   it('sends a signed-in person with no profile to the profile form', () => {
@@ -178,17 +179,40 @@ describe('PoolPage', () => {
     expect(screen.getByText('profile form')).toBeTruthy();
   });
 
-  it('says "removed" only when leaving went through; a refusal or no connection says to try again', () => {
+  it('says "you left" only when leaving went through; a refusal or no connection says to try again', () => {
     pool = { ...BASE, me: { ...ME } };
     renderAt('/pool/pool-1');
-    fireEvent.click(screen.getByRole('button', { name: 'Remove me from this list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave Valley League' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
     const handlers = leaveMutate.mock.calls[0][1];
     handlers.onSuccess({ ok: false, reason: 'not_signed_in' });
     expect(toastSuccess).not.toHaveBeenCalled();
     handlers.onError(new Error('offline'));
     expect(toastError).toHaveBeenCalledTimes(2);
     handlers.onSuccess({ ok: true, reason: 'left' });
-    expect(toastSuccess).toHaveBeenCalledWith('You were removed from this list.');
+    expect(toastSuccess).toHaveBeenCalledWith('You left Valley League.');
+    // A captain refused by the database (e.g. made captain since the page loaded).
+    handlers.onSuccess({ ok: false, reason: 'captain', teams: 'Sharks' });
+    expect(toastError).toHaveBeenLastCalledWith("You're the captain of Sharks. Talk to your league operator before you leave.");
+  });
+
+  // Ed 2026-12-28: leaving the pool means leaving the organization.
+  it('the leave confirm names the teams it takes them off; nothing happens until they confirm', () => {
+    pool = { ...BASE, me: { ...ME, belongs: true, share_token: 'tok-9', current_teams: [
+      { team_name: 'Rack Pack', is_captain: false }, { team_name: 'Sharks', is_captain: false }] } };
+    renderAt('/pool/pool-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Leave Valley League' }));
+    expect(screen.getByText(/You'll be taken off Rack Pack, Sharks\. Your past games and stats stay yours\./)).toBeTruthy();
+    expect(leaveMutate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
+    expect(leaveMutate).not.toHaveBeenCalled();
+  });
+
+  it('a captain gets no Leave button, and is told to talk to the league operator', () => {
+    pool = { ...BASE, me: { ...ME, belongs: true, share_token: 'tok-9', current_teams: [{ team_name: 'Sharks', is_captain: true }] } };
+    renderAt('/pool/pool-1');
+    expect(screen.queryByRole('button', { name: 'Leave Valley League' })).toBeNull();
+    expect(screen.getByText(/You're the captain of Sharks, so you can't leave Valley League here\./)).toBeTruthy();
   });
   // Ed 2026-12-28: a team player (or the organization's staff) is known here.
   it('someone who plays here sees they are part of it and the QR code to share, with nothing to join', () => {

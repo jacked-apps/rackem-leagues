@@ -217,7 +217,9 @@ describe('Player Pool database', () => {
       await as(c, w.staffUser);
       await c.query(`SELECT set_pool_member($1, $2, true, 'moved away')`, [w.poolA, w.previousMember]);
       expect(await one(c, `SELECT hidden, owner_note, source FROM player_pool_members WHERE pool_id = $1 AND member_id = $2`,
-        [w.poolA, w.previousMember])).toEqual({ hidden: true, owner_note: 'moved away', source: 'previous' });
+        // Oldtimer is a placeholder on an org A team, so (20261229002726) they're
+        // already in the pool as 'team'; hiding updates that row.
+        [w.poolA, w.previousMember])).toEqual({ hidden: true, owner_note: 'moved away', source: 'team' });
       // Never played here, never joined: refused, and their contact details
       // don't appear on this organization's list.
       expect((await one<{ r: unknown }>(c, `SELECT set_pool_member($1, $2, NULL, 'x') AS r`, [w.poolA, w.otherOrgPlayer])).r)
@@ -248,7 +250,7 @@ describe('Player Pool database', () => {
         `SELECT get_player_pool_public($1) AS r`, [w.poolA])).r;
       expect(page).toMatchObject({ found: true, me: { in_pool: true } });
       expect((await one<{ r: unknown }>(c, `SELECT leave_player_pool($1) AS r`, [w.poolA])).r)
-        .toEqual({ ok: true, reason: 'left' });
+        .toEqual({ ok: true, reason: 'left', removed_from: [] });
       // Having left, the closed pool is hidden from them again, as from anyone.
       expect((await one<{ r: unknown }>(c, `SELECT get_player_pool_public($1) AS r`, [w.poolA])).r)
         .toEqual({ found: false });

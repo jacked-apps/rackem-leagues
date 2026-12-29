@@ -4928,6 +4928,7 @@ export type Database = {
         Args: { p_member_id: string }
         Returns: boolean
       }
+      players_who_left_pool: { Args: { p_league_id: string; p_member_ids: string[] }; Returns: Json }
       prep_match: {
         Args: { p_game_rows: Json; p_match_id: string; p_thresholds: Json }
         Returns: undefined

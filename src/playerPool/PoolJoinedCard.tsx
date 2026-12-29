@@ -9,6 +9,8 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { LeavePoolButton } from './LeavePoolButton';
+import type { PoolCurrentTeam } from './types';
 
 interface PoolJoinedCardProps {
   ownerName: string;
@@ -16,12 +18,14 @@ interface PoolJoinedCardProps {
   operators: string;
   /** The chat the "I joined" message went to; null when there was nobody to send it to. */
   conversationId: string | null;
+  /** Their current teams there (the leave confirm names them). */
+  currentTeams: PoolCurrentTeam[];
   leaving: boolean;
   onLeave: () => void;
 }
 
 /** The in-pool card: message the league operator, or leave. */
-export function PoolJoinedCard({ ownerName, operators, conversationId, leaving, onLeave }: PoolJoinedCardProps) {
+export function PoolJoinedCard({ ownerName, operators, conversationId, currentTeams, leaving, onLeave }: PoolJoinedCardProps) {
   return (
     <Card>
       <CardHeader><CardTitle>You're in the {ownerName} Player Pool</CardTitle></CardHeader>
@@ -34,9 +38,7 @@ export function PoolJoinedCard({ ownerName, operators, conversationId, leaving, 
           {conversationId && (
             <Button asChild variant="outline"><Link to={`/messages/${conversationId}`}>Message {operators}</Link></Button>
           )}
-          <Button variant="ghost" isLoading={leaving} loadingText="Removing..." onClick={onLeave}>
-            Remove me from this list
-          </Button>
+          <LeavePoolButton ownerName={ownerName} currentTeams={currentTeams} leaving={leaving} onLeave={onLeave} />
         </div>
       </CardContent>
     </Card>

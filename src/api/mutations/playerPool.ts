@@ -12,6 +12,10 @@ export interface PoolWriteResult {
   ok: boolean;
   /** e.g. 'saved', 'joined', 'left', 'not_allowed', 'not_signed_in', 'closed', 'not_found' */
   reason: string;
+  /** leave_player_pool refusing a captain: the teams they captain. */
+  teams?: string;
+  /** leave_player_pool: the teams they were taken off. */
+  removed_from?: string[];
 }
 
 async function call(fn: string, args: Record<string, unknown>): Promise<PoolWriteResult> {

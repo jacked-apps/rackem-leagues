@@ -8,8 +8,10 @@
  *      pool ('team').
  *   2. A 'previous' row (kept for the operator's hide/note) becomes 'team'
  *      and keeps the operator's hide.
- *   3. Someone who removed themselves stays removed.
- *   4. A placeholder isn't added; once it becomes a registered player, it is.
+ *   3. Someone who left the pool is refused a current team (20261229002726)
+ *      and stays out.
+ *   4. A placeholder is added too (20261229002726: they're players the
+ *      operator needs to find), and stays in when it becomes a registered player.
  *   5. The organization's page knows a team player (belongs, share token) and
  *      its staff (belongs, is_staff, can open a closed pool), and not an
  *      outsider.
@@ -90,18 +92,21 @@ describe('team players join their organization pool', () => {
     expect(await poolRow(c, player.id)).toEqual({ source: 'team', hidden: true, opted_out: false });
   }));
 
-  it('3. someone who removed themselves stays removed', () => inTx(async (c) => {
+  // 20261229002726: someone who left can't be put on a current team at all.
+  it('3. someone who left the pool is refused a current team, and stays out', () => inTx(async (c) => {
     await c.query(`INSERT INTO player_pool_members (pool_id, member_id, source, opted_out) VALUES ($1, $2, 'invited', true)`,
       [team.pool_id, player.id]);
-    await addToTeam(c, player.id);
+    await c.query('SAVEPOINT add');
+    await expect(addToTeam(c, player.id)).rejects.toThrow(/PLAYER_LEFT_POOL: .* left the .* Player Pool/);
+    await c.query('ROLLBACK TO SAVEPOINT add');
     expect(await poolRow(c, player.id)).toEqual({ source: 'invited', hidden: false, opted_out: true });
   }));
 
-  it('4. a placeholder is added only once it becomes a registered player', () => inTx(async (c) => {
+  it('4. a placeholder is in the pool as soon as it is on a team, and stays in once registered', () => inTx(async (c) => {
     const ph = (await c.query(
       `INSERT INTO members (first_name, last_name, city, state) VALUES ('Pool', 'Placeholder', 'Mesa', 'AZ') RETURNING id`)).rows[0].id;
     await addToTeam(c, ph);
-    expect(await poolRow(c, ph)).toBeUndefined();
+    expect(await poolRow(c, ph)).toEqual({ source: 'team', hidden: false, opted_out: false });
 
     const uid = (await c.query(`INSERT INTO auth.users (id, email) VALUES (gen_random_uuid(), 'pool-ph@test.local') RETURNING id`)).rows[0].id;
     await c.query(`UPDATE members SET user_id = $1 WHERE id = $2`, [uid, ph]);

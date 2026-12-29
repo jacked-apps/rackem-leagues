@@ -121,7 +121,7 @@ export function useOrgTeamsForPlacement(organizationId: string | undefined, enab
 }
 
 /** Wrap a Player Pool write so success refreshes every Player Pool query. */
-function usePoolWrite<TInput>(write: (input: TInput) => Promise<{ ok: boolean; reason: string }>) {
+function usePoolWrite<TInput, TResult extends { ok: boolean; reason: string }>(write: (input: TInput) => Promise<TResult>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: write,
@@ -140,7 +140,20 @@ export const useJoinPlayerPool = () => usePoolWrite(joinPlayerPool);
 export const useSendPlayerPoolHello = () => usePoolWrite(sendPlayerPoolHello);
 
 /** Leave a pool ("don't contact me"). */
-export const useLeavePlayerPool = () => usePoolWrite(leavePlayerPool);
+/**
+ * Leave an organization's pool. That also takes the player off its current
+ * teams (Ed 2026-12-28), so team queries refresh too (My Teams).
+ */
+export function useLeavePlayerPool() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: leavePlayerPool,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.playerPool.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.teams.all });
+    },
+  });
+}
 
 /** Hide / un-hide or set the owner note. */
 export const useSetPoolMember = () => usePoolWrite(setPoolMember);
