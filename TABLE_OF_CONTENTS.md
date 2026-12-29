@@ -1433,8 +1433,11 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
 - `invite/CopyTextButton.tsx` + `invite/CopyTextButton.test.tsx` - A button that copies its text and says "Copied!" (used by the captain's invite options)
 - `invite/DeviceHandoffForm.tsx` + `invite/DeviceHandoffForm.test.tsx` - Device Handoff form inside the invite window (the player makes their account on the captain's phone); a refusal shows its own words.
 - `scan/ScanCodeButton.tsx` - "Scan a QR code" button (reads team and organization QR codes) that opens the in-app QR scanner (Ed 2026-12-27); big on the no-teams screen, small on My Teams.
-- `scan/ScanCodeDialog.tsx` (+ `.test.tsx`) - The camera scanner: our links open in the app, another copy of the site opens there, other codes are refused; a blocked camera says how to fix it.
-- `scan/scannedLink.ts` (+ `.test.ts`) - Sorts a scanned code: this site / other Rack'em site (https, rackemleagues.com only) / not ours.
+- `scan/ScanCodeDialog.tsx` (+ `.test.tsx`) - "Scan a QR code" on the one Scanner: team / organization / tournament / room / website codes open their page (another copy of the site opens there); a player's code says a captain scans it.
+- `scan/Scanner.tsx` - **The one QR scanner** (Ed 2026-12-29): told which kinds it takes; reads a code, hands back the right kind, says what's wrong otherwise and keeps scanning. Every scan button opens this.
+- `scan/readCode.ts` (+ `.test.ts`) - The only parser of our QR links: text → {kind, key, path} (team, organization, tournament, room, player incl. placeholder claim, website), or null when not ours (https rackemleagues.com or this site only).
+- `scan/wrongCodeMessage.ts` (+ `.test.ts`) - "That's a team code. Scan the player's own code…" — what was scanned and what to scan instead.
+- `scan/useQrCamera.ts` - The camera part of the Scanner (+ `cameraProblem` wording).
 - `scan/loadQrScanner.ts` - Loads the `qr-scanner` library only when the scanner opens (own module so tests can swap it).
 - `InviteStatusBadge.tsx` (+ `.test.tsx`) - **✅ Phase 9** Badge showing invite status on PP cards: Invited / Expires in 2 days (last 48 hours, onboarding 3.2) / Expired / Declined (in words, not colour alone)
 - `MatchCard.tsx` - Match card
