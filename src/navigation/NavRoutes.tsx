@@ -14,6 +14,7 @@
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
 import { isProduction } from '@/config/environment';
+import { showPlayerCodes } from '@/components/playerPicker/playerCodeGate';
 import { MemberLayout } from '../components/layout/MemberLayout';
 import { BracketsIndexPage } from '../brackets/BracketsIndexPage';
 import { CreateBracketFlow } from '../brackets/CreateBracketFlow';
@@ -31,6 +32,7 @@ import { ClaimInvitePage } from '../login/ClaimInvitePage';
 import { ClaimPlayer } from '../login/ClaimPlayer';
 import { ONE_TAP_INVITES_ENABLED } from '@/config/featureFlags';
 import { TeamJoinPage } from '../onboarding/TeamJoinPage';
+import { PlayerCodeInfoPage } from '../onboarding/PlayerCodeInfoPage';
 import { FindOrganizationPage } from '../playerPool/FindOrganizationPage';
 import { PoolPage } from '../playerPool/PoolPage';
 import { ForgotPassword } from '../login/ForgotPassword';
@@ -203,6 +205,8 @@ export const router = createBrowserRouter([
       // Gated (ONE_TAP_INVITES_ENABLED): production keeps the old claim page.
       { path: 'claim-player', element: ONE_TAP_INVITES_ENABLED ? <ClaimInvitePage /> : <ClaimPlayer /> },
       { path: 'join/:token', element: <TeamJoinPage /> },
+      // Gated with Scan player + My player code (playerCodeGate.ts).
+      ...(showPlayerCodes() ? [{ path: 'player-code/:code', element: <PlayerCodeInfoPage /> }] : []),
       // Player Pool. Public: anyone can search; joining asks for sign-in on the pool page.
       { path: 'find', element: <FindOrganizationPage /> },
       { path: 'pool/:poolId', element: <PoolPage /> },

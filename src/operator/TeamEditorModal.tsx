@@ -17,6 +17,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CapitalizeInput } from '@/components/ui/capitalize-input';
 import { MemberCombobox } from '@/components/MemberCombobox';
+import { useLeagueById } from '@/api/hooks';
+import { AddRosterPlayerDialog } from './AddRosterPlayerDialog';
 import { fetchPlayersWhoLeftPool, leftPoolMessage } from '@/api/queries/playerPool';
 import { PlayerNameLink } from '@/components/PlayerNameLink';
 import { InfoButton } from '@/components/InfoButton';
@@ -38,13 +40,8 @@ interface TeamEditorModalProps {
    *  Hard cap — the form never accepts more than this. */
   rosterSize: number;
   /** Active-lineup size from resolved league preferences (e.g., 5 for
-   *  a 5v5 league, 8 for 8v8). Drives the default number of slots
-   *  shown when creating a team — only `lineupSize - 1` additional
-   *  slots render initially (captain takes one of the lineup spots).
-   *  The "+ Add Player" button reveals one substitute slot at a time
-   *  up to `rosterSize - 1`, because the 20-slot
-   *  empty grid was overwhelming for the typical 5-8-active-plus-
-   *  subs case. */
+   *  a 5v5 league). Shown in the roster count so the captain knows how
+   *  many make a full lineup. */
   lineupSize: number;
   /** Available venues for home venue selection */
   venues: Venue[];
@@ -196,30 +193,26 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
     seasonId,
   });
 
-  // Show enough slots to cover (a) the lineup
-  // baseline, (b) every already-filled slot, and (c) ONE extra empty
-  // dropdown at the bottom so the next player can be added without
-  // clicking a button first. The empty dropdown itself is the
-  // affordance — no separate "+ Add Player" button needed. Once the
-  // roster hits the hard cap (`rosterSize - 1`), the trailing empty
-  // disappears too.
-  //
-  // Pure derived value (no state) — recomputes every render off
-  // playerIds. As the user fills the trailing empty dropdown, a new
-  // empty one appears below it automatically.
+  // Ed 2026-12-29: filled roster spots are listed; one "+ Add a player"
+  // button opens the Player Picker (pool search, Scan player, + Placeholder)
+  // and fills the first empty spot. Hidden once the roster is full.
   const filledSlotCount = useMemo(
     () => playerIds.filter((id) => !!id).length,
     [playerIds]
   );
-  const visibleSlotCount = useMemo(() => {
-    const cap = Math.max(0, rosterSize - 1);
-    const baseline = Math.min(Math.max(0, lineupSize - 1), cap);
-    // One extra empty below the last filled — gives the user the
-    // next dropdown without clicking anything. Clamped to cap so we
-    // don't render past the hard limit.
-    const withGrow = Math.min(filledSlotCount + 1, cap);
-    return Math.max(baseline, withGrow);
-  }, [filledSlotCount, lineupSize, rosterSize]);
+  const firstEmptySlot = playerIds.indexOf('');
+  const captainMember = allMembers.find((m) => m.id === captainId);
+  const captainName = captainMember ? `${captainMember.first_name} ${captainMember.last_name}` : undefined;
+  const [adding, setAdding] = useState(false);
+  // The organization whose Player Pool the picker searches.
+  const { data: league } = useLeagueById(leagueId);
+
+  /** Put a picked player in the first empty spot (and know their name). */
+  const addPickedPlayer = (player: PartialMember) => {
+    if (firstEmptySlot < 0) return;
+    handlePlaceholderCreated(player);
+    handlePlayerChange(firstEmptySlot, player.id);
+  };
 
   // Get all placeholder player IDs from the roster for invite status lookup
   // Both operators and captains can see invite status badges
@@ -515,10 +508,10 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
               Roster Players (Optional - {rosterSize} max)
             </Label>
             <p className="text-xs text-muted-foreground mb-4">
-              Captain is automatically added to the roster. You can add up to {rosterSize - 1} additional players.
+              Captain is automatically added to the roster. {filledSlotCount + 1} of {rosterSize} players; a full lineup is {lineupSize}.
             </p>
             <div className="space-y-3">
-              {Array.from({ length: visibleSlotCount }).map((_, index) => {
+              {playerIds.map((_, index) => {
                 const currentPlayerId = playerIds[index];
                 const currentMember = currentPlayerId ? allMembers.find(m => m.id === currentPlayerId) : null;
                 const isCurrentPlaceholder = isPlaceholderMember(currentMember);
@@ -574,25 +567,19 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
                   );
                 }
 
-                // EMPTY SLOT: Show dropdown to add a player
-                return (
-                  <MemberCombobox
-                    key={index}
-                    members={allMembers}
-                    value={currentPlayerId}
-                    onValueChange={(memberId) => handlePlayerChange(index, memberId)}
-                    placeholder={`Player ${index + 2} (optional)`}
-                    showClear={false}
-                    excludeIds={getExcludedIdsForSlot(index)}
-                    allowCreatePlaceholder={true}
-                    onPlaceholderCreated={handlePlaceholderCreated}
-                    teamId={existingTeam?.id}
-                    teamName={teamName}
-                    captainName={captainDisplayName}
-                  />
-                );
+                // Empty spots aren't shown: "+ Add a player" fills them.
+                return null;
               })}
             </div>
+            {firstEmptySlot >= 0 && (
+              <Button type="button" variant="outline" loadingText="none" className="mt-3" onClick={() => setAdding(true)}>
+                + Add a player
+              </Button>
+            )}
+            <AddRosterPlayerDialog open={adding} onOpenChange={setAdding} organizationId={league?.organization_id ?? null}
+              excludeIds={getExcludedIdsForSlot(firstEmptySlot)} onAdd={addPickedPlayer}
+              teamId={existingTeam?.id} teamName={teamName}
+              captainName={captainName} />
           </div>
         </div>
 

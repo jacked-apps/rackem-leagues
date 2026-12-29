@@ -13,6 +13,7 @@ vi.mock('@/api/hooks', () => ({
   useCreateTeam: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateTeam: () => ({ mutateAsync: mockUpdate, isPending: false }),
   useInviteStatuses: () => ({ getInviteStatus: () => null }),
+  useLeagueById: () => ({ data: { organization_id: 'org-1' } }),
 }));
 // One fixed object: a new array every render would re-run the editor's load forever.
 const ROSTER = {

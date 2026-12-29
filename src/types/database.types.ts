@@ -5063,6 +5063,9 @@ export type Database = {
           user_id: string | null
         }[]
       }
+      open_my_player_code: { Args: { p_purpose?: string }; Returns: string }
+      close_my_player_code: { Args: { p_purpose?: string }; Returns: undefined }
+      resolve_player_code: { Args: { p_code: string; p_purpose?: string }; Returns: Json }
       search_player_pools: {
         Args: { p_query: string }
         Returns: {

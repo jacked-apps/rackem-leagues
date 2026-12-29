@@ -16,7 +16,7 @@
  */
 
 import { useState } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
+import { LabeledQrCode } from '@/components/qr';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Copy, Share2, Check } from 'lucide-react';
@@ -84,8 +84,8 @@ export const ShareAppCard: React.FC<ShareAppCardProps> = ({
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-        <div className="bg-card p-3 rounded-md border shrink-0">
-          <QRCodeSVG value={shareUrl} size={160} level="M" includeMargin={false} />
+        <div className="shrink-0">
+          <LabeledQrCode kind="website" name="Rack'em Leagues" value={shareUrl} size={160} />
         </div>
         <div className="flex flex-col gap-3 w-full">
           <div className="break-all text-sm text-muted-foreground font-mono">{shareUrl}</div>

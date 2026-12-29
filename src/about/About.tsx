@@ -8,6 +8,7 @@
  */
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
+import { ShareAppCard } from '@/components/ShareAppCard';
 
 /** A section heading over a stack of features. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -157,6 +158,10 @@ export const About: React.FC = () => {
             community.
           </p>
         </Section>
+
+        {/* Ed 2026-12-29: the app's own code lives on the public pages. */}
+        <ShareAppCard title="Share the app"
+          description="Scan the QR code or share the link so your friends can join Rack'em Leagues." />
 
         <div className="pt-4 border-t">
           <Link to="/login" className={linkClass}>

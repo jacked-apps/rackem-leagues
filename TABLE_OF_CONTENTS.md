@@ -663,6 +663,8 @@ how to add a new test, demo recording, cleanup model).
 - `team-join-cascade.test.ts` - **Onboarding cascade / Unit 1** — schema verification for `20260529000001`: `teams.join_token` (uuid, NOT NULL, unique, backfilled distinct) + `team_join_requests` lifecycle table, status CHECK, both partial-unique guards (per-user dedup, per-spot race). 9 tests.
 - `get-team-join-view.test.ts` - **Onboarding cascade / Unit 2** — exercises the `get_team_join_view` RPC: valid token → team/league/spots with open-vs-taken flags, unknown token → `{found:false}`, names-only projection (no contact-info leak), anon pre-auth callability, and `viewer_request_status` via a tx-scoped `request.jwt.claims`. 6 tests.
 - `teamPlayersInPool.db.test.ts` - Team players join their organization's Player Pool: added on a team, previous → team keeping hide, removed-themselves stays removed, placeholder joins on registering, the page knows team players and staff, and the sweep left nobody out; staff join too (new staff, kept source/removal, sweep). 10 tests.
+- `playerCodes.db.test.ts` - Player codes: a scanned open code gives exactly that player (and to a second scanner too), only for its purpose, reopening makes a new code, hiding erases it, 30-minute backstop, a made-up code finds nobody. 6 tests.
+- `claimRace.db.test.ts` - Two claims of one placeholder at once (two real connections): the second waits; if the first fails it goes through, if the first wins it stops "not found" having changed nothing. 2 tests.
 - `playerSearch.db.test.ts` - Player Picker search: pool finds its placeholder but not someone who left or another organization's; all = registered only; "first last" and player number match. 3 tests.
 - `poolRequiredToPlay.db.test.ts` - The pool is required to play: leaving takes you off current teams only, a captain can't leave, asking to join rejoins, the page lists current teams, Edit Team's check (`fetchPlayersWhoLeftPool`) names exactly who left, clean-up left nobody stuck, placeholder merge + undo keep pool rows. 7 tests.
 - `inviteToken.db.test.ts` - `ensureInviteToken` on the local DB: reusing a placeholder's auto-made invite fills in team, inviter and a fresh 7-day expiry; otherwise a new invite; other players' invites untouched.
@@ -868,7 +870,8 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `team-management/useVenueAssignment.ts` - Venue-side logic hook (assign/unassign, select-all, table-limit modal, venue creation) + its state.
 - `team-management/useTeamActions.ts` - Team-side logic hook (editor modal state, delete with match-count guard, row expansion, default name).
 - `team-management/useTeamImport.ts` - "Import from Last Season" hook (confirm + read prev-season data; copy still stubbed).
-- `TeamEditorModal.tsx` - Team editor modal (checks for players who left the Player Pool before saving; tested in `TeamEditorModal.leftPool.test.tsx`)
+- `TeamEditorModal.tsx` - Team editor modal: filled roster spots + one "+ Add a player" button (opens `AddRosterPlayerDialog`); checks for players who left the Player Pool before saving. Tests: `TeamEditorModal.leftPool.test.tsx`, `TeamEditorModal.addPlayer.test.tsx`
+- `AddRosterPlayerDialog.tsx` - Edit Team's "Add a player" (full screen on phones): Player Picker over the organization's pool, Scan player first, + Placeholder as the fallback. Test: `AddRosterPlayerDialog.test.tsx`
 - `VenueManagement.tsx` - Venue management
 - `VenueLimitModal.tsx` - Venue table-limits modal (chrome only; logic in useVenueTableLimits)
 - `useVenueTableLimits.ts` - Hook holding the venue table-limits state machine (enabled sizes, blocked tables, fill order, capacity, save). Extracted from VenueLimitModal.
@@ -947,6 +950,7 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 #### Onboarding Cascade (`/onboarding/`)
 *Player/captain cold-start join-by-link flow. See `docs/plans/2026-05-29-001-feat-onboarding-cascade-plan.md`.*
 - `TeamJoinPage.tsx` - **Unit 3.** The public `/join/:token` page. Reads the join view and routes to the right step: invalid-link / already-approved / waiting / inline sign-in / short profile form / Join-or-claim. Sign-in is in-page (passwordless code) and the profile form returns here, so the join intent never leaves the page.
+- `PlayerCodeInfoPage.tsx` - `/player-code/:code`: what a phone camera opens from a player's code — "captains scan this from Edit Team". Adds nobody to anything. Test: `PlayerCodeInfoPage.test.tsx`
 - `TeamJoinPage.test.tsx` - Routing-state-machine test (7 cases) with hooks + steps mocked.
 - `components/JoinSignInStep.tsx` - **Unit 3.** Inline email-code sign-in (reuses `requestEmailCode` + `EmailCodeStep`); invalidates the join view on auth so the page advances. "More options" → `/login?redirect=/join/:token`.
 - `components/JoinSubmitStep.tsx` - **Unit 3.** Signed-in member's "ask to join" step. The generic team link carries no identity, so there's **no name-picker** — the joiner just asks to join as himself and the captain makes the match at the gate (see `JoinRequestCard`). Always self-adds (no claimed_member_id); maps guard reasons (full / already_member) to inline copy.
@@ -962,7 +966,7 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `components/MyJoinRequestsCard.tsx` (+ `.test.tsx`) - "Waiting for approval: {team}" on the player's My Teams while a captain decides (Ed 2026-12-27): Message the captain (not when the captain is a placeholder), Cancel request; a turned-down one says "Not added this time" with OK.
 - `landingTeam.ts` + `landingTeam.test.ts` - **Unit 8.** `defaultOpenTeamId(teamIds)` — pure helper deciding which team accordion to auto-expand on MyTeams (single team → open it so its existing Quick Score card is front-and-center; several → leave collapsed). Reuse, not rebuild: no parallel match hook, no MyMatch.
 - `InviteMyTeamButton.tsx` + `InviteMyTeamButton.test.tsx` - **Unit 7.** Captain's "Invite request system" (was "Invite my team", then "Team QR code"): dialog with the numbered invite options (`TeamInviteOptions`), a "How to build your team" InfoButton on the button and in the dialog (`InviteHelpContent`), and a "generate new link" rotate. Mounted per captained team in MyTeams. See `docs/guides/invite-request-system.md`.
-- `TeamInviteOptions.tsx` - The captain's invite options as folding rows: Option 1 scan the QR code (open first), Option 2 ready-to-send message, Option 3 just the link. All hand out the team's one /join link.
+- `TeamInviteOptions.tsx` - The captain's invite options as folding rows: Option 1 scan the QR code (open first), Option 2 ready-to-send message, Option 3 just the link. All hand out the team's one /join link. The code is titled "Team: {name}" (`TeamInviteOptions.test.tsx`).
 - `joinWording.ts` (+ `.test.ts`) - The join page button label (`ASK_TO_JOIN_LABEL`) and `buildJoinShareMessage` (the captain's invite text), in one place so the text always names the real button.
 - `InviteHelpContent.tsx` - "How to build your team": the in-app help in the Invite request system's InfoButton (get the link out, they ask, you add or decline). Long-form: `docs/guides/invite-request-system.md`.
 - `OnboardingAttentionCard.tsx` - LO's combined onboarding to-do on `LeagueDetail`: captains-still-needing-their-link + pending join requests in ONE collapsible card. **Loud** (accent border + count badges, expanded) when there's work, **muted** (collapsed, "All players onboarded") when not. Captains list inlined (shows the captain's FULL name via the 20260818000000 RPC change); join requests reuse the shared `JoinRequestList`. Copy-link flashes "Copied!" for ~2s then reverts (always re-clickable). Replaced the separate `OnboardCaptainsList` + inline `JoinRequestList`.
@@ -970,6 +974,8 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 
 #### Profile (`/profile/`)
 - `Profile.tsx` - Main profile page
+- `MyPlayerCodeCard.tsx` - "My player code" (titled "Player: {name}"): Show / Hide; works only while on screen. Test: `MyPlayerCodeCard.test.tsx`
+- `useMyPlayerCode.ts` - Its life: Show opens a fresh code; Hide or leaving the page closes it
 - `AddressSection.tsx` - Address form section
 - `ContactInfoSection.tsx` - Contact info section
 - `PersonalInfoSection.tsx` - Personal info section
@@ -1348,7 +1354,7 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
 - `PlayersChip.tsx` - The room's ONE line about who is here: a small `Players 3 of 4` chip (every screen in the house, host included — the host's devices eat seats so "guests out of 3" would be an unstable denominator; numerator is the HOUSE count so the chip always answers "can one more get in?", with a panel line when the host's other rooms hold the difference), tap → compact Popover panel with the screen list, the host's per-row × (remove), and the invite (or "Open to others" on a free room). Chip is `h-7 text-xs`; rows are `py-1`; the panel does NOT repeat the seat count (it is on the chip you just tapped). Replaced the seat-counter button + always-open list, which said the same thing twice and left a phone no room for the game (Ed, 2026-10-09). `Players N` = THIS room; `N open` = the HOST'S house
 - `PlayersChip.test.tsx` - 12 tests: label for every seat state (incl. "full" and a free room); panel lists screens with their words; invite + door taps; host can remove others but never their own row; a guest gets no remove at all
 - `seatCopy.ts` - `emptySeatsLabel`, `seatLine` (join page), `playersChipLabel` + `elsewhereNote` (the chip) — the seat picture as words, in one place
-- `InviteSheet.tsx` - Bottom sheet: black-on-white QR of the join URL + `CopyLinkButton`. At zero seats the QR gives way to "another host joining opens more"
+- `InviteSheet.tsx` - Bottom sheet: black-on-white QR of the join URL + `CopyLinkButton`. At zero seats the QR gives way to "another host joining opens more". Code titled "Room: {game}" (`InviteSheet.test.tsx`).
 - `PhoneList.tsx` - The room's GUEST LIST — one line per SCREEN with word tags (`you` / `host` / `left` when they used Exit / `away` when they just went quiet); server-computed `is_present`. Optional `onRemove` renders a host-only × per row (never on the viewer's own). Rendered only inside `PlayersChip`'s panel
 - `GameSlot.tsx` - The room's only contact with a game: registry lookup → `Setup` until `isReady(settings)`, then `Play`; unknown key → notice. `onStart` = `set_room_game` with the same key (wipe + new settings)
 - `RoomActions.tsx` - The two ways out, at the BOTTOM: **Exit room** (everyone — drops this device's row via `leave_room` so the seat frees immediately, then navigates; the room keeps running) and **End room** (owner only, AlertDialog confirm → `close_room` → `/rooms`). Replaced `RoomHostControls`: "Switch game" and "Make private" were deleted 2026-10-10 — a room is cheap, so a different game is a different room
@@ -1433,17 +1439,31 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
 - `invite/CopyTextButton.tsx` + `invite/CopyTextButton.test.tsx` - A button that copies its text and says "Copied!" (used by the captain's invite options)
 - `invite/DeviceHandoffForm.tsx` + `invite/DeviceHandoffForm.test.tsx` - Device Handoff form inside the invite window (the player makes their account on the captain's phone); a refusal shows its own words.
 - `scan/ScanCodeButton.tsx` - "Scan a QR code" button (reads team and organization QR codes) that opens the in-app QR scanner (Ed 2026-12-27); big on the no-teams screen, small on My Teams.
-- `scan/ScanCodeDialog.tsx` (+ `.test.tsx`) - The camera scanner: our links open in the app, another copy of the site opens there, other codes are refused; a blocked camera says how to fix it.
-- `scan/scannedLink.ts` (+ `.test.ts`) - Sorts a scanned code: this site / other Rack'em site (https, rackemleagues.com only) / not ours.
+- `scan/ScanCodeDialog.tsx` (+ `.test.tsx`) - "Scan a QR code" on the one Scanner: team / organization / tournament / room / website codes open their page (another copy of the site opens there); a player's code says a captain scans it.
+- `scan/Scanner.tsx` - **The one QR scanner** (Ed 2026-12-29): told which kinds it takes; reads a code, hands back the right kind, says what's wrong otherwise and keeps scanning. Every scan button opens this.
+- `scan/readCode.ts` (+ `.test.ts`) - The only parser of our QR links: text → {kind, key, path} (team, organization, tournament, room, player incl. placeholder claim, website), or null when not ours (https rackemleagues.com or this site only).
+- `scan/wrongCodeMessage.ts` (+ `.test.ts`) - "That's a team code. Scan the player's own code…" — what was scanned and what to scan instead.
+- `scan/useQrCamera.ts` - The camera part of the Scanner (+ `cameraProblem` wording).
 - `scan/loadQrScanner.ts` - Loads the `qr-scanner` library only when the scanner opens (own module so tests can swap it).
 - `InviteStatusBadge.tsx` (+ `.test.tsx`) - **✅ Phase 9** Badge showing invite status on PP cards: Invited / Expires in 2 days (last 48 hours, onboarding 3.2) / Expired / Declined (in words, not colour alone)
 - `MatchCard.tsx` - Match card
 - `MemberCombobox.tsx` - Member selection combobox
+- `ShareAppCard.tsx` - Share the app: a code titled "Website: Rack'em Leagues" + copy/share link (Home, Profile). Test: `ShareAppCard.test.tsx`
+- `ShareAppFold.tsx` - The app's QR code folded at the bottom of My Teams ("Share the app", closed until tapped). Test: `ShareAppFold.test.tsx`
+- `qr/` - **QR codes** (Ed 2026-12-29): every code stands for one thing and says so
+  - `codeKinds.ts` - The six kinds (website, organization, team, tournament, room, player) + `codeTitle(kind, name)` → "Team: Sharks"
+  - `LabeledQrCode.tsx` - A code that can't be shown without its title (+ optional caption). Test: `LabeledQrCode.test.tsx`
+  - `QrImage.tsx` - The image itself, always black on white so cameras read it in any theme
+  - `index.ts` - Barrel
 - `playerPicker/` - **Player Picker** (Ed 2026-12-29): the one player search, replacing MemberCombobox / MemberSearchCombobox / PlayerCombobox one screen at a time
   - `PlayerPicker.tsx` - Search box over the organization's Player Pool; optional `scopes` (2+ = filter chips) and `actions` slot (e.g. Scan player, + Placeholder); reports a pick via `onPick`. Test: `PlayerPicker.test.tsx`
   - `ScopeChips.tsx` - Filter chips (hidden when only one scope); labels in `scopeLabels.ts`
   - `PlayerResults.tsx` - Result list + its states (searching, failed, nobody found)
   - `PlayerResultRow.tsx` - One tappable player: name, number, Placeholder badge
+  - `ScanPlayerButton.tsx` - "Scan player": the Scanner for player codes only; an open code hands back the player (closed code / placeholder claim code say why). Test: `ScanPlayerButton.test.tsx`
+  - `scannedPlayerProblem.ts` - A player code read while adding can be a placeholder's claim code: refused with what to do instead
+  - `NewPlaceholderButton.tsx` - "+ Placeholder": explains first why registering is better, then the existing placeholder form. Test: `NewPlaceholderButton.test.tsx`
+  - `playerCodeGate.ts` - Gate: player codes (Scan player, My player code, /player-code page) are staging-only until Ed tests with a real phone. Test: `playerCodeGate.test.ts`
 - `PaymentCardForm.tsx` - Low-level card-entry form ($0 mock verify → returns a tokenized `PaymentCardData`). Used inside `PaymentMethodSetup`.
 - `PaymentMethodSetup.tsx` - **Reusable "set up a payment method" panel** — the no-charge-now reassurance (caller supplies the charge timing) + `PaymentCardForm` verify → returns the card. Used by the tournament paid flow (`PaymentMethodDialog`); the LO application should adopt it (see `LIST_FOR_ED.md`). Test: `PaymentMethodSetup.test.tsx`.
 - `NameLinkTrigger.tsx` - The tappable name shared by PlayerNameLink and TeamNameLink (same look everywhere). Test: `NameLinkTrigger.test.tsx`
@@ -1758,6 +1778,7 @@ High-level business logic services
 - `matches.ts` - Match list/detail reads (separate from mutations file).
 - `members.ts` — see above; also exposes additional org-scoped reads.
 - `memberSearch.ts` - Server-side member-search query (used by the new-message modal + operator player picker).
+- `playerCode.ts` - **Player codes** — `playerCodeLink`, `openMyPlayerCode` / `closeMyPlayerCode` / `resolvePlayerCode(code, purpose)` (purpose `add_to_team`). Proven in `playerCodes.db.test.ts`
 - `playerSearch.ts` - **Player Picker search** — `searchPlayers({query, scope, organizationId})` → `search_players` RPC; scope `pool` (the organization's Player Pool, minus anyone who left) or `all` (registered players). Proven in `playerSearch.db.test.ts`
 - `messages.ts` - Message list/detail reads.
 - `operators.ts` - Operator list/detail reads.
@@ -2388,6 +2409,7 @@ Supabase local configuration and migrations
 | `supabase/migrations/20261228235945_staff_join_org_pool.sql` | **Staff are in the pool** (Ed 2026-12-28): pool source 'staff'; trigger adds a new staff member to the organization pool (keeps an existing source or a removal); one-time sweep of current staff | Tested in teamPlayersInPool.db.test.ts (7-9) |
 | `supabase/migrations/20261229002726_pool_required_to_play.sql` | **The pool is required to play** (Ed 2026-12-28): placeholders join the pool too; a roster row on a current team is refused for someone who left the pool (PLAYER_LEFT_POOL); `players_who_left_pool` for Edit Team's pre-save check; asking to join a team rejoins the pool; `leave_player_pool` refuses a captain and takes others off current teams; `me.current_teams`; clean-up | Tested in poolRequiredToPlay.db.test.ts, teamPlayersInPool.db.test.ts |
 | `supabase/migrations/20261229173006_player_picker_search.sql` | **`search_players(query, scope, org)`** — the one search behind the new Player Picker: `pool` = the organization's pool minus people who left; `all` = registered players; name, "first last" or player number; 50 max | Tested in playerSearch.db.test.ts |
+| `supabase/migrations/20261229194634_player_codes_with_purpose.sql` | **Player codes with a purpose** (`player_codes`, purpose `add_to_team`: open while on screen, 30-min backstop, anyone may scan): `open_my_player_code` / `close_my_player_code` / `resolve_player_code`. Also **merge_placeholder_into_member_v2 locks the placeholder** so two claims at once take turns | Tested in playerCodes.db.test.ts, claimRace.db.test.ts |
 - `20261208170216_top_player_pools.sql` - `top_player_pools()` (public): up to 10 open organization pools ranked by active leagues, for Find a League's starting list
 - `20261208223912_player_pool_interests_and_hello.sql` - Player Pool interests (games, running leagues) on `player_pool_members`; every join answer optional; `send_player_pool_hello(pool)`: the "I joined" message FROM the player to the org's league operators (DM, or one group chat for several), once per joining
 - `20261209162610_player_pool_hello_carries_answers.sql` - Player Pool stores no picks: drops nights/games/league_ids/looking_for/player_note; `join_player_pool(pool, token)` is just "add me"; `send_player_pool_hello(pool, leagues, nights, games, looking_for, note)` writes the picks into the message only; `me` gains `hello_conversation_id`

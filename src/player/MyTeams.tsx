@@ -54,6 +54,7 @@ import { TeamSignupStatus } from '@/onboarding/components/TeamSignupStatus';
 import { InviteMyTeamButton } from '@/onboarding/InviteMyTeamButton';
 import { MyJoinRequestsCard } from '@/onboarding/components/MyJoinRequestsCard';
 import { ScanCodeButton } from '@/components/scan/ScanCodeButton';
+import { ShareAppFold } from '@/components/ShareAppFold';
 import { defaultOpenTeamId } from '@/onboarding/landingTeam';
 import { useMyPlayerPools } from '@/api/hooks/usePlayerPool';
 import { groupTeamsByOrg, type TeamOrg } from '@/player/groupTeamsByOrg';
@@ -573,6 +574,8 @@ export function MyTeams() {
           </Accordion>
           </>
         )}
+        {/* Ed 2026-12-29: the app's code, folded at the bottom for anyone. */}
+        <div className="mt-6"><ShareAppFold /></div>
       </main>
 
       <TeamJoinRequestsDialog team={requestsTeam} onClose={() => setRequestsTeam(null)} />

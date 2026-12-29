@@ -1,0 +1,15 @@
+[
+  {
+    "text": "Everyone: every QR code now says what it is, like \"Team: Sharks\" or \"Organization: Valley League\", so you know what you're scanning before you scan it.",
+    "kind": "improvement"
+  },
+  {
+    "audience": "captains",
+    "text": "Captains: adding a player in Edit Team now opens one \"Add a player\" window. Search your Player Pool, or add a placeholder if they don't want to register right away.",
+    "kind": "improvement"
+  },
+  {
+    "text": "Everyone: the Share the app QR code moved to the About page and the bottom of My Teams (tap Share the app).",
+    "kind": "improvement"
+  }
+]

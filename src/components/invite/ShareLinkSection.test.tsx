@@ -4,7 +4,7 @@
  * what scanning it does; the plain layout keeps the QR folded away.
  */
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { ShareLinkSection } from './ShareLinkSection';
 
 const LINK = 'https://example.test/join/abc';
@@ -15,11 +15,12 @@ describe('ShareLinkSection', () => {
       <ShareLinkSection
         registrationLink={LINK}
         shareMessage={`Join us: ${LINK}`}
-        qrTitle="Eight Ballers"
-        qrCaption="Players scan this to ask to join Eight Ballers."
+        qrFirst
+        qr={{ kind: 'team', name: 'Eight Ballers', caption: 'Players scan this to ask to join Eight Ballers.' }}
       />,
     );
-    expect(screen.getByText('Eight Ballers')).toBeInTheDocument();
+    // Ed 2026-12-29: every code says what it stands for.
+    expect(screen.getByText('Team: Eight Ballers')).toBeInTheDocument();
     expect(screen.getByText('Players scan this to ask to join Eight Ballers.')).toBeInTheDocument();
     // The QR code itself (qrcode.react draws it with crisp edges; icons don't).
     expect(container.querySelector('path[shape-rendering="crispEdges"]')).not.toBeNull();
@@ -29,9 +30,13 @@ describe('ShareLinkSection', () => {
   });
 
   it('plain layout: the QR stays folded behind Show QR Code', () => {
-    const { container } = render(<ShareLinkSection registrationLink={LINK} />);
+    const { container } = render(<ShareLinkSection registrationLink={LINK} qr={{ kind: 'player', name: 'Sam Lee' }} />);
     expect(screen.getByText('Show QR Code')).toBeInTheDocument();
     expect(container.querySelector('path[shape-rendering="crispEdges"]')).toBeNull();
     expect(screen.queryByText(/scan this/i)).not.toBeInTheDocument();
+    // Opened, it's labeled too.
+    fireEvent.click(screen.getByText('Show QR Code'));
+    expect(screen.getByText('Player: Sam Lee')).toBeInTheDocument();
+    expect(container.querySelector('path[shape-rendering="crispEdges"]')).not.toBeNull();
   });
 });

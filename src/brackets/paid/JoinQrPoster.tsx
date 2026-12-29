@@ -22,7 +22,7 @@
 
 import { useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { QRCodeSVG } from 'qrcode.react';
+import { QrImage, KIND_LABEL } from '@/components/qr';
 import { Printer, Download } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
@@ -97,20 +97,11 @@ export function JoinQrPoster() {
       {/* The sign itself. White ground so it prints clean and scans in any theme. */}
       <div className="flex flex-col items-center gap-6 rounded-lg border bg-white px-6 py-10 text-center text-black">
         <div className="space-y-1">
-          <p className="text-lg font-medium uppercase tracking-wide">Scan to join</p>
+          <p className="text-lg font-medium uppercase tracking-wide">{KIND_LABEL.tournament}: scan to join</p>
           <h1 className="text-4xl font-bold break-words">{bracket.name}</h1>
         </div>
 
-        <QRCodeSVG
-          ref={qrRef}
-          value={url}
-          size={512}
-          level="M"
-          fgColor="#000000"
-          bgColor="#ffffff"
-          includeMargin
-          className="h-auto w-full max-w-sm"
-        />
+        <QrImage ref={qrRef} value={url} size={512} className="h-auto w-full max-w-sm" />
 
         <div className="space-y-2">
           <p className="text-base">

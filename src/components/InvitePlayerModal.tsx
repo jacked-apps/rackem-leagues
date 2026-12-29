@@ -620,6 +620,7 @@ export function InvitePlayerModal({
                 <ShareLinkSection
                   registrationLink={personalInviteLink}
                   isStaging={isStaging}
+                  qr={{ kind: 'player', name: playerName, caption: `${playerName} scans this to claim their spot.` }}
                 />
               ) : (
                 <p className="text-xs text-muted-foreground">

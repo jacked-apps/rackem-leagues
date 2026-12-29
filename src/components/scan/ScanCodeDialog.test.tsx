@@ -46,6 +46,27 @@ describe('ScanCodeDialog', () => {
     expect(stop).not.toHaveBeenCalled();
   });
 
+  // Ed 2026-12-29: a player's code is for captains, and the scanner says so.
+  it("a player's code isn't opened: it says a captain scans it, and keeps scanning", async () => {
+    const onOpenChange = vi.fn();
+    renderWithProviders(<ScanCodeDialog open onOpenChange={onOpenChange} />, { initialRoute: '/my-teams' });
+    await waitFor(() => expect(onDecode).not.toBeNull());
+    act(() => onDecode!({ data: `${window.location.origin}/player-code/abc` }));
+    expect(await screen.findByText("That's a player code. A captain scans it from Edit Team.")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(window.location.pathname).not.toBe('/player-code/abc');
+  });
+
+  it('a code from the other copy of the site (live vs staging) opens there', async () => {
+    const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {});
+    renderWithProviders(<ScanCodeDialog open onOpenChange={vi.fn()} />, { initialRoute: '/my-teams' });
+    await waitFor(() => expect(onDecode).not.toBeNull());
+    act(() => onDecode!({ data: 'https://rackemleagues.com/join/live-token' }));
+    expect(assign).toHaveBeenCalledWith('https://rackemleagues.com/join/live-token');
+    expect(window.location.pathname).not.toBe('/join/live-token');
+    assign.mockRestore();
+  });
+
   it('a blocked camera says how to fix it', async () => {
     start.mockRejectedValue(Object.assign(new Error('denied'), { name: 'NotAllowedError' }));
     renderWithProviders(<ScanCodeDialog open onOpenChange={vi.fn()} />, { initialRoute: '/my-teams' });
