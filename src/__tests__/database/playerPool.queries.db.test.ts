@@ -135,7 +135,7 @@ describe('Player Pool queries + mutations (real DB)', () => {
     expect(me).toMatchObject({ source: 'invited', hidden: true });
 
     await signInAs(TEST_USERS.player);
-    expect(await leavePlayerPool(pool.poolId)).toEqual({ ok: true, reason: 'left' });
+    expect(await leavePlayerPool(pool.poolId)).toEqual({ ok: true, reason: 'left', removed_from: [] });
     expect((await fetchPublicPlayerPool({ poolId: pool.poolId }))?.me).toMatchObject({ opted_out: true, in_pool: false });
   });
 

@@ -108,6 +108,18 @@ export function PoolPage() {
     });
 
   const me = pool.me;
+
+  /** Leave the organization (and its current teams), after the confirm. */
+  const leaveOrg = () => leave.mutate(pool.pool_id, {
+    // A refusal comes back as ok:false in a successful reply, so check it.
+    onSuccess: (r) => {
+      if (r.ok) return toast.success(`You left ${pool.owner_name}.`);
+      if (r.reason === 'captain') return toast.error(`You're the captain of ${r.teams}. Talk to your league operator before you leave.`);
+      failed(r.reason);
+    },
+    onError: () => toast.error(TRY_AGAIN),
+  });
+  const currentTeams = me?.current_teams ?? [];
   let action: React.ReactNode;
   if (!isLoggedIn) {
     action = (
@@ -120,7 +132,10 @@ export function PoolPage() {
     return <CompleteProfileForm redirectTo={pathname} />;
   } else if (me?.belongs && !me.opted_out) {
     // Plays here or runs it: known, nothing to join.
-    action = <PoolMemberCard ownerName={pool.owner_name} isStaff={!!me.is_staff} shareToken={me.share_token ?? null} />;
+    action = (
+      <PoolMemberCard ownerName={pool.owner_name} isStaff={!!me.is_staff} shareToken={me.share_token ?? null}
+        currentTeams={currentTeams} leaving={leave.isPending} onLeave={leaveOrg} />
+    );
   } else if (!me?.in_pool) {
     action = (
       <Card>
@@ -151,12 +166,7 @@ export function PoolPage() {
   } else {
     action = (
       <PoolJoinedCard ownerName={pool.owner_name} operators={operators} conversationId={me.hello_conversation_id}
-        leaving={leave.isPending}
-        onLeave={() => leave.mutate(pool.pool_id, {
-          // A refusal comes back as ok:false in a successful reply, so check it.
-          onSuccess: (r) => (r.ok ? toast.success('You were removed from this list.') : failed(r.reason)),
-          onError: () => toast.error(TRY_AGAIN),
-        })} />
+        currentTeams={currentTeams} leaving={leave.isPending} onLeave={leaveOrg} />
     );
   }
 

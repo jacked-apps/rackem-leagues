@@ -55,6 +55,12 @@ export interface PoolLeague {
 }
 
 /** The public organization page. No contact info, ever. */
+/** One of the player's current teams in an organization. */
+export interface PoolCurrentTeam {
+  team_name: string;
+  is_captain: boolean;
+}
+
 export interface PublicPlayerPool {
   pool_id: string;
   /** Opened through the owner's link (joining will be "invited"). */
@@ -83,6 +89,8 @@ export interface PublicPlayerPool {
     is_staff?: boolean;
     /** The pool's join token, for the invite-your-friends QR and link; null for outsiders. */
     share_token?: string | null;
+    /** Their teams there in seasons that haven't finished (leaving takes them off). */
+    current_teams?: PoolCurrentTeam[];
   } | null;
 }
 

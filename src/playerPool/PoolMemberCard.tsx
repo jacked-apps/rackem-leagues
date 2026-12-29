@@ -7,6 +7,8 @@
  */
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PoolInviteShare } from './PoolInviteShare';
+import { LeavePoolButton } from './LeavePoolButton';
+import type { PoolCurrentTeam } from './types';
 
 interface PoolMemberCardProps {
   ownerName: string;
@@ -14,10 +16,14 @@ interface PoolMemberCardProps {
   isStaff: boolean;
   /** The pool's join token, for the friends' QR code and link. */
   shareToken: string | null;
+  /** Their current teams there (the leave confirm names them). */
+  currentTeams: PoolCurrentTeam[];
+  leaving: boolean;
+  onLeave: () => void;
 }
 
 /** "You're part of X" plus the invite-your-friends QR code and link. */
-export function PoolMemberCard({ ownerName, isStaff, shareToken }: PoolMemberCardProps) {
+export function PoolMemberCard({ ownerName, isStaff, shareToken, currentTeams, leaving, onLeave }: PoolMemberCardProps) {
   return (
     <Card>
       <CardHeader>
@@ -29,11 +35,12 @@ export function PoolMemberCard({ ownerName, isStaff, shareToken }: PoolMemberCar
           Know someone who wants to play? Have them scan this code, or send them the link.
         </p>
       </CardHeader>
-      {shareToken && (
-        <CardContent>
-          <PoolInviteShare organizationName={ownerName} joinToken={shareToken} />
-        </CardContent>
-      )}
+      <CardContent className="space-y-4">
+        {shareToken && <PoolInviteShare organizationName={ownerName} joinToken={shareToken} />}
+        <div className="border-t pt-3">
+          <LeavePoolButton ownerName={ownerName} currentTeams={currentTeams} leaving={leaving} onLeave={onLeave} />
+        </div>
+      </CardContent>
     </Card>
   );
 }

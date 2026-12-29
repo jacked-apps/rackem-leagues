@@ -139,3 +139,39 @@ export async function fetchMyPlayerPools(memberId: string): Promise<MyPlayerPool
     })
     .sort((a, b) => a.organizationName.localeCompare(b.organizationName));
 }
+
+/** Someone who left an organization's Player Pool (so can't be put on its teams). */
+export interface PlayerWhoLeftPool {
+  member_id: string;
+  name: string;
+  organization_name: string;
+}
+
+/**
+ * Of these players, the ones who left the league's organization Player Pool
+ * (Ed 2026-12-28: you must be in the pool to play there). Edit Team asks this
+ * before saving: its save clears the roster and re-adds everyone, so a player
+ * the database refuses halfway through would leave the team empty.
+ *
+ * @param leagueId - The team's league (its organization's pool is checked)
+ * @param memberIds - Everyone about to be on the roster
+ * @returns The ones who left, or [] if none did
+ */
+export async function fetchPlayersWhoLeftPool(leagueId: string, memberIds: string[]): Promise<PlayerWhoLeftPool[]> {
+  if (memberIds.length === 0) return [];
+  const { data, error } = await supabase.rpc('players_who_left_pool', { p_league_id: leagueId, p_member_ids: memberIds });
+  if (error) throw new Error(`Couldn't check the roster: ${error.message}`);
+  return (data ?? []) as unknown as PlayerWhoLeftPool[];
+}
+
+/**
+ * The sentence Edit Team shows for players who left the pool.
+ *
+ * @example leftPoolMessage([{ name: 'Sam Lee', organization_name: 'Valley League' }])
+ * // "Sam Lee left the Valley League Player Pool. They need to rejoin it before they can be added to a team."
+ */
+export function leftPoolMessage(left: Pick<PlayerWhoLeftPool, 'name' | 'organization_name'>[]): string {
+  const names = left.map((p) => p.name);
+  const who = names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return `${who} left the ${left[0].organization_name} Player Pool. ${names.length === 1 ? 'They need' : 'They each need'} to rejoin it before they can be added to a team.`;
+}

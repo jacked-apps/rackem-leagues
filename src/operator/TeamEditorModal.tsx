@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CapitalizeInput } from '@/components/ui/capitalize-input';
 import { MemberCombobox } from '@/components/MemberCombobox';
+import { fetchPlayersWhoLeftPool, leftPoolMessage } from '@/api/queries/playerPool';
 import { PlayerNameLink } from '@/components/PlayerNameLink';
 import { InfoButton } from '@/components/InfoButton';
 import { InviteStatusBadge } from '@/components/InviteStatusBadge';
@@ -320,6 +321,15 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
 
     try {
       const rosterPlayers = getAllPlayerIds();
+
+      // You must be in the organization's pool to play there (Ed 2026-12-28).
+      // Check BEFORE saving: the save clears the roster and re-adds everyone,
+      // so a refusal halfway through would leave the team empty.
+      const leftPool = await fetchPlayersWhoLeftPool(leagueId, rosterPlayers);
+      if (leftPool.length > 0) {
+        setError(leftPoolMessage(leftPool));
+        return;
+      }
 
       if (isEditing && existingTeam) {
         // UPDATE existing team. Filling a bye: a save here always has a captain
