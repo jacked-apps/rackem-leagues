@@ -21,6 +21,7 @@ export {
 
 // Member search hooks
 export { useMemberSearch } from './useMemberSearch';
+export { usePlayerSearch } from './usePlayerSearch';
 export type { MemberSearchFilter } from '../queries/memberSearch';
 
 export {

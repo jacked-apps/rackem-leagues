@@ -663,6 +663,7 @@ how to add a new test, demo recording, cleanup model).
 - `team-join-cascade.test.ts` - **Onboarding cascade / Unit 1** — schema verification for `20260529000001`: `teams.join_token` (uuid, NOT NULL, unique, backfilled distinct) + `team_join_requests` lifecycle table, status CHECK, both partial-unique guards (per-user dedup, per-spot race). 9 tests.
 - `get-team-join-view.test.ts` - **Onboarding cascade / Unit 2** — exercises the `get_team_join_view` RPC: valid token → team/league/spots with open-vs-taken flags, unknown token → `{found:false}`, names-only projection (no contact-info leak), anon pre-auth callability, and `viewer_request_status` via a tx-scoped `request.jwt.claims`. 6 tests.
 - `teamPlayersInPool.db.test.ts` - Team players join their organization's Player Pool: added on a team, previous → team keeping hide, removed-themselves stays removed, placeholder joins on registering, the page knows team players and staff, and the sweep left nobody out; staff join too (new staff, kept source/removal, sweep). 10 tests.
+- `playerSearch.db.test.ts` - Player Picker search: pool finds its placeholder but not someone who left or another organization's; all = registered only; "first last" and player number match. 3 tests.
 - `poolRequiredToPlay.db.test.ts` - The pool is required to play: leaving takes you off current teams only, a captain can't leave, asking to join rejoins, the page lists current teams, Edit Team's check (`fetchPlayersWhoLeftPool`) names exactly who left, clean-up left nobody stuck, placeholder merge + undo keep pool rows. 7 tests.
 - `inviteToken.db.test.ts` - `ensureInviteToken` on the local DB: reusing a placeholder's auto-made invite fills in team, inviter and a fresh 7-day expiry; otherwise a new invite; other players' invites untouched.
 - `inviteFromAnywhere.db.test.ts` - Onboarding 2.5 on the local DB: which organization a no-team invite names (own, else team's, else none); accepting adds them to its Player Pool (previous/opted-out become invited; prospect stays).
@@ -1438,6 +1439,11 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
 - `InviteStatusBadge.tsx` (+ `.test.tsx`) - **✅ Phase 9** Badge showing invite status on PP cards: Invited / Expires in 2 days (last 48 hours, onboarding 3.2) / Expired / Declined (in words, not colour alone)
 - `MatchCard.tsx` - Match card
 - `MemberCombobox.tsx` - Member selection combobox
+- `playerPicker/` - **Player Picker** (Ed 2026-12-29): the one player search, replacing MemberCombobox / MemberSearchCombobox / PlayerCombobox one screen at a time
+  - `PlayerPicker.tsx` - Search box over the organization's Player Pool; optional `scopes` (2+ = filter chips) and `actions` slot (e.g. Scan player, + Placeholder); reports a pick via `onPick`. Test: `PlayerPicker.test.tsx`
+  - `ScopeChips.tsx` - Filter chips (hidden when only one scope); labels in `scopeLabels.ts`
+  - `PlayerResults.tsx` - Result list + its states (searching, failed, nobody found)
+  - `PlayerResultRow.tsx` - One tappable player: name, number, Placeholder badge
 - `PaymentCardForm.tsx` - Low-level card-entry form ($0 mock verify → returns a tokenized `PaymentCardData`). Used inside `PaymentMethodSetup`.
 - `PaymentMethodSetup.tsx` - **Reusable "set up a payment method" panel** — the no-charge-now reassurance (caller supplies the charge timing) + `PaymentCardForm` verify → returns the card. Used by the tournament paid flow (`PaymentMethodDialog`); the LO application should adopt it (see `LIST_FOR_ED.md`). Test: `PaymentMethodSetup.test.tsx`.
 - `NameLinkTrigger.tsx` - The tappable name shared by PlayerNameLink and TeamNameLink (same look everywhere). Test: `NameLinkTrigger.test.tsx`
@@ -1511,7 +1517,7 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
 - `useChampionshipAutoFill.ts` - Championship date autofill
 
 #### Utilities
-- `useDebounce.ts` - Debounce hook
+- `useDebouncedValue.ts` - A value that updates only after it stops changing for a moment (search boxes ask once per pause). Test: `useDebouncedValue.test.ts`
 - `useLocalStorage.ts` - Local storage hook
 
 #### Playoff Hooks (`/hooks/playoff/`)
@@ -1752,6 +1758,7 @@ High-level business logic services
 - `matches.ts` - Match list/detail reads (separate from mutations file).
 - `members.ts` — see above; also exposes additional org-scoped reads.
 - `memberSearch.ts` - Server-side member-search query (used by the new-message modal + operator player picker).
+- `playerSearch.ts` - **Player Picker search** — `searchPlayers({query, scope, organizationId})` → `search_players` RPC; scope `pool` (the organization's Player Pool, minus anyone who left) or `all` (registered players). Proven in `playerSearch.db.test.ts`
 - `messages.ts` - Message list/detail reads.
 - `operators.ts` - Operator list/detail reads.
 - `operatorStats.ts` - Operator-dashboard aggregate stats.
@@ -1873,6 +1880,7 @@ High-level business logic services
 - `useLmsEntryMutations.ts` - **`useSetMatchLmsEntered`** — sets/clears `matches.lms_entered_at`, the marker for "this match's results are already hand-typed into CSI/FargoRate LMS." Optimistic: writes the new value into every cache holding the match (single-match detail + its sub-keys, and the nested `WeekSchedule[]` season-schedule lists) so the tick survives navigating straight to the next match, then reconciles `onSettled`. Rolls back on failure.
 - `useMemberMutations.ts` - Member CRUD hooks.
 - `useMemberSearch.ts` - Member-search hook (debounced).
+- `usePlayerSearch.ts` - Player Picker search hook (cached under playerPool, so pool changes refresh it)
 - `useMessageComposerStatus.ts` - Tracks composer state (sending / failed / idle) for inline feedback.
 - `useMessageMutations.ts` - Message send/edit/delete hooks.
 - `useMessages.ts` - Message query hooks.
@@ -2379,6 +2387,7 @@ Supabase local configuration and migrations
 | `supabase/migrations/20261228232533_team_players_join_org_pool.sql` | **Team players are in the pool** (Ed 2026-12-28): pool source 'team'; triggers add a registered player to the organization pool when put on a team or when a placeholder registers (never re-adds someone who removed themselves); one-time sweep of everyone already on a team; `get_player_pool_public` `me` gains belongs / is_staff / share_token and staff can open a closed pool | Tested in teamPlayersInPool.db.test.ts |
 | `supabase/migrations/20261228235945_staff_join_org_pool.sql` | **Staff are in the pool** (Ed 2026-12-28): pool source 'staff'; trigger adds a new staff member to the organization pool (keeps an existing source or a removal); one-time sweep of current staff | Tested in teamPlayersInPool.db.test.ts (7-9) |
 | `supabase/migrations/20261229002726_pool_required_to_play.sql` | **The pool is required to play** (Ed 2026-12-28): placeholders join the pool too; a roster row on a current team is refused for someone who left the pool (PLAYER_LEFT_POOL); `players_who_left_pool` for Edit Team's pre-save check; asking to join a team rejoins the pool; `leave_player_pool` refuses a captain and takes others off current teams; `me.current_teams`; clean-up | Tested in poolRequiredToPlay.db.test.ts, teamPlayersInPool.db.test.ts |
+| `supabase/migrations/20261229173006_player_picker_search.sql` | **`search_players(query, scope, org)`** — the one search behind the new Player Picker: `pool` = the organization's pool minus people who left; `all` = registered players; name, "first last" or player number; 50 max | Tested in playerSearch.db.test.ts |
 - `20261208170216_top_player_pools.sql` - `top_player_pools()` (public): up to 10 open organization pools ranked by active leagues, for Find a League's starting list
 - `20261208223912_player_pool_interests_and_hello.sql` - Player Pool interests (games, running leagues) on `player_pool_members`; every join answer optional; `send_player_pool_hello(pool)`: the "I joined" message FROM the player to the org's league operators (DM, or one group chat for several), once per joining
 - `20261209162610_player_pool_hello_carries_answers.sql` - Player Pool stores no picks: drops nights/games/league_ids/looking_for/player_note; `join_player_pool(pool, token)` is just "add me"; `send_player_pool_hello(pool, leagues, nights, games, looking_for, note)` writes the picks into the message only; `me` gains `hello_conversation_id`
