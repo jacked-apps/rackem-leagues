@@ -9,7 +9,8 @@
  *   3. Returning         played here before AND asked to join again
  *   4. Invited           joined through the LO's link
  *   5. Prospect          found the organization in search and asked
- *   6. Previous player   played here before, hasn't asked
+ *   6. Staff             helps run it (and isn't on a team right now)
+ *   7. Previous player   played here before, hasn't asked
  *
  * Always text (Ed is colorblind). Unit-tested in poolLabel.test.ts.
  */
@@ -18,7 +19,7 @@ import type { PlayerPoolMember } from './types';
 import { dayLabel } from './poolText';
 
 /** The kind of label, for sorting/filtering; `text` is what's shown. */
-export type PoolLabelKind = 'on_team' | 'past' | 'returning' | 'invited' | 'prospect' | 'previous';
+export type PoolLabelKind = 'on_team' | 'past' | 'returning' | 'invited' | 'prospect' | 'staff' | 'previous';
 
 export interface PoolLabel {
   kind: PoolLabelKind;
@@ -40,6 +41,7 @@ export function poolLabel(m: PlayerPoolMember): PoolLabel {
   if (asked && m.played_before) return { kind: 'returning', text: 'Returning' };
   if (m.source === 'invited') return { kind: 'invited', text: 'Invited' };
   if (m.source === 'prospect') return { kind: 'prospect', text: 'Prospect' };
+  if (m.source === 'staff') return { kind: 'staff', text: 'Staff' };
   return { kind: 'previous', text: 'Previous player' };
 }
 

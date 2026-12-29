@@ -15,6 +15,9 @@
  *      outsider.
  *   6. The one-time sweep left no registered team player out of the pool
  *      (except people who removed themselves).
+ *   7-9. Staff are in it too (20261228235945): a new staff member joins as
+ *      'staff', an existing source or a removal is kept, and the sweep left no
+ *      staff member out.
  *
  * Every write is in a transaction that's rolled back.
  */
@@ -129,7 +132,8 @@ describe('team players join their organization pool', () => {
       [team.org_id, player.id]);
     const staff = await view(c, true);
     expect(staff.found).toBe(true);
-    expect(staff.me).toMatchObject({ belongs: true, is_staff: true, in_pool: false, share_token: team.join_token });
+    // Made staff = in the pool too (20261228235945).
+    expect(staff.me).toMatchObject({ belongs: true, is_staff: true, in_pool: true, share_token: team.join_token });
   }));
 
   it('6. after the one-time sweep, no registered team player is missing from the pool', async () => {
@@ -141,6 +145,36 @@ describe('team players join their organization pool', () => {
          JOIN leagues l ON l.id = t.league_id
          JOIN player_pools pp ON pp.owner_organization_id = l.organization_id AND pp.pool_type = 'organization'
          LEFT JOIN player_pool_members pm ON pm.pool_id = pp.id AND pm.member_id = tp.member_id
+        WHERE pm.id IS NULL OR pm.source = 'previous'`);
+    expect(missing).toEqual([]);
+  });
+  // Ed 2026-12-28: staff are in the pool too (20261228235945_staff_join_org_pool.sql).
+  const makeStaff = (c: PoolClient) =>
+    c.query(`INSERT INTO organization_staff (organization_id, member_id, position) VALUES ($1, $2, 'admin')`,
+      [team.org_id, player.id]);
+
+  it('7. a new staff member is in the pool as staff', () => inTx(async (c) => {
+    await makeStaff(c);
+    expect(await poolRow(c, player.id)).toEqual({ source: 'staff', hidden: false, opted_out: false });
+  }));
+
+  it('8. staff who already play keep their team source; one who removed themselves stays removed', () => inTx(async (c) => {
+    await addToTeam(c, player.id);
+    await makeStaff(c);
+    expect((await poolRow(c, player.id)).source).toBe('team');
+
+    await c.query(`DELETE FROM organization_staff WHERE organization_id = $1 AND member_id = $2`, [team.org_id, player.id]);
+    await c.query(`UPDATE player_pool_members SET opted_out = true WHERE pool_id = $1 AND member_id = $2`, [team.pool_id, player.id]);
+    await makeStaff(c);
+    expect(await poolRow(c, player.id)).toEqual({ source: 'team', hidden: false, opted_out: true });
+  }));
+
+  it('9. after the one-time sweep, no staff member is missing from their pool', async () => {
+    const missing = await executeSql(
+      `SELECT os.member_id, pp.id AS pool_id
+         FROM organization_staff os
+         JOIN player_pools pp ON pp.owner_organization_id = os.organization_id AND pp.pool_type = 'organization'
+         LEFT JOIN player_pool_members pm ON pm.pool_id = pp.id AND pm.member_id = os.member_id
         WHERE pm.id IS NULL OR pm.source = 'previous'`);
     expect(missing).toEqual([]);
   });

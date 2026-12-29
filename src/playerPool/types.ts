@@ -14,8 +14,8 @@ export type GameType = 'eight_ball' | 'nine_ball' | 'ten_ball';
 export type LookingFor = 'need_team' | 'have_team' | 'sub_only';
 
 /** How someone came into a pool. */
-/** 'team': added because they play on one of its teams (2026-12-28). */
-export type PoolSource = 'prospect' | 'invited' | 'previous' | 'team';
+/** 'team' / 'staff': added because they play on one of its teams, or help run it (2026-12-28). */
+export type PoolSource = 'prospect' | 'invited' | 'previous' | 'team' | 'staff';
 
 /** An organization's own pool, for its staff. */
 export interface OrganizationPlayerPool {
