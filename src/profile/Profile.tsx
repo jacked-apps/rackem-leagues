@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/PageHeader';
 import { ShareAppCard } from '@/components/ShareAppCard';
 import { InstallAppCard } from '@/components/InstallAppCard';
+import { MyPlayerCodeCard } from './MyPlayerCodeCard';
 import { ThemeToggle } from '@/components/ThemeToggle';
 // --- Handicap Calculator entry point (dev/staging only) — remove this import + the marked block at the bottom of the page to remove the entry point ---
 import { isProduction } from '@/config/environment';
@@ -118,6 +119,9 @@ export const Profile: React.FC = () => {
           {/* Install the app — top of settings. Renders nothing when the app is
               already installed or the browser can't install. */}
           <InstallAppCard />
+
+          {/* In person: a captain or operator scans this from Edit Team. */}
+          <MyPlayerCodeCard playerName={`${member.first_name} ${member.last_name}`} />
 
           {/* Editable Sections */}
           <PersonalInfoSection

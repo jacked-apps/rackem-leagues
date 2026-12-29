@@ -2,5 +2,9 @@
   {
     "text": "Everyone: every QR code now says what it is, like \"Team: Sharks\" or \"Organization: Valley League\", so you know what you're scanning before you scan it.",
     "kind": "improvement"
+  },
+  {
+    "text": "Players: your profile has a new My player code. Show it to your captain or league operator and they can scan you onto their team. It only works while it's on your screen.",
+    "kind": "feature"
   }
 ]

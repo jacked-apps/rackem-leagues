@@ -663,6 +663,8 @@ how to add a new test, demo recording, cleanup model).
 - `team-join-cascade.test.ts` - **Onboarding cascade / Unit 1** — schema verification for `20260529000001`: `teams.join_token` (uuid, NOT NULL, unique, backfilled distinct) + `team_join_requests` lifecycle table, status CHECK, both partial-unique guards (per-user dedup, per-spot race). 9 tests.
 - `get-team-join-view.test.ts` - **Onboarding cascade / Unit 2** — exercises the `get_team_join_view` RPC: valid token → team/league/spots with open-vs-taken flags, unknown token → `{found:false}`, names-only projection (no contact-info leak), anon pre-auth callability, and `viewer_request_status` via a tx-scoped `request.jwt.claims`. 6 tests.
 - `teamPlayersInPool.db.test.ts` - Team players join their organization's Player Pool: added on a team, previous → team keeping hide, removed-themselves stays removed, placeholder joins on registering, the page knows team players and staff, and the sweep left nobody out; staff join too (new staff, kept source/removal, sweep). 10 tests.
+- `playerCodes.db.test.ts` - Player codes: a scanned open code gives exactly that player (and to a second scanner too), only for its purpose, reopening makes a new code, hiding erases it, 30-minute backstop, a made-up code finds nobody. 6 tests.
+- `claimRace.db.test.ts` - Two claims of one placeholder at once (two real connections): the second waits; if the first fails it goes through, if the first wins it stops "not found" having changed nothing. 2 tests.
 - `playerSearch.db.test.ts` - Player Picker search: pool finds its placeholder but not someone who left or another organization's; all = registered only; "first last" and player number match. 3 tests.
 - `poolRequiredToPlay.db.test.ts` - The pool is required to play: leaving takes you off current teams only, a captain can't leave, asking to join rejoins, the page lists current teams, Edit Team's check (`fetchPlayersWhoLeftPool`) names exactly who left, clean-up left nobody stuck, placeholder merge + undo keep pool rows. 7 tests.
 - `inviteToken.db.test.ts` - `ensureInviteToken` on the local DB: reusing a placeholder's auto-made invite fills in team, inviter and a fresh 7-day expiry; otherwise a new invite; other players' invites untouched.
@@ -947,6 +949,7 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 #### Onboarding Cascade (`/onboarding/`)
 *Player/captain cold-start join-by-link flow. See `docs/plans/2026-05-29-001-feat-onboarding-cascade-plan.md`.*
 - `TeamJoinPage.tsx` - **Unit 3.** The public `/join/:token` page. Reads the join view and routes to the right step: invalid-link / already-approved / waiting / inline sign-in / short profile form / Join-or-claim. Sign-in is in-page (passwordless code) and the profile form returns here, so the join intent never leaves the page.
+- `PlayerCodeInfoPage.tsx` - `/player-code/:code`: what a phone camera opens from a player's code — "captains scan this from Edit Team". Adds nobody to anything. Test: `PlayerCodeInfoPage.test.tsx`
 - `TeamJoinPage.test.tsx` - Routing-state-machine test (7 cases) with hooks + steps mocked.
 - `components/JoinSignInStep.tsx` - **Unit 3.** Inline email-code sign-in (reuses `requestEmailCode` + `EmailCodeStep`); invalidates the join view on auth so the page advances. "More options" → `/login?redirect=/join/:token`.
 - `components/JoinSubmitStep.tsx` - **Unit 3.** Signed-in member's "ask to join" step. The generic team link carries no identity, so there's **no name-picker** — the joiner just asks to join as himself and the captain makes the match at the gate (see `JoinRequestCard`). Always self-adds (no claimed_member_id); maps guard reasons (full / already_member) to inline copy.
@@ -970,6 +973,8 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 
 #### Profile (`/profile/`)
 - `Profile.tsx` - Main profile page
+- `MyPlayerCodeCard.tsx` - "My player code" (titled "Player: {name}"): Show / Hide; works only while on screen. Test: `MyPlayerCodeCard.test.tsx`
+- `useMyPlayerCode.ts` - Its life: Show opens a fresh code; Hide or leaving the page closes it
 - `AddressSection.tsx` - Address form section
 - `ContactInfoSection.tsx` - Contact info section
 - `PersonalInfoSection.tsx` - Personal info section
@@ -1767,6 +1772,7 @@ High-level business logic services
 - `matches.ts` - Match list/detail reads (separate from mutations file).
 - `members.ts` — see above; also exposes additional org-scoped reads.
 - `memberSearch.ts` - Server-side member-search query (used by the new-message modal + operator player picker).
+- `playerCode.ts` - **Player codes** — `playerCodeLink`, `openMyPlayerCode` / `closeMyPlayerCode` / `resolvePlayerCode(code, purpose)` (purpose `add_to_team`). Proven in `playerCodes.db.test.ts`
 - `playerSearch.ts` - **Player Picker search** — `searchPlayers({query, scope, organizationId})` → `search_players` RPC; scope `pool` (the organization's Player Pool, minus anyone who left) or `all` (registered players). Proven in `playerSearch.db.test.ts`
 - `messages.ts` - Message list/detail reads.
 - `operators.ts` - Operator list/detail reads.
@@ -2397,6 +2403,7 @@ Supabase local configuration and migrations
 | `supabase/migrations/20261228235945_staff_join_org_pool.sql` | **Staff are in the pool** (Ed 2026-12-28): pool source 'staff'; trigger adds a new staff member to the organization pool (keeps an existing source or a removal); one-time sweep of current staff | Tested in teamPlayersInPool.db.test.ts (7-9) |
 | `supabase/migrations/20261229002726_pool_required_to_play.sql` | **The pool is required to play** (Ed 2026-12-28): placeholders join the pool too; a roster row on a current team is refused for someone who left the pool (PLAYER_LEFT_POOL); `players_who_left_pool` for Edit Team's pre-save check; asking to join a team rejoins the pool; `leave_player_pool` refuses a captain and takes others off current teams; `me.current_teams`; clean-up | Tested in poolRequiredToPlay.db.test.ts, teamPlayersInPool.db.test.ts |
 | `supabase/migrations/20261229173006_player_picker_search.sql` | **`search_players(query, scope, org)`** — the one search behind the new Player Picker: `pool` = the organization's pool minus people who left; `all` = registered players; name, "first last" or player number; 50 max | Tested in playerSearch.db.test.ts |
+| `supabase/migrations/20261229194634_player_codes_with_purpose.sql` | **Player codes with a purpose** (`player_codes`, purpose `add_to_team`: open while on screen, 30-min backstop, anyone may scan): `open_my_player_code` / `close_my_player_code` / `resolve_player_code`. Also **merge_placeholder_into_member_v2 locks the placeholder** so two claims at once take turns | Tested in playerCodes.db.test.ts, claimRace.db.test.ts |
 - `20261208170216_top_player_pools.sql` - `top_player_pools()` (public): up to 10 open organization pools ranked by active leagues, for Find a League's starting list
 - `20261208223912_player_pool_interests_and_hello.sql` - Player Pool interests (games, running leagues) on `player_pool_members`; every join answer optional; `send_player_pool_hello(pool)`: the "I joined" message FROM the player to the org's league operators (DM, or one group chat for several), once per joining
 - `20261209162610_player_pool_hello_carries_answers.sql` - Player Pool stores no picks: drops nights/games/league_ids/looking_for/player_note; `join_player_pool(pool, token)` is just "add me"; `send_player_pool_hello(pool, leagues, nights, games, looking_for, note)` writes the picks into the message only; `me` gains `hello_conversation_id`
