@@ -931,6 +931,7 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `PoolJoinedCard.tsx` - "You're in the ... Player Pool": "Message <LO>" (the chat the "I joined" message went to) and Remove me from this list
 - `PoolMemberCard.tsx` - "You're part of ...": what a team player or staff member sees on the organization page (they belong, nothing to join), with the pool QR code and link to bring friends
 - `LeavePoolButton.tsx` - "Leave {org}": confirm names the current teams it takes the player off; a captain gets a "talk to your league operator" line instead (only operators assign captains)
+- `leaveGate.ts` - **GATED** `showLeaveOption()`: production hides leaving while on a current team (Ed tests first; docs/list/2026-12-29-gated-leave-pool-teams.md). Test: `leaveGate.test.ts`
 - `poolText.ts` - Shared words: weekdays (calendar order), nights list ("Any night" when all 7), games + "Any game", league name ("Sunday 9-ball (A)"), looking-for labels, "N leagues running", operator names ("Mike and Ann")
 - `poolLabel.ts` - **U5** The one label rule (first match wins): On a team: Team (Night), … → Past player (hidden / asked not to be contacted) → Returning → Invited → Prospect → Previous player. Text only
 - `poolLabel.test.ts` - Every label rule from Ed's decisions, incl. on a team beats hidden and every current team listed
