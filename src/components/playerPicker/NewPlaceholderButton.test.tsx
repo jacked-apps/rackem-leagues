@@ -18,7 +18,7 @@ describe('NewPlaceholderButton', () => {
   it('explains first; Back goes back without a form', () => {
     render(<NewPlaceholderButton onCreated={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '+ Placeholder' }));
-    expect(screen.getByText(/Registered players are better/)).toBeTruthy();
+    expect(screen.getByText(/have them register before you add them/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.queryByRole('button', { name: 'save placeholder' })).toBeNull();
   });

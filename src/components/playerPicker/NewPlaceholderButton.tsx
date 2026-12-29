@@ -32,9 +32,9 @@ export function NewPlaceholderButton({ onCreated, teamId, teamName, captainName 
           <AlertDialogHeader>
             <AlertDialogTitle>Add a placeholder?</AlertDialogTitle>
             <AlertDialogDescription>
-              A placeholder holds a spot for someone without an account. Registered players are better:
-              they see their own stats and messages, and can score and set lineups themselves. If you
-              can, have them scan your team's code, or show you My player code so you can scan them.
+              A placeholder holds a spot for someone without an account. If you can, have them register
+              before you add them to your team. Placeholders are mainly for players who won't register, so
+              they can still play. If they register later, their stats move over to their account.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
