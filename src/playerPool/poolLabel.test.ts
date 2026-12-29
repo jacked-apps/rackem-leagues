@@ -23,6 +23,12 @@ const ON_TWO_TEAMS = [
 ];
 
 describe('poolLabel', () => {
+  // Ed 2026-12-28: staff are in the pool; one not on a team shows as Staff.
+  it('a staff member not on a team is "Staff"; on a team, the team wins', () => {
+    expect(poolLabel(member({ source: 'staff', played_before: true }))).toEqual({ kind: 'staff', text: 'Staff' });
+    expect(poolLabel(member({ source: 'staff', current_teams: ON_TWO_TEAMS })).kind).toBe('on_team');
+  });
+
   it('lists every current team, and beats being hidden', () => {
     expect(poolLabel(member({ current_teams: ON_TWO_TEAMS, hidden: true, played_before: true })))
       .toEqual({ kind: 'on_team', text: 'On a team: Sharks (Sunday), Rack Pack (Tuesday)' });
