@@ -37,9 +37,10 @@ export function NewPlaceholderButton({ onCreated, teamId, teamName, captainName 
               they can still play. If they register later, their stats move over to their account.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Back</AlertDialogCancel>
-            <Button variant="outline" loadingText="none" onClick={() => setStep('form')}>Add a placeholder anyway</Button>
+          {/* Two equal-width buttons side by side (Ed 2026-12-29: unequal widths looked odd). */}
+          <AlertDialogFooter className="grid grid-cols-2 gap-2">
+            <AlertDialogCancel className="mt-0 w-full">Back</AlertDialogCancel>
+            <Button variant="outline" loadingText="none" className="w-full" onClick={() => setStep('form')}>Add anyway</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -27,7 +27,7 @@ describe('NewPlaceholderButton', () => {
     const onCreated = vi.fn();
     render(<NewPlaceholderButton onCreated={onCreated} />);
     fireEvent.click(screen.getByRole('button', { name: '+ Placeholder' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add a placeholder anyway' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add anyway' }));
     fireEvent.click(screen.getByRole('button', { name: 'save placeholder' }));
     expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: 'ph', user_id: null }));
   });
