@@ -4,7 +4,7 @@
     "kind": "improvement"
   },
   {
-    "text": "Players: your profile now shows your own QR code, My player code, at the bottom. Show it to your captain or league operator and they can scan you onto their team. It only works while that page is open.",
+    "text": "Players: your profile now shows your own QR code, My player code, at the bottom. Show it when someone is connecting you to something in the app, like a captain adding you to their team. It only works while that page is open.",
     "kind": "feature"
   },
   {

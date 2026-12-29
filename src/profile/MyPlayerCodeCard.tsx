@@ -1,8 +1,9 @@
 /**
  * @fileoverview "My player code" on the profile (Ed 2026-12-28/29): in person,
  * the fastest way onto a team. The QR shows straight away, titled with the
- * player; their captain or league operator scans it from Edit Team. It works
- * only while this page is open.
+ * player. What a scan does is up to the screen that scans it (today: Edit
+ * Team adding a player), so the card names no place or person (Ed 2026-12-29).
+ * It works only while this page is open.
  */
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,7 +26,8 @@ export function MyPlayerCodeCard({ playerName }: MyPlayerCodeCardProps) {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Show this QR code to your captain or league operator. They scan it from Edit Team to put you on their team.
+          Show this code when someone is connecting you to something in the app. Make sure you know what
+          the scan is for first. It only shares your name and player number, and only inside the app.
         </p>
         {code && (
           <LabeledQrCode kind="player" name={playerName} value={playerCodeLink(window.location.origin, code)}
