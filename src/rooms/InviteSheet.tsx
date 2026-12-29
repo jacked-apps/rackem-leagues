@@ -16,7 +16,7 @@
  * back. Showing a code nobody can use would just produce a "full" screen on
  * the other phone.
  */
-import { QRCodeSVG } from 'qrcode.react';
+import { LabeledQrCode } from '@/components/qr';
 import {
   Sheet,
   SheetContent,
@@ -34,9 +34,11 @@ interface InviteSheetProps {
   onOpenChange: (open: boolean) => void;
   joinToken: string;
   seats: RoomSeats;
+  /** What the room is called, for its code's title (e.g. the game). */
+  roomName: string;
 }
 
-export function InviteSheet({ open, onOpenChange, joinToken, seats }: InviteSheetProps) {
+export function InviteSheet({ open, onOpenChange, joinToken, seats, roomName }: InviteSheetProps) {
   const url = roomJoinUrl(joinToken);
   const full = seats.open <= 0;
 
@@ -54,16 +56,7 @@ export function InviteSheet({ open, onOpenChange, joinToken, seats }: InviteShee
 
         {!full && (
           <div className="mt-4 flex flex-col items-center gap-4">
-            <div className="rounded-lg bg-white p-3">
-              <QRCodeSVG
-                value={url}
-                size={224}
-                level="M"
-                fgColor="#000000"
-                bgColor="#ffffff"
-                className="h-auto w-56"
-              />
-            </div>
+            <LabeledQrCode kind="room" name={roomName} value={url} size={224} />
             <p className="break-all text-center font-mono text-xs text-muted-foreground">{url}</p>
             <CopyLinkButton url={url} ariaLabel="Copy the join link" />
           </div>

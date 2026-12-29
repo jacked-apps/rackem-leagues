@@ -144,6 +144,7 @@ export function RoomPage() {
         onOpenChange={setInviting}
         joinToken={room.join_token}
         seats={state.seats}
+        roomName={gameName(room.game_key)}
       />
     </div>
   );

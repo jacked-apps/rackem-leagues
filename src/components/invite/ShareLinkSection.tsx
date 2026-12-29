@@ -17,7 +17,7 @@
  */
 
 import React, { useState } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
+import { LabeledQrCode, type CodeKind } from '@/components/qr';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -39,14 +39,17 @@ interface ShareLinkSectionProps {
    */
   shareMessage?: string;
   /**
-   * QR-first mode (Ed 2026-12-28: scanning is the fastest way in). When set, the
-   * QR code is shown open at the TOP under this title (e.g. "Eight Ballers' QR
-   * code"), with `qrCaption` saying what scanning it does. The message and
-   * link follow as "or send it" options. Omit for the old link-first layout.
+   * What the QR code stands for (Ed 2026-12-29: every code is labeled, e.g.
+   * "Organization: Valley League"), with an optional line saying what
+   * scanning it does.
    */
-  qrTitle?: string;
-  /** One plain sentence under the QR: what happens when someone scans it. */
-  qrCaption?: string;
+  qr: { kind: CodeKind; name: string; caption?: string };
+  /**
+   * QR-first mode (Ed 2026-12-28: scanning is the fastest way in): the code is
+   * open at the TOP, with the message and link after as "or send it".
+   * Otherwise it sits folded under the link.
+   */
+  qrFirst?: boolean;
 }
 
 
@@ -59,8 +62,8 @@ export const ShareLinkSection: React.FC<ShareLinkSectionProps> = ({
   registrationLink,
   isStaging = false,
   shareMessage,
-  qrTitle,
-  qrCaption,
+  qr,
+  qrFirst = false,
 }) => {
   const [copied, setCopied] = useState(false);
   const [copiedMessage, setCopiedMessage] = useState(false);
@@ -88,13 +91,9 @@ export const ShareLinkSection: React.FC<ShareLinkSectionProps> = ({
   return (
     <div className="space-y-4">
       {/* QR-first: the code, big and open, with what scanning it does. */}
-      {qrTitle && (
+      {qrFirst && (
         <div className="space-y-2 text-center">
-          <p className="text-base font-semibold">{qrTitle}</p>
-          {qrCaption && <p className="text-sm text-muted-foreground">{qrCaption}</p>}
-          <div className="flex justify-center p-2 bg-card rounded-lg border">
-            <QRCodeSVG value={registrationLink} size={220} level="M" includeMargin={true} />
-          </div>
+          <LabeledQrCode kind={qr.kind} name={qr.name} caption={qr.caption} value={registrationLink} />
           <p className="pt-2 text-xs text-muted-foreground">Not together? Send it instead:</p>
         </div>
       )}
@@ -181,7 +180,7 @@ export const ShareLinkSection: React.FC<ShareLinkSectionProps> = ({
       </div>
 
       {/* QR Code (collapsed; QR-first mode already shows it at the top) */}
-      {!qrTitle && (
+      {!qrFirst && (
       <div className="space-y-3">
         <button
           type="button"
@@ -204,14 +203,7 @@ export const ShareLinkSection: React.FC<ShareLinkSectionProps> = ({
             <p className="text-xs text-muted-foreground">
               Have them scan this code with their phone to open the link.
             </p>
-            <div className="flex justify-center p-4 bg-card rounded-lg border">
-              <QRCodeSVG
-                value={registrationLink}
-                size={180}
-                level="M"
-                includeMargin={true}
-              />
-            </div>
+            <LabeledQrCode kind={qr.kind} name={qr.name} caption={qr.caption} value={registrationLink} size={180} />
           </div>
         )}
       </div>

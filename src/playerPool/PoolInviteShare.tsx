@@ -29,8 +29,12 @@ export function PoolInviteShare({ organizationName, joinToken }: PoolInviteShare
       registrationLink={link}
       shareMessage={message}
       isStaging={isStaging}
-      qrTitle={`${organizationName} QR code`}
-      qrCaption={`Anyone can scan this to join the Player Pool for ${organizationName} and say which nights they can play.`}
+      qrFirst
+      qr={{
+        kind: 'organization',
+        name: organizationName,
+        caption: `Anyone can scan this to join the Player Pool for ${organizationName} and say which nights they can play.`,
+      }}
     />
   );
 }

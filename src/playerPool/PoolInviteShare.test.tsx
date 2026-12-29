@@ -9,7 +9,7 @@ import { PoolInviteShare } from './PoolInviteShare';
 describe('PoolInviteShare', () => {
   it("shows the organization's QR code first, saying what scanning does", () => {
     render(<PoolInviteShare organizationName="Sams Billiards" joinToken="pool9" />);
-    expect(screen.getByText('Sams Billiards QR code')).toBeInTheDocument();
+    expect(screen.getByText('Organization: Sams Billiards')).toBeInTheDocument();
     expect(
       screen.getByText('Anyone can scan this to join the Player Pool for Sams Billiards and say which nights they can play.'),
     ).toBeInTheDocument();

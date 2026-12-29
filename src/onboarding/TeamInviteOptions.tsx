@@ -11,7 +11,7 @@
  * Each option folds open and shut; only one is open at a time.
  */
 import React from 'react';
-import { QRCodeSVG } from 'qrcode.react';
+import { LabeledQrCode } from '@/components/qr';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Input } from '@/components/ui/input';
 import { CopyTextButton } from '@/components/invite/CopyTextButton';
@@ -35,12 +35,8 @@ const Option: React.FC<{ value: string; title: string; children: React.ReactNode
 export const TeamInviteOptions: React.FC<TeamInviteOptionsProps> = ({ teamName, joinUrl, shareMessage }) => (
   <Accordion type="single" collapsible defaultValue="qr">
     <Option value="qr" title="Option 1: Scan the QR code">
-      <p className="text-sm text-muted-foreground">
-        Players scan this to ask to join {teamName}. You add or decline each request.
-      </p>
-      <div className="flex justify-center p-2 bg-card rounded-lg border">
-        <QRCodeSVG value={joinUrl} size={220} level="M" includeMargin={true} />
-      </div>
+      <LabeledQrCode kind="team" name={teamName} value={joinUrl}
+        caption={`Players scan this to ask to join ${teamName}. You add or decline each request.`} />
     </Option>
 
     <Option value="message" title="Option 2: Ready-to-send message">
