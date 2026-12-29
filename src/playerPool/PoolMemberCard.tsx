@@ -8,6 +8,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PoolInviteShare } from './PoolInviteShare';
 import { LeavePoolButton } from './LeavePoolButton';
+import { showLeaveOption } from './leaveGate';
 import type { PoolCurrentTeam } from './types';
 
 interface PoolMemberCardProps {
@@ -37,9 +38,11 @@ export function PoolMemberCard({ ownerName, isStaff, shareToken, currentTeams, l
       </CardHeader>
       <CardContent className="space-y-4">
         {shareToken && <PoolInviteShare organizationName={ownerName} joinToken={shareToken} />}
-        <div className="border-t pt-3">
-          <LeavePoolButton ownerName={ownerName} currentTeams={currentTeams} leaving={leaving} onLeave={onLeave} />
-        </div>
+        {showLeaveOption(currentTeams) && (
+          <div className="border-t pt-3">
+            <LeavePoolButton ownerName={ownerName} currentTeams={currentTeams} leaving={leaving} onLeave={onLeave} />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

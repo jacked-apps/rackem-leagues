@@ -15,6 +15,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import type { PoolCurrentTeam } from './types';
+import { showLeaveOption } from './leaveGate';
 
 interface LeavePoolButtonProps {
   ownerName: string;
@@ -27,6 +28,8 @@ interface LeavePoolButtonProps {
 /** Leave the organization, after a confirm that names the teams. */
 export function LeavePoolButton({ ownerName, currentTeams, leaving, onLeave }: LeavePoolButtonProps) {
   const [confirming, setConfirming] = useState(false);
+  // Gated: production hides leaving while on a team (see leaveGate.ts).
+  if (!showLeaveOption(currentTeams)) return null;
   const captainOf = currentTeams.filter((t) => t.is_captain).map((t) => t.team_name);
 
   if (captainOf.length > 0) {

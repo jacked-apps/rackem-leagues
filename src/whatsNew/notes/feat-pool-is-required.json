@@ -1,11 +1,7 @@
 [
   {
-    "text": "Players: leaving an organization's Player Pool now means leaving the organization. The Leave button shows which of your current teams you'll come off first; your past games and stats stay yours. To play there again, rejoin the pool or ask to join one of its teams.",
-    "kind": "improvement"
-  },
-  {
     "audience": "operators",
-    "text": "Operators: everyone on your teams is in your Player Pool now, placeholders included, so you can find them all in one place. A player who left your pool can't be added to a team until they rejoin; Edit Team tells you who.",
+    "text": "Operators: everyone on your teams is in your Player Pool now, placeholders included, so you can find them all in one place.",
     "kind": "improvement"
   }
 ]
