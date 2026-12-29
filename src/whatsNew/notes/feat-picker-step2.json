@@ -4,7 +4,16 @@
     "kind": "improvement"
   },
   {
-    "text": "Players: your profile has a new My player code. Show it to your captain or league operator and they can scan you onto their team. It only works while it's on your screen.",
+    "text": "Players: your profile now shows your own QR code, My player code, at the bottom. Show it to your captain or league operator and they can scan you onto their team. It only works while that page is open.",
     "kind": "feature"
+  },
+  {
+    "audience": "captains",
+    "text": "Captains: adding a player in Edit Team now opens one \"Add a player\" window. Search your Player Pool, tap Scan player to scan their My player code, or add a placeholder if they won't register.",
+    "kind": "improvement"
+  },
+  {
+    "text": "Everyone: the Share the app QR code moved to the About page and the bottom of My Teams (tap Share the app).",
+    "kind": "improvement"
   }
 ]

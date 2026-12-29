@@ -870,7 +870,8 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `team-management/useVenueAssignment.ts` - Venue-side logic hook (assign/unassign, select-all, table-limit modal, venue creation) + its state.
 - `team-management/useTeamActions.ts` - Team-side logic hook (editor modal state, delete with match-count guard, row expansion, default name).
 - `team-management/useTeamImport.ts` - "Import from Last Season" hook (confirm + read prev-season data; copy still stubbed).
-- `TeamEditorModal.tsx` - Team editor modal (checks for players who left the Player Pool before saving; tested in `TeamEditorModal.leftPool.test.tsx`)
+- `TeamEditorModal.tsx` - Team editor modal: filled roster spots + one "+ Add a player" button (opens `AddRosterPlayerDialog`); checks for players who left the Player Pool before saving. Tests: `TeamEditorModal.leftPool.test.tsx`, `TeamEditorModal.addPlayer.test.tsx`
+- `AddRosterPlayerDialog.tsx` - Edit Team's "Add a player" (full screen on phones): Player Picker over the organization's pool, Scan player first, + Placeholder as the fallback. Test: `AddRosterPlayerDialog.test.tsx`
 - `VenueManagement.tsx` - Venue management
 - `VenueLimitModal.tsx` - Venue table-limits modal (chrome only; logic in useVenueTableLimits)
 - `useVenueTableLimits.ts` - Hook holding the venue table-limits state machine (enabled sizes, blocked tables, fill order, capacity, save). Extracted from VenueLimitModal.
@@ -1448,6 +1449,7 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
 - `MatchCard.tsx` - Match card
 - `MemberCombobox.tsx` - Member selection combobox
 - `ShareAppCard.tsx` - Share the app: a code titled "Website: Rack'em Leagues" + copy/share link (Home, Profile). Test: `ShareAppCard.test.tsx`
+- `ShareAppFold.tsx` - The app's QR code folded at the bottom of My Teams ("Share the app", closed until tapped). Test: `ShareAppFold.test.tsx`
 - `qr/` - **QR codes** (Ed 2026-12-29): every code stands for one thing and says so
   - `codeKinds.ts` - The six kinds (website, organization, team, tournament, room, player) + `codeTitle(kind, name)` → "Team: Sharks"
   - `LabeledQrCode.tsx` - A code that can't be shown without its title (+ optional caption). Test: `LabeledQrCode.test.tsx`
@@ -1458,6 +1460,9 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
   - `ScopeChips.tsx` - Filter chips (hidden when only one scope); labels in `scopeLabels.ts`
   - `PlayerResults.tsx` - Result list + its states (searching, failed, nobody found)
   - `PlayerResultRow.tsx` - One tappable player: name, number, Placeholder badge
+  - `ScanPlayerButton.tsx` - "Scan player": the Scanner for player codes only; an open code hands back the player (closed code / placeholder claim code say why). Test: `ScanPlayerButton.test.tsx`
+  - `scannedPlayerProblem.ts` - A player code read while adding can be a placeholder's claim code: refused with what to do instead
+  - `NewPlaceholderButton.tsx` - "+ Placeholder": explains first why registering is better, then the existing placeholder form. Test: `NewPlaceholderButton.test.tsx`
 - `PaymentCardForm.tsx` - Low-level card-entry form ($0 mock verify → returns a tokenized `PaymentCardData`). Used inside `PaymentMethodSetup`.
 - `PaymentMethodSetup.tsx` - **Reusable "set up a payment method" panel** — the no-charge-now reassurance (caller supplies the charge timing) + `PaymentCardForm` verify → returns the card. Used by the tournament paid flow (`PaymentMethodDialog`); the LO application should adopt it (see `LIST_FOR_ED.md`). Test: `PaymentMethodSetup.test.tsx`.
 - `NameLinkTrigger.tsx` - The tappable name shared by PlayerNameLink and TeamNameLink (same look everywhere). Test: `NameLinkTrigger.test.tsx`

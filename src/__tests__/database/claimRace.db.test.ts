@@ -16,6 +16,7 @@ import { executeSql, getPostgresPool, requireSeed, TEST_USERS, closePostgresPool
 
 describe('claiming one placeholder twice at once', () => {
   let team: { id: string; season_id: string; org_id: string };
+  let poolRowsBefore: string[] = [];
   let first: string;
   let second: string;
   let ph: string;
@@ -37,6 +38,11 @@ describe('claiming one placeholder twice at once', () => {
         LIMIT 1`, [[first, second]]);
     requireSeed(t, 'an active team neither test player is on');
     team = t;
+    // Pool rows the two players already had, so cleanUp removes only what a
+    // merge moved onto them (the placeholder's pool row goes to the winner).
+    const had = await executeSql(
+      `SELECT id FROM player_pool_members WHERE member_id = ANY($1)`, [[first, second]]);
+    poolRowsBefore = had.map((r) => r.id as string);
   });
 
   /** A fresh placeholder on the team (committed; removed in cleanUp). */
@@ -48,7 +54,10 @@ describe('claiming one placeholder twice at once', () => {
     return m.id as string;
   }
 
+  /** Undo everything a test left, even when part of it fails (a leftover
+   *  team row breaks other tests' seed lookups). */
   async function cleanUp() {
+    await executeSql(`DELETE FROM player_pool_members WHERE member_id = ANY($1) AND NOT (id = ANY($2))`, [[first, second], poolRowsBefore]);
     await executeSql(`DELETE FROM team_players WHERE team_id = $1 AND member_id = ANY($2)`, [team.id, [ph, first, second]]);
     await executeSql(`DELETE FROM placeholder_audit_log WHERE placeholder_member_id = $1`, [ph]).catch(() => undefined);
     await executeSql(`DELETE FROM archived_placeholders WHERE placeholder_member_id = $1`, [ph]);
@@ -112,8 +121,11 @@ describe('claiming one placeholder twice at once', () => {
     } finally {
       a.release();
       b.release();
-      if (archive) await executeSql(`SELECT * FROM undo_merge_placeholder($1, $2, $3)`, [archive, team.org_id, first]);
-      await cleanUp();
+      try {
+        if (archive) await executeSql(`SELECT * FROM undo_merge_placeholder($1, $2, $3)`, [archive, team.org_id, first]);
+      } finally {
+        await cleanUp();
+      }
     }
   });
 });

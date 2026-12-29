@@ -31,7 +31,6 @@ import { LogOut } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/PageHeader';
-import { ShareAppCard } from '@/components/ShareAppCard';
 import { InstallAppCard } from '@/components/InstallAppCard';
 import { MyPlayerCodeCard } from './MyPlayerCodeCard';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -120,8 +119,6 @@ export const Profile: React.FC = () => {
               already installed or the browser can't install. */}
           <InstallAppCard />
 
-          {/* In person: a captain or operator scans this from Edit Team. */}
-          <MyPlayerCodeCard playerName={`${member.first_name} ${member.last_name}`} />
 
           {/* Editable Sections */}
           <PersonalInfoSection
@@ -173,11 +170,11 @@ export const Profile: React.FC = () => {
               </div>
             </div>
           </div>
-          {/* Share the app with teammates */}
-          <ShareAppCard
-            title="Invite teammates"
-            description="Scan the QR code or share the link to get your teammates on Rack'em Leagues."
-          />
+
+          {/* Ed 2026-12-29: the player's own QR, open at the bottom where the app
+              code used to be, so it's plainly a QR code. A captain or operator
+              scans it from Edit Team. */}
+          <MyPlayerCodeCard playerName={`${member.first_name} ${member.last_name}`} />
 
           {/* Become League Operator CTA — only for members who aren't operators yet */}
           {!canAccessLeagueOperatorFeatures() && (

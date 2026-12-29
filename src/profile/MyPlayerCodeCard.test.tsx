@@ -1,9 +1,11 @@
 /**
- * @fileoverview "My player code" (Ed 2026-12-28/29): Show opens a fresh code
- * titled with the player; Hide closes it; leaving the page closes it too.
+ * @fileoverview "My player code" (Ed 2026-12-29): the QR shows as soon as the
+ * profile opens, titled with the player; leaving the page closes it; a
+ * failure says so and offers Try again.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 
 const open = vi.fn();
 const close = vi.fn();
@@ -21,33 +23,41 @@ beforeEach(() => {
 });
 
 describe('MyPlayerCodeCard', () => {
-  it('Show opens a code titled with the player; Hide closes it', async () => {
-    render(<MyPlayerCodeCard playerName="Sam Lee" />);
-    expect(screen.queryByText('Player: Sam Lee')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Show my player code' }));
+  it('shows the code straight away, titled with the player', async () => {
+    const { container } = render(<MyPlayerCodeCard playerName="Sam Lee" />);
     expect(await screen.findByText('Player: Sam Lee')).toBeTruthy();
     expect(open).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Hide my code' }));
-    expect(close).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Player: Sam Lee')).toBeNull();
+    expect(container.querySelector('svg path')).not.toBeNull();
   });
 
-  it('leaving the page closes an open code (and only an open one)', async () => {
+  it('leaving the page closes the code', async () => {
     const { unmount } = render(<MyPlayerCodeCard playerName="Sam Lee" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Show my player code' }));
     await screen.findByText('Player: Sam Lee');
     unmount();
     expect(close).toHaveBeenCalledTimes(1);
-
-    close.mockClear();
-    render(<MyPlayerCodeCard playerName="Sam Lee" />).unmount();
-    expect(close).not.toHaveBeenCalled();
   });
 
-  it("says so when the code can't open", async () => {
-    open.mockRejectedValue(new Error('offline'));
+  it("says so when the code can't open, and Try again opens it", async () => {
+    open.mockRejectedValueOnce(new Error('offline'));
     render(<MyPlayerCodeCard playerName="Sam Lee" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Show my player code' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Player: Sam Lee')).toBeTruthy();
+  });
+});
+
+describe('MyPlayerCodeCard: only the newest code shows', () => {
+  it('a slower, older reply never replaces the newer code', async () => {
+    let first: (v: string) => void = () => {};
+    open.mockReset()
+      .mockImplementationOnce(() => new Promise<string>((r) => { first = r; }))
+      .mockResolvedValueOnce('code-new');
+    // StrictMode opens the page twice in development, like the real app.
+    const { container } = render(<StrictMode><MyPlayerCodeCard playerName="Sam Lee" /></StrictMode>);
+    await screen.findByText('Player: Sam Lee');
+    expect(open).toHaveBeenCalledTimes(2);
+    const shown = container.innerHTML;
+    await act(async () => { first('code-old'); });
+    expect(container.innerHTML).toBe(shown);
   });
 });

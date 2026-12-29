@@ -1,0 +1,51 @@
+/**
+ * @fileoverview "+ Placeholder" (Ed 2026-12-28/29): placeholders are the
+ * fallback for players who won't register, so this button is the quieter
+ * one and explains first why registering is better. Continue opens the
+ * existing placeholder form.
+ */
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { CreatePlaceholderModal } from '@/components/CreatePlaceholderModal';
+import type { PartialMember } from '@/types/member';
+
+interface NewPlaceholderButtonProps {
+  /** Called with the new placeholder. */
+  onCreated: (player: PartialMember) => void;
+  teamId?: string;
+  teamName?: string;
+  captainName?: string;
+}
+
+/** The note, then the placeholder form. */
+export function NewPlaceholderButton({ onCreated, teamId, teamName, captainName }: NewPlaceholderButtonProps) {
+  const [step, setStep] = useState<'closed' | 'note' | 'form'>('closed');
+  return (
+    <>
+      <Button variant="outline" loadingText="none" onClick={() => setStep('note')}>+ Placeholder</Button>
+      <AlertDialog open={step === 'note'} onOpenChange={(o) => !o && setStep('closed')}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Add a placeholder?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A placeholder holds a spot for someone without an account. Registered players are better:
+              they see their own stats and messages, and can score and set lineups themselves. If you
+              can, have them scan your team's code, or show you My player code so you can scan them.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Back</AlertDialogCancel>
+            <Button variant="outline" loadingText="none" onClick={() => setStep('form')}>Add a placeholder anyway</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <CreatePlaceholderModal open={step === 'form'} onOpenChange={(o) => !o && setStep('closed')}
+        onCreated={(m) => { onCreated({ ...m, bca_member_number: null, user_id: null }); setStep('closed'); }}
+        teamId={teamId} teamName={teamName} captainName={captainName} />
+    </>
+  );
+}
