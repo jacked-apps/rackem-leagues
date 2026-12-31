@@ -19,6 +19,9 @@ import { CapitalizeInput } from '@/components/ui/capitalize-input';
 import { MemberCombobox } from '@/components/MemberCombobox';
 import { useLeagueById } from '@/api/hooks';
 import { AddRosterPlayerDialog } from './AddRosterPlayerDialog';
+import { ConfirmAddPlayerDialog } from './ConfirmAddPlayerDialog';
+import { appendToRoster } from '@/hooks/appendToRoster';
+import { toast } from '@/lib/toast';
 import { fetchPlayersWhoLeftPool, leftPoolMessage } from '@/api/queries/playerPool';
 import { PlayerNameLink } from '@/components/PlayerNameLink';
 import { InfoButton } from '@/components/InfoButton';
@@ -185,6 +188,7 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
     validateRoster,
     clearRosterError,
     getAllPlayerIds,
+    setRoster,
   } = useRosterEditor({
     rosterSize,
     captainId,
@@ -207,11 +211,28 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
   // The organization whose Player Pool the picker searches.
   const { data: league } = useLeagueById(leagueId);
 
-  /** Put a picked player in the first empty spot (and know their name). */
-  const addPickedPlayer = (player: PartialMember) => {
-    if (firstEmptySlot < 0) return;
-    handlePlaceholderCreated(player);
-    handlePlayerChange(firstEmptySlot, player.id);
+  // Ed 2026-12-31: a picked or scanned player waits for "Add X to your
+  // team?". Confirm puts them at the bottom of the list and, on an existing
+  // team, saves straight away (Edit Team stays open for the next add).
+  const [pendingPlayer, setPendingPlayer] = useState<PartialMember | null>(null);
+  const [confirmSaving, setConfirmSaving] = useState(false);
+
+  /** Confirmed: add at the bottom; save now when the team exists. */
+  const confirmAdd = async () => {
+    if (!pendingPlayer || firstEmptySlot < 0) return;
+    const before = playerIds;
+    const next = appendToRoster(playerIds, pendingPlayer.id);
+    handlePlaceholderCreated(pendingPlayer);
+    setRoster(next);
+    if (!isEditing) return setPendingPlayer(null);
+    setConfirmSaving(true);
+    const saved = await save(next);
+    setConfirmSaving(false);
+    setPendingPlayer(null);
+    // A refused save (left the pool, on another team...) shows its reason
+    // below and takes them back off the list, so the screen matches the team.
+    if (!saved) return setRoster(before);
+    toast.success(`${getPlayerDisplayName(pendingPlayer)} added to ${teamName.trim()}`);
   };
 
   // Get all placeholder player IDs from the roster for invite status lookup
@@ -286,7 +307,7 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
   /**
    * Validate form data
    */
-  const validate = (): string | null => {
+  const validate = (ids?: string[]): string | null => {
     if (!teamName.trim()) return 'Team name is required';
 
     // Check for profanity if operator has filter enabled
@@ -297,23 +318,26 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
     if (!captainId) return 'Captain is required';
 
     // Validate roster using hook
-    return validateRoster();
+    return validateRoster(ids);
   };
 
   /**
-   * Handle form submission (create or update)
+   * Save the team (create or update).
+   * @param ids Roster spots to save, when they aren't in state yet (a
+   *   confirmed add saves the list it just made). Defaults to the screen's.
+   * @returns true when saved; false when refused (the reason is shown).
    */
-  const handleSubmit = async () => {
-    const validationError = validate();
+  const save = async (ids?: string[]): Promise<boolean> => {
+    const validationError = validate(ids);
     if (validationError) {
       setError(validationError);
-      return;
+      return false;
     }
 
     setError(null);
 
     try {
-      const rosterPlayers = getAllPlayerIds();
+      const rosterPlayers = getAllPlayerIds(ids);
 
       // You must be in the organization's pool to play there (Ed 2026-12-28).
       // Check BEFORE saving: the save clears the roster and re-adds everyone,
@@ -321,7 +345,7 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
       const leftPool = await fetchPlayersWhoLeftPool(leagueId, rosterPlayers);
       if (leftPool.length > 0) {
         setError(leftPoolMessage(leftPool));
-        return;
+        return false;
       }
 
       if (isEditing && existingTeam) {
@@ -353,11 +377,17 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
 
       }
 
-      onSuccess();
+      return true;
     } catch (err) {
       logger.error('Error saving team', { error: err instanceof Error ? err.message : String(err) });
       setError(err instanceof Error ? err.message : 'Failed to save team');
+      return false;
     }
+  };
+
+  /** Save Changes / Create Team: save, then close. */
+  const handleSubmit = async () => {
+    if (await save()) onSuccess();
   };
 
   /**
@@ -577,9 +607,12 @@ export const TeamEditorModal: React.FC<TeamEditorModalProps> = ({
               </Button>
             )}
             <AddRosterPlayerDialog open={adding} onOpenChange={setAdding} organizationId={league?.organization_id ?? null}
-              excludeIds={getExcludedIdsForSlot(firstEmptySlot)} onAdd={addPickedPlayer}
+              excludeIds={getExcludedIdsForSlot(firstEmptySlot)} onAdd={setPendingPlayer}
               teamId={existingTeam?.id} teamName={teamName}
               captainName={captainName} />
+            <ConfirmAddPlayerDialog playerName={pendingPlayer ? getPlayerDisplayName(pendingPlayer) : null}
+              savesNow={isEditing} saving={confirmSaving} onConfirm={() => void confirmAdd()}
+              onCancel={() => setPendingPlayer(null)} />
           </div>
         </div>
 

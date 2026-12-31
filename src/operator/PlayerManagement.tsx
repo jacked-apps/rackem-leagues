@@ -15,7 +15,7 @@ import { useParams } from 'react-router-dom';
 import { toast } from '@/lib/toast';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlayerCombobox } from '@/components/PlayerCombobox';
+import { PlayerPickerField } from '@/components/playerPicker/PlayerPickerField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -104,8 +104,6 @@ export const PlayerManagement: React.FC = () => {
     },
     enabled: !!operatorId,
   });
-
-  // PlayerCombobox now handles player fetching internally based on filter selection
 
   // Fetch selected player details
   const { data: playerDetailsData, isLoading: isLoadingDetails } = useQuery({
@@ -284,17 +282,14 @@ export const PlayerManagement: React.FC = () => {
 
               {/* Player Selection */}
               <div className="flex-1 flex flex-col justify-center">
-                <Label htmlFor="player-select" className="mb-2">
-                  Select Player
-                </Label>
-                <PlayerCombobox
-                  filters={{ myOrg: operatorId, active: operatorId }}
-                  defaultFilter="myOrg"
-                  value={selectedPlayerId}
-                  onValueChange={setSelectedPlayerId}
-                  placeholder="Search for a player..."
-                  showClear={true}
-                />
+                {/* Ed 2026-12-31: the new Player Picker, Player Pool by default
+                    with an All players chip. */}
+                <PlayerPickerField label="Select Player" organizationId={operatorId ?? null} scopes={['pool', 'all']}
+                  selectedName={selectedPlayerId
+                    ? (playerDetails ? `${playerDetails.first_name} ${playerDetails.last_name}` : 'Loading...')
+                    : null}
+                  onPick={(p) => setSelectedPlayerId(p.id)} onClear={() => setSelectedPlayerId('')}
+                  title="Find a player" description="Search your Player Pool, or tap All players." />
               </div>
             </div>
           </CardContent>

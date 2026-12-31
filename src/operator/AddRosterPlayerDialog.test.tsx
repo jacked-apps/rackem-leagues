@@ -51,6 +51,7 @@ describe('AddRosterPlayerDialog: player codes gated in production', () => {
     search.mockReturnValue({ data: [], isFetching: false, isError: false });
     render(<Gated open onOpenChange={vi.fn()} organizationId="org-1" excludeIds={[]} onAdd={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Scan player' })).toBeNull();
+    expect(screen.getByText('Search your Player Pool.')).toBeTruthy();
     expect(screen.getByRole('button', { name: '+ Placeholder' })).toBeTruthy();
     vi.doUnmock('@/config/environment');
   });

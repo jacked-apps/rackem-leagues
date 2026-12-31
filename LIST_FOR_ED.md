@@ -52,6 +52,7 @@ How it works, and the item format: "The list" in `CLAUDE.md`.
 - [Only captains and organization staff can make the app send an invite email, with a daily limit per sender](docs/list/2026-12-28-lock-down-invite-emails.md)
 - [Split the one big dev seed into a few pieces (logins, players, org, leagues) that can each be re-run on their own](docs/list/2026-12-28-split-dev-seed.md)
 - [Make Insert / Remove Week Off and Revert all-or-nothing, like Change Start Date](docs/list/2026-12-28-week-off-all-or-nothing.md)
+- [Tests owed - everything built but not yet tried by Ed, to do in one sitting](docs/list/2026-12-31-tests-owed.md)
 
 ## Wish list
 

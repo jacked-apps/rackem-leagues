@@ -1,11 +1,9 @@
 /**
  * @fileoverview Edit Team's "Add a player" (Ed 2026-12-29): the Player
- * Picker over the organization's Player Pool, with Scan player first and
- * "+ Placeholder" as the quieter fallback. Full screen on phones.
+ * Picker window over the organization's Player Pool, with Scan player first
+ * (gated: staging only) and "+ Placeholder" as the quieter fallback.
  */
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { PlayerPicker } from '@/components/playerPicker/PlayerPicker';
+import { PlayerPickerDialog } from '@/components/playerPicker/PlayerPickerDialog';
 import { ScanPlayerButton } from '@/components/playerPicker/ScanPlayerButton';
 import { NewPlaceholderButton } from '@/components/playerPicker/NewPlaceholderButton';
 import { showPlayerCodes } from '@/components/playerPicker/playerCodeGate';
@@ -29,29 +27,21 @@ interface AddRosterPlayerDialogProps {
 export function AddRosterPlayerDialog({
   open, onOpenChange, organizationId, excludeIds, onAdd, teamId, teamName, captainName,
 }: AddRosterPlayerDialogProps) {
+  // Scan and placeholder close the window too, the same as a search pick.
   const add = (player: PartialMember) => {
     onAdd(player);
     onOpenChange(false);
   };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-sm:h-[100dvh] max-sm:max-w-none max-sm:rounded-none sm:max-w-lg overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Add a player</DialogTitle>
-          <DialogDescription>Search your Player Pool, or scan the player's code.</DialogDescription>
-        </DialogHeader>
-        <PlayerPicker organizationId={organizationId} excludeIds={excludeIds} onPick={add}
-          actions={<>
-            {/* Gated: staging only until scanned with a real phone. */}
-            {showPlayerCodes() && <ScanPlayerButton onPick={add} />}
-            <NewPlaceholderButton onCreated={add} teamId={teamId} teamName={teamName} captainName={captainName} />
-          </>} />
-        {/* Ed 2026-12-29: the corner X is easy to miss on a phone, so a plain
-            Cancel sits at the bottom too. */}
-        <DialogFooter>
-          <Button variant="outline" loadingText="none" onClick={() => onOpenChange(false)}>Cancel</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <PlayerPickerDialog open={open} onOpenChange={onOpenChange} title="Add a player"
+      // Only mention scanning where Scan player is shown (gated).
+      description={showPlayerCodes() ? "Search your Player Pool, or scan the player's code." : "Search your Player Pool."}
+      organizationId={organizationId}
+      excludeIds={excludeIds} onPick={onAdd}
+      actions={<>
+        {/* Gated: staging only until scanned with a real phone. */}
+        {showPlayerCodes() && <ScanPlayerButton onPick={add} />}
+        <NewPlaceholderButton onCreated={add} teamId={teamId} teamName={teamName} captainName={captainName} />
+      </>} />
   );
 }
