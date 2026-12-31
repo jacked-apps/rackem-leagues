@@ -28,5 +28,6 @@ goes when Ed says it passed. Gated items keep their own checklist (linked).
   players chips; pick someone and their details load; X clears.
 - Add Staff (Operator dashboard): same window; current staff aren't listed;
   pick, then Add as Admin.
+- Edit Team, + Add a player: pick or scan someone, then "Add {name} to your team?" Confirm. They appear at the BOTTOM of the list, the team is already saved (close with X and reopen: still there), and Edit Team stays open. Cancel adds nobody. Remove someone first, then add: the new player still goes to the bottom.
 - Edit Team, + Add a player (production look): without Scan player, the line
   under the title says only "Search your Player Pool."

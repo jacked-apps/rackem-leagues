@@ -872,6 +872,7 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `team-management/useTeamImport.ts` - "Import from Last Season" hook (confirm + read prev-season data; copy still stubbed).
 - `TeamEditorModal.tsx` - Team editor modal: filled roster spots + one "+ Add a player" button (opens `AddRosterPlayerDialog`); checks for players who left the Player Pool before saving. Tests: `TeamEditorModal.leftPool.test.tsx`, `TeamEditorModal.addPlayer.test.tsx`
 - `AddRosterPlayerDialog.tsx` - Edit Team's "Add a player" (full screen on phones): Player Picker over the organization's pool, Scan player first, + Placeholder as the fallback. Test: `AddRosterPlayerDialog.test.tsx`
+- `ConfirmAddPlayerDialog.tsx` - "Add {name} to your team?" Confirm / Cancel after a pick or scan; on an existing team Confirm saves right away and Edit Team stays open
 - `VenueManagement.tsx` - Venue management
 - `VenueLimitModal.tsx` - Venue table-limits modal (chrome only; logic in useVenueTableLimits)
 - `useVenueTableLimits.ts` - Hook holding the venue table-limits state machine (enabled sizes, blocked tables, fill order, capacity, save). Extracted from VenueLimitModal.
@@ -1530,6 +1531,7 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
 - `useGameDisplayMode.ts` - **Scoring participation modes / Unit D.** Owns the games-list column ordering (`break-rack` | `home-away`), lifted out of `GamesList` so the list's header bar AND the settings gear both drive it in sync. localStorage, global + forever (a pure display preference — least-consequential setting persists longest). Optional `{ storageKey, defaultMode }` lets another scorer keep its own preference — the room race starts on home-away (Player 1 left) under `rackem-race-display-mode`.
 - `__tests__/useScoringParticipationModes.test.ts` - **Participation-modes hook tests** (8 cases) — mutual exclusion, match-keyed persistence for both modes (survives a fresh-mount "refresh"), Auto-Confirm clears on a real unmount (off-on-leave) while I'm-Not-Scoring does not, and the StrictMode unmount→remount cancels the deferred clear. Fake timers drive the deferred-clear macrotask.
 - `useRosterEditor.ts` - Roster editing
+- `appendToRoster.ts` - A newly added player goes to the bottom of the roster list, never into a gap left by a removal. Test: `appendToRoster.test.ts`
 - `useSpectateMatch.ts` - Hook used by the spectator views to subscribe to a live match.
 
 #### Form & Validation

@@ -5,7 +5,7 @@
  * Handles player selection, duplicate detection, and captain validation.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTeamRoster } from '@/api/hooks/useTeams';
 import type { TeamWithQueryDetails } from '@/types/team';
 
@@ -29,12 +29,14 @@ interface UseRosterEditorReturn {
   rosterError: string | null;
   /** Update player at specific roster index */
   handlePlayerChange: (index: number, memberId: string) => void;
-  /** Validate roster (returns error message or null) */
-  validateRoster: () => string | null;
+  /** Validate roster (returns error message or null); pass ids to check a list not yet in state */
+  validateRoster: (ids?: string[]) => string | null;
   /** Clear roster error */
   clearRosterError: () => void;
-  /** Get all player IDs including captain */
-  getAllPlayerIds: () => string[];
+  /** Get all player IDs including captain; pass ids to use a list not yet in state */
+  getAllPlayerIds: (ids?: string[]) => string[];
+  /** Replace the roster spots (e.g. after adding to the bottom, or undoing a failed add) */
+  setRoster: (ids: string[]) => void;
   /** Loading state for roster data */
   loading: boolean;
 }
@@ -101,8 +103,13 @@ export function useRosterEditor({
    * Load existing roster when editing a team
    * Uses TanStack Query data (rosterData) to populate player IDs
    */
+  // Load once: a save refetches the roster, and reloading then would undo
+  // edits still on screen and reorder the list (Ed 2026-12-31: confirming an
+  // add saves straight away while Edit Team stays open).
+  const loaded = useRef(false);
   useEffect(() => {
-    if (!rosterData) return;
+    if (!rosterData || loaded.current) return;
+    loaded.current = true;
 
     // Filter out captain, get just the other players
     const nonCaptainPlayers = rosterData.filter(p => !p.is_captain).map(p => p.member_id);
@@ -150,9 +157,9 @@ export function useRosterEditor({
    * Validate roster for duplicates and captain conflicts
    * Returns error message or null if valid
    */
-  const validateRoster = (): string | null => {
+  const validateRoster = (ids: string[] = playerIds): string | null => {
     // Check for duplicate players
-    const selectedPlayers = playerIds.filter(id => id !== '');
+    const selectedPlayers = ids.filter(id => id !== '');
     const uniquePlayers = new Set(selectedPlayers);
     if (selectedPlayers.length !== uniquePlayers.size) {
       return 'Cannot select the same player multiple times';
@@ -191,8 +198,8 @@ export function useRosterEditor({
    * Get all player IDs including captain
    * Useful for preparing roster data for database insertion
    */
-  const getAllPlayerIds = (): string[] => {
-    return [captainId, ...playerIds.filter(id => id !== '')];
+  const getAllPlayerIds = (ids: string[] = playerIds): string[] => {
+    return [captainId, ...ids.filter(id => id !== '')];
   };
 
   return {
@@ -202,6 +209,7 @@ export function useRosterEditor({
     validateRoster,
     clearRosterError,
     getAllPlayerIds,
+    setRoster: setPlayerIds,
     loading: isLoading,
   };
 }
