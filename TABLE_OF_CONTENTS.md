@@ -830,7 +830,7 @@ The workshop building. One sub-folder per module room. Each room owns a list pag
 - `OrganizationPlayoffSettings.tsx` - Org-default playoff settings page.
 
 **Player Management**
-- `PlayerManagement.tsx` - Operator player-management page (search, edit, merge placeholders).
+- `PlayerManagement.tsx` - Operator player-management page: pick a player (Player Picker field, Player Pool / All players), then edit, merge placeholders. Test: `PlayerManagement.picker.test.tsx`
 
 **Components (`/operator/components/`)**
 - `AttachPlaceholderDialog.tsx` - Dialog to attach an existing placeholder to a team.
@@ -1280,7 +1280,7 @@ Subtree behind the **message settings modal** — per-user messaging preferences
 - `leagueSetupProgress.test.ts` - 5 tests: 0% / 20% / 80%-not-activated / 100%-activated, and first-gap-is-current for out-of-order data.
 - `OrganizationBasicInfoCard.tsx` - Organization name and mailing address editor
 - `OrganizationPreferencesCard.tsx` - Organization-level preferences editor (handicap, format, rules defaults)
-- `OrganizationStaffCard.tsx` - Staff roster editor — invite/remove additional league operators within the org.
+- `OrganizationStaffCard.tsx` - Staff roster editor: add (Player Picker field, Player Pool / All players) or remove league operators within the org. Test: `OrganizationStaffCard.test.tsx`
 - `PaymentMethodCard.tsx` - Payment method card (Stripe integration placeholder)
 - `PendingInvitesList.tsx` - Pending placeholder-player invites list (operator view of invites waiting on acceptance).
 - `PlayoffsCard.tsx` - Playoffs entry-point card on the league page (on `SectionCard`, collapsed). Subtitle = status (Bracket created / Ready to set up / No playoff week scheduled / Create a season first); expand for template + playoff-week + regular-season/match status. Action: Setup Playoffs (solid) / View Bracket (outline) → playoff config page.
@@ -1455,8 +1455,10 @@ Reusable section components composed by `PreferencesCard.tsx`. Same components d
   - `LabeledQrCode.tsx` - A code that can't be shown without its title (+ optional caption). Test: `LabeledQrCode.test.tsx`
   - `QrImage.tsx` - The image itself, always black on white so cameras read it in any theme
   - `index.ts` - Barrel
-- `playerPicker/` - **Player Picker** (Ed 2026-12-29): the one player search, replacing MemberCombobox / MemberSearchCombobox / PlayerCombobox one screen at a time
+- `playerPicker/` - **Player Picker** (Ed 2026-12-29): the one player search, replacing MemberCombobox / MemberSearchCombobox one screen at a time (PlayerCombobox deleted 2026-12-31)
   - `PlayerPicker.tsx` - Search box over the organization's Player Pool; optional `scopes` (2+ = filter chips) and `actions` slot (e.g. Scan player, + Placeholder); reports a pick via `onPick`. Test: `PlayerPicker.test.tsx`
+  - `PlayerPickerDialog.tsx` - The picker in a window: title, picker, Cancel at the bottom; full screen on phones; a pick closes it. Test: `PlayerPickerDialog.test.tsx`
+  - `PlayerPickerField.tsx` - Form field for choosing one player: shows who is chosen, tap opens `PlayerPickerDialog`, X clears. Used by Manage Players and Add Staff. Test: `PlayerPickerField.test.tsx`
   - `ScopeChips.tsx` - Filter chips (hidden when only one scope); labels in `scopeLabels.ts`
   - `PlayerResults.tsx` - Result list + its states (searching, failed, nobody found)
   - `PlayerResultRow.tsx` - One tappable player: name, number, Placeholder badge

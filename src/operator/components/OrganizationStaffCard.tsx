@@ -9,9 +9,10 @@ import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { MemberSearchCombobox } from '@/components/MemberSearchCombobox';
+import { PlayerPickerField } from '@/components/playerPicker/PlayerPickerField';
+import type { PartialMember } from '@/types/member';
 import { UserPlus, X } from 'lucide-react';
-import { useOrganizationStaff, useAddOrganizationStaff, useRemoveOrganizationStaff, useUserProfile } from '@/api/hooks';
+import { useOrganizationStaff, useAddOrganizationStaff, useRemoveOrganizationStaff } from '@/api/hooks';
 import { logger } from '@/utils/logger';
 
 interface OrganizationStaffCardProps {
@@ -32,11 +33,12 @@ export const OrganizationStaffCard: React.FC<OrganizationStaffCardProps> = ({
   currentMemberId,
 }) => {
   const [showAddStaff, setShowAddStaff] = useState(false);
-  const [selectedMemberId, setSelectedMemberId] = useState('');
+  // The chosen member (the name is shown in the field).
+  const [chosen, setChosen] = useState<PartialMember | null>(null);
+  const selectedMemberId = chosen?.id ?? '';
 
-  // Fetch staff and user profile
+  // Fetch staff
   const { data: staff = [], isLoading: staffLoading } = useOrganizationStaff(organizationId);
-  const { member } = useUserProfile();
 
   // Add/remove staff mutations
   const addStaffMutation = useAddOrganizationStaff();
@@ -53,7 +55,7 @@ export const OrganizationStaffCard: React.FC<OrganizationStaffCardProps> = ({
         addedBy: currentMemberId,
       });
       setShowAddStaff(false);
-      setSelectedMemberId('');
+      setChosen(null);
     } catch (err) {
       logger.error('Failed to add staff', { error: err instanceof Error ? err.message : String(err) });
     }
@@ -131,16 +133,12 @@ export const OrganizationStaffCard: React.FC<OrganizationStaffCardProps> = ({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <MemberSearchCombobox
-              value={selectedMemberId}
-              onValueChange={setSelectedMemberId}
-              placeholder="Search for member..."
-              label="Select Member"
-              excludeIds={staff.map((s) => s.member_id)}
-              organizationId={organizationId}
-              userState={member?.state || null}
-              defaultFilter="state"
-            />
+            {/* Ed 2026-12-31: the new Player Picker; staff are often from
+                outside the pool, so All players is one tap away. */}
+            <PlayerPickerField label="Select Member" organizationId={organizationId} scopes={['pool', 'all']}
+              selectedName={chosen ? `${chosen.first_name} ${chosen.last_name}` : null}
+              onPick={setChosen} onClear={() => setChosen(null)} excludeIds={staff.map((s) => s.member_id)}
+              title="Find a member" description="Search your Player Pool, or tap All players." />
             <div className="flex gap-2 justify-end">
               <Button variant="outline" onClick={() => setShowAddStaff(false)} loadingText="none">
                 Cancel
